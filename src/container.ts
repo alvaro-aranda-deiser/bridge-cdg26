@@ -1,3 +1,6 @@
+import { JiraPersonDirectoryAdapter } from './profile/infrastructure/jira-person-directory.adapter';
+import { SqlProfileRepository } from './profile/infrastructure/sql-profile.repository';
+import { ProfileService } from './profile/services/profile.service';
 import { JiraCurrentUserAdapter } from './user/infrastructure/jira-current-user.adapter';
 import { WhoAmIService } from './user/services/who-am-i.service';
 
@@ -6,6 +9,7 @@ export function buildContainer() {
   const currentUser = new JiraCurrentUserAdapter();
   return {
     whoAmI: new WhoAmIService(currentUser),
+    profile: new ProfileService(new SqlProfileRepository(), new JiraPersonDirectoryAdapter(), () => new Date()),
   };
 }
 

@@ -5,9 +5,31 @@ modules:
       resolver:
         function: resolver
       title: Bridge
+  sql:
+    - key: main
+      engine: mysql
+  consumer:
+    - key: schema-migration-consumer
+      queue: schema-migration-queue
+      function: migrationConsumer
+  trigger:
+    - key: app-lifecycle-trigger
+      function: enqueueMigration
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+  scheduledTrigger:
+    - key: schema-migration-safety-net
+      function: enqueueMigration
+      interval: hour
   function:
     - key: resolver
       handler: index.handler
+    - key: migrationConsumer
+      handler: index.runMigration
+      timeoutSeconds: 900
+    - key: enqueueMigration
+      handler: index.enqueueMigration
 resources:
   - key: main
     path: static/frontend/dist

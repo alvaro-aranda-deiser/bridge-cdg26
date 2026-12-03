@@ -114,9 +114,9 @@ Each phase ends with something demoable. The order follows the build order of se
 - **Output**: a short ADR with the decisions, and F1–F6 adjusted.
 
 ### F1 · Manual profiles and People (critical path) — Mon 7 and Tue 8 Dec
-- [ ] `profile/services/domain`: traits, scores, predominant colour, states, thresholds. **Tests first.**
-- [ ] `profile/infrastructure`: migrations and repositories. `profile/services/ports` with the interfaces.
-- [ ] `ProfileService` and the `require-user` guard on every resolver (full roles come in F3).
+- [x] `profile/services/domain`: traits, scores, predominant colour, states, thresholds. **Tests first.**
+- [ ] `profile/infrastructure`: migrations and repositories (storage choice pending). [x] `profile/services/ports` with the interfaces.
+- [x] `ProfileService` (list with filters, detail, manual trait adjustment with history) tested with in-memory fakes. [ ] Wire the `require-user` guard on every resolver (full roles come in F3).
 - [ ] `profile/controllers`: list with search and colour filter, read and save a profile, history.
 - [ ] UI: tabs, table, search, colour filter, side panel with sliders and live wheel, "no data" state.
 - [ ] Person detail (wheel, cards, traits, history, *Reset to AI values* only if there is an AI value) and configuration examples per colour to fill profiles quickly.
