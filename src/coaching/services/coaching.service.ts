@@ -1,5 +1,5 @@
 import { NotFoundError, ValidationError } from '../../shared/domain/errors';
-import type { DiscColor } from '../../profile/services/domain/disc';
+import { COLORS, type DiscColor } from '../../profile/services/domain/disc';
 import type { ProfileState } from '../../profile/services/domain/profile-state';
 import type { PersonRow, ProfileDetail, ProfileService } from '../../profile/services/profile.service';
 import { RECEIVER_ADVICE } from './domain/receiver-advice';
@@ -32,9 +32,12 @@ export interface ReceiverSummary {
 export type CoachingAdvice =
   | {
       readonly kind: 'ADVICE';
-      readonly receiver: ReceiverSummary;
+      /** Absent when the advice was asked for by colours instead of by person. */
+      readonly receiver?: ReceiverSummary;
+      /** Colours the advice is based on, main one first. */
+      readonly predominant: DiscColor[];
       readonly suggestions: Suggestion[];
-      /** Only when both people have a profile. */
+      /** Only when the author has a profile. */
       readonly style?: StyleReading;
       readonly notes: string[];
     }
@@ -42,14 +45,35 @@ export type CoachingAdvice =
   | { readonly kind: 'AMBIGUOUS'; readonly candidates: { accountId: string; displayName: string }[] }
   | { readonly kind: 'NOT_FOUND'; readonly query: string };
 
+/** Who the message is for: a person by name, or just the colours that predominate in them. Colours win if both. */
+export interface AdviceTarget {
+  readonly receiver?: string | undefined;
+  readonly colors?: readonly DiscColor[] | undefined;
+}
+
 /** Turns the receiver's and the author's profiles into advice about how to write a message. It never sees the draft. */
 export class CoachingService {
   constructor(private readonly profiles: ProfileService) {}
 
-  async advise(authorAccountId: string, receiverQuery: string): Promise<CoachingAdvice> {
+  async advise(authorAccountId: string, target: AdviceTarget): Promise<CoachingAdvice> {
+    if (target.colors !== undefined) {
+      return this.adviseForColors(authorAccountId, target.colors);
+    }
+    return this.adviseForPerson(authorAccountId, target.receiver ?? '');
+  }
+
+  private async adviseForColors(authorAccountId: string, colors: readonly DiscColor[]): Promise<CoachingAdvice> {
+    const invalid = colors.length === 0 || new Set(colors).size !== colors.length;
+    if (invalid || colors.some((color) => !(COLORS as readonly string[]).includes(color))) {
+      throw new ValidationError('Give one to four different colours among D, I, S and C');
+    }
+    return this.build(authorAccountId, [...colors], undefined, 'The audience');
+  }
+
+  private async adviseForPerson(authorAccountId: string, receiverQuery: string): Promise<CoachingAdvice> {
     const query = receiverQuery.trim();
     if (query.length === 0 || query.length > MAX_QUERY_LENGTH) {
-      throw new ValidationError('Say who you are writing to, in up to 200 characters');
+      throw new ValidationError('Say who you are writing to (up to 200 characters) or which colours predominate in them');
     }
 
     const matches = await this.profiles.listPeople({ query });
@@ -68,16 +92,29 @@ export class CoachingService {
     if (!row) return { kind: 'NOT_FOUND', query };
     const receiver = await this.profiles.getProfile(row.accountId);
     const summary = summarise(receiver);
-    const primary = receiver.predominant[0];
-    if (receiver.state === 'NO_DATA' || !primary) return { kind: 'NO_PROFILE', receiver: summary };
+    if (receiver.state === 'NO_DATA' || receiver.predominant.length === 0) {
+      return { kind: 'NO_PROFILE', receiver: summary };
+    }
+    return this.build(authorAccountId, receiver.predominant, summary, receiver.displayName);
+  }
+
+  private async build(
+    authorAccountId: string,
+    predominant: DiscColor[],
+    receiver: ReceiverSummary | undefined,
+    subject: string,
+  ): Promise<CoachingAdvice> {
+    const [primary] = predominant;
+    if (!primary) throw new ValidationError('Give at least one colour');
 
     const author = await this.findAuthor(authorAccountId);
     const authorPrimary = author && author.state !== 'NO_DATA' ? author.predominant[0] : undefined;
 
     const notes: string[] = [];
-    if (receiver.predominant.length > 1) {
-      const others = receiver.predominant.slice(1).join(' and ');
-      notes.push(`${receiver.displayName} also leans ${others}: keep the advice above, and soften it with that style.`);
+    if (predominant.length > 1) {
+      notes.push(
+        `${subject} also leans ${predominant.slice(1).join(' and ')}: keep the advice above, and soften it with that style.`,
+      );
     }
     if (!authorPrimary) {
       notes.push('Set your own profile to see where your style and theirs may clash.');
@@ -85,7 +122,8 @@ export class CoachingService {
 
     return {
       kind: 'ADVICE',
-      receiver: summary,
+      ...(receiver ? { receiver } : {}),
+      predominant,
       suggestions: SUGGESTION_TYPES.map((type) => ({ type, text: RECEIVER_ADVICE[primary][type] })),
       ...(authorPrimary ? { style: { author: authorPrimary, receiver: primary, ...STYLE_MATRIX[authorPrimary][primary] } } : {}),
       notes,

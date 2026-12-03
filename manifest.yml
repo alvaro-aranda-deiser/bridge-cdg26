@@ -21,13 +21,18 @@ modules:
       name: Get communication advice
       function: getCommunicationAdvice
       actionVerb: GET
-      description: Looks up the DISC profile of the person the user is going to write to and returns advice on structure, tone, length, detail and closing ask, plus where the user's own style and theirs may clash.
+      description: Returns advice on how to word a message for a reader, from their DISC profile or the colours given, and where the user's style may clash with theirs. Needs the reader's name or colours.
       inputs:
         receiver:
           title: Receiver
           type: string
-          required: true
+          required: false
           description: Name of the person who will read the message, as it appears in Jira.
+        colors:
+          title: Colors
+          type: string
+          required: false
+          description: DISC colours that predominate in the reader, main one first, for example "D" or "D, I". Use letters D, I, S, C. If given, they are used instead of the stored profile.
   sql:
     - key: main
       engine: mysql

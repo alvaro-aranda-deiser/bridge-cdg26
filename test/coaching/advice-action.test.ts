@@ -15,11 +15,30 @@ function action() {
 }
 
 describe('parseAdviceInput', () => {
-  it('requires a receiver name', () => {
+  it('accepts a receiver name', () => {
     expect(parseAdviceInput({ receiver: 'Carlos' })).toEqual({ receiver: 'Carlos' });
-    expect(() => parseAdviceInput({})).toThrow(ValidationError);
-    expect(() => parseAdviceInput(undefined)).toThrow(ValidationError);
   });
+
+  it.each([
+    ['D', ['D']],
+    ['d, i', ['D', 'I']],
+    ['Dominance and Influence', ['D', 'I']],
+    ['S / C', ['S', 'C']],
+    ['Steadiness Conscientiousness', ['S', 'C']],
+  ])('reads the colours in %j', (colors, expected) => {
+    expect(parseAdviceInput({ colors })).toEqual({ colors: expected });
+  });
+
+  it('keeps both when both are given', () => {
+    expect(parseAdviceInput({ receiver: 'Carlos', colors: 'D' })).toEqual({ receiver: 'Carlos', colors: ['D'] });
+  });
+
+  it.each([[{}], [undefined], [{ colors: 'purple' }], [{ colors: '' }], [{ receiver: 5 }], [{ colors: 5 }]])(
+    'rejects %j',
+    (payload) => {
+      expect(() => parseAdviceInput(payload)).toThrow(ValidationError);
+    },
+  );
 });
 
 describe('advice action', () => {
@@ -40,5 +59,11 @@ describe('advice action', () => {
     const result = await action().run({ receiver: '  ' }, { principal: { accountId: 'laura' } });
 
     expect(result).toHaveProperty('error');
+  });
+
+  it('answers from the colours when no receiver is named', async () => {
+    const result = await action().run({ colors: 'C' }, { principal: { accountId: 'laura' } });
+
+    expect(result).toMatchObject({ kind: 'ADVICE', predominant: ['C'] });
   });
 });

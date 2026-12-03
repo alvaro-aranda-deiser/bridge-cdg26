@@ -27,11 +27,12 @@ describe('CoachingService', () => {
     await profiles.applyPreset('laura', 'D', ACTOR);
     await profiles.applyPreset('carlos', 'S', ACTOR);
 
-    const advice = await service.advise('laura', 'Carlos');
+    const advice = await service.advise('laura', { receiver: 'Carlos' });
 
     expect(advice.kind).toBe('ADVICE');
     if (advice.kind !== 'ADVICE') return;
-    expect(advice.receiver).toMatchObject({ accountId: 'carlos', predominant: ['S'] });
+    expect(advice.receiver).toMatchObject({ accountId: 'carlos' });
+    expect(advice.predominant).toEqual(['S']);
     expect(advice.suggestions.map((s) => s.type)).toEqual(['STRUCTURE', 'TONE', 'LENGTH', 'DETAIL', 'CALL_TO_ACTION']);
     expect(advice.style).toMatchObject({ author: 'D', receiver: 'S', fit: 'clash' });
     expect(advice.notes).toEqual([]);
@@ -40,7 +41,7 @@ describe('CoachingService', () => {
   it('still advises from the receiver alone when the author has no profile, and says so', async () => {
     await profiles.applyPreset('carlos', 'C', ACTOR);
 
-    const advice = await service.advise('laura', 'Carlos');
+    const advice = await service.advise('laura', { receiver: 'Carlos' });
 
     expect(advice.kind).toBe('ADVICE');
     if (advice.kind !== 'ADVICE') return;
@@ -49,13 +50,13 @@ describe('CoachingService', () => {
   });
 
   it('asks to set a profile when the receiver has none', async () => {
-    const advice = await service.advise('laura', 'Carlos');
+    const advice = await service.advise('laura', { receiver: 'Carlos' });
 
     expect(advice).toMatchObject({ kind: 'NO_PROFILE', receiver: { accountId: 'carlos' } });
   });
 
   it('lists candidates when the name is ambiguous', async () => {
-    const advice = await service.advise('laura', 'mart');
+    const advice = await service.advise('laura', { receiver: 'mart' });
 
     expect(advice.kind).toBe('AMBIGUOUS');
     if (advice.kind !== 'AMBIGUOUS') return;
@@ -65,13 +66,13 @@ describe('CoachingService', () => {
   it('prefers an exact name match over partial matches', async () => {
     await profiles.applyPreset('marta', 'I', ACTOR);
 
-    const advice = await service.advise('laura', 'marta ruiz');
+    const advice = await service.advise('laura', { receiver: 'marta ruiz' });
 
     expect(advice).toMatchObject({ kind: 'ADVICE', receiver: { accountId: 'marta' } });
   });
 
   it('reports a receiver that does not exist', async () => {
-    expect(await service.advise('laura', 'Zoe')).toEqual({ kind: 'NOT_FOUND', query: 'Zoe' });
+    expect(await service.advise('laura', { receiver: 'Zoe' })).toEqual({ kind: 'NOT_FOUND', query: 'Zoe' });
   });
 
   it('mentions secondary colours instead of hiding them', async () => {
@@ -82,15 +83,60 @@ describe('CoachingService', () => {
     await profiles.setTrait('carlos', 'precise', 8, ACTOR);
     await profiles.setTrait('carlos', 'systematic', 8, ACTOR);
 
-    const advice = await service.advise('laura', 'Carlos');
+    const advice = await service.advise('laura', { receiver: 'Carlos' });
 
     expect(advice.kind).toBe('ADVICE');
     if (advice.kind !== 'ADVICE') return;
-    expect(advice.receiver.predominant).toEqual(['D', 'C']);
+    expect(advice.predominant).toEqual(['D', 'C']);
     expect(advice.notes.join(' ')).toMatch(/also leans/i);
   });
 
   it('rejects an empty receiver', async () => {
-    await expect(service.advise('laura', '   ')).rejects.toBeInstanceOf(ValidationError);
+    await expect(service.advise('laura', { receiver: '   ' })).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  describe('by colours', () => {
+    it('advises from the colours alone, with no receiver', async () => {
+      const advice = await service.advise('laura', { colors: ['C'] });
+
+      expect(advice.kind).toBe('ADVICE');
+      if (advice.kind !== 'ADVICE') return;
+      expect(advice.receiver).toBeUndefined();
+      expect(advice.predominant).toEqual(['C']);
+      expect(advice.suggestions.map((s) => s.type)).toEqual(['STRUCTURE', 'TONE', 'LENGTH', 'DETAIL', 'CALL_TO_ACTION']);
+    });
+
+    it('uses the first colour for the advice and mentions the others', async () => {
+      const advice = await service.advise('laura', { colors: ['D', 'I'] });
+
+      expect(advice.kind).toBe('ADVICE');
+      if (advice.kind !== 'ADVICE') return;
+      const dOnly = await service.advise('laura', { colors: ['D'] });
+      expect(dOnly.kind === 'ADVICE' && dOnly.suggestions).toEqual(advice.suggestions);
+      expect(advice.notes.join(' ')).toMatch(/also leans I/i);
+    });
+
+    it('reads the style tension against the author profile', async () => {
+      await profiles.applyPreset('laura', 'D', ACTOR);
+
+      const advice = await service.advise('laura', { colors: ['S'] });
+
+      expect(advice.kind === 'ADVICE' && advice.style).toMatchObject({ author: 'D', receiver: 'S', fit: 'clash' });
+    });
+
+    it('wins over a receiver name when both are given', async () => {
+      await profiles.applyPreset('carlos', 'S', ACTOR);
+
+      const advice = await service.advise('laura', { receiver: 'Carlos', colors: ['D'] });
+
+      expect(advice.kind === 'ADVICE' && advice.predominant).toEqual(['D']);
+      expect(advice.kind === 'ADVICE' && advice.receiver).toBeUndefined();
+    });
+
+    it('asks for a receiver or colours when neither is given or the colours are repeated or empty', async () => {
+      await expect(service.advise('laura', {})).rejects.toBeInstanceOf(ValidationError);
+      await expect(service.advise('laura', { colors: [] })).rejects.toBeInstanceOf(ValidationError);
+      await expect(service.advise('laura', { colors: ['D', 'D'] })).rejects.toBeInstanceOf(ValidationError);
+    });
   });
 });
