@@ -1,4 +1,4 @@
-import { AccessDeniedError } from '../../services/domain/errors';
+import { AccessDeniedError } from '../../domain/errors';
 
 export interface RequestContext {
   readonly accountId?: string | undefined;

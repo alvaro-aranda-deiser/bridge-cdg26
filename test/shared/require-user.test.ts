@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { requireUser } from '../src/controllers/guards/require-user';
-import { AccessDeniedError } from '../src/services/domain/errors';
+import { requireUser } from '../../src/shared/controllers/guards/require-user';
+import { AccessDeniedError } from '../../src/shared/domain/errors';
 
 describe('requireUser guard', () => {
   it('returns the accountId when present', () => {

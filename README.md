@@ -1,47 +1,45 @@
-# Forge Hello World
+# Bridge
 
-This project contains a Forge app written in JavaScript that displays `Hello World!` in a Jira global page.
+*Speak their language.* Bridge is a Forge app for Jira and Jira Service Management with a Rovo agent that helps each person adapt their messages to the DISC profile of the person who will read them. It advises; it never writes for you and never evaluates anyone.
 
-See [developer.atlassian.com/platform/forge/](https://developer.atlassian.com/platform/forge) for documentation and tutorials explaining Forge.
+Built for Atlassian Codegeist 2026 (Apps for Business Teams).
+
+- Plan: [docs/PLAN.md](docs/PLAN.md)
+- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Project rules: [CLAUDE.md](CLAUDE.md)
 
 ## Requirements
 
-See [Set up Forge](https://developer.atlassian.com/platform/forge/set-up-forge/) for instructions to get set up.
+- Node.js ≥ 22.23.4 (required by Forge CLI 16)
+- Forge CLI, logged in (`forge whoami`)
 
-## Quick start
-- Install top-level dependencies:
-```
+## Setup
+
+```bash
 npm install
+npm --prefix static/frontend install
 ```
 
-- Install dependencies (inside of the `static/hello-world` directory):
-```
-npm install
-```
+## Commands
 
-- Modify your app by editing the files in `static/hello-world/src/`.
+| Command | What it does |
+|---|---|
+| `npm run typecheck` | TypeScript check of the backend |
+| `npm run lint` | ESLint and the hexagonal layer rules |
+| `npm test` | Unit tests (Vitest) |
+| `npm run build:frontend` | Type-checks and builds the Custom UI into `static/frontend/dist` |
+| `forge lint` | Forge manifest and app checks |
 
-- Build your app (inside of the `static/hello-world` directory):
-```
-npm run build
-```
+## Deploy
 
-- Deploy your app by running:
-```
-forge deploy
-```
+Build the frontend first, then deploy and (the first time) install:
 
-- Install your app in an Atlassian site by running:
-```
-forge install
+```bash
+npm run build:frontend
+forge deploy -e development
+forge install -e development -s <site>.atlassian.net -p Jira
 ```
 
-### Notes
-- Use the `forge deploy` command when you want to persist code changes.
-- Use the `forge install` command when you want to install the app on a new site.
-- Once the app is installed on a site, the site picks up the new app changes you deploy without needing to rerun the install command.
+## Code layout
 
-## Support
-
-See [Get help](https://developer.atlassian.com/platform/forge/get-help/) for how to get help and provide feedback.
-
+Entity first, layers below: `src/<entity>/{controllers,services,infrastructure}`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

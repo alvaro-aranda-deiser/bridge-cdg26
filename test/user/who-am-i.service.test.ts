@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CurrentUserPort } from '../src/services/ports/current-user.port';
-import { WhoAmIService } from '../src/services/who-am-i.service';
+import type { CurrentUserPort } from '../../src/user/services/ports/current-user.port';
+import { WhoAmIService } from '../../src/user/services/who-am-i.service';
 
 describe('WhoAmIService', () => {
   it('returns the user provided by the port', async () => {

@@ -1,6 +1,6 @@
 import Resolver from '@forge/resolver';
 import { buildContainer } from './container';
-import { registerWhoAmIResolver } from './controllers/resolvers/who-am-i.resolver';
+import { registerWhoAmIResolver } from './user/controllers/who-am-i.resolver';
 
 const container = buildContainer();
 const resolver = new Resolver();

@@ -1,4 +1,4 @@
-import type { WhoAmIResponse } from '@contracts/who-am-i';
+import type { WhoAmIResponse } from '@contracts/user/who-am-i';
 import Heading from '@atlaskit/heading';
 import { Box, Stack, Text } from '@atlaskit/primitives';
 import Spinner from '@atlaskit/spinner';

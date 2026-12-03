@@ -1,6 +1,6 @@
 import api, { route } from '@forge/api';
-import { UpstreamError } from '../../services/domain/errors';
-import type { CurrentUser, CurrentUserPort } from '../../services/ports/current-user.port';
+import { UpstreamError } from '../../shared/domain/errors';
+import type { CurrentUser, CurrentUserPort } from '../services/ports/current-user.port';
 
 interface JiraMyselfResponse {
   accountId: string;
