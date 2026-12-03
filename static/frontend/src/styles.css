@@ -1,0 +1,121 @@
+/* Base typography and layout. Atlaskit components bring their own styles; this only covers the page shell. */
+:root {
+  --bridge-font: var(--ds-font-family-body, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif);
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--ds-surface, #fff);
+  color: var(--ds-text, #172b4d);
+  font-family: var(--bridge-font);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.page {
+  padding: 24px 32px 48px;
+  max-width: 1280px;
+}
+
+.page-intro {
+  margin: 4px 0 20px;
+  color: var(--ds-text-subtle, #44546f);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.toolbar-search {
+  width: 280px;
+}
+
+.person-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.muted {
+  color: var(--ds-text-subtle, #44546f);
+}
+
+.banner {
+  margin-bottom: 16px;
+}
+
+/* Profile editor */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.wheel {
+  color: var(--ds-text-subtle, #44546f);
+  display: flex;
+  justify-content: center;
+}
+
+.trait-group {
+  margin-bottom: 20px;
+}
+
+.trait-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.trait-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.trait-row input[type='range'] {
+  width: 100%;
+}
+
+.trait-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.history {
+  margin-top: 24px;
+}
+
+.history ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+@media (max-width: 760px) {
+  .profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

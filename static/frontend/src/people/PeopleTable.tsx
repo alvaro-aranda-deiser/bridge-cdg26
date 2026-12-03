@@ -2,7 +2,6 @@ import type { DiscColor, PersonRowDto } from '@contracts/profile/profile';
 import Avatar from '@atlaskit/avatar';
 import DynamicTable from '@atlaskit/dynamic-table';
 import Lozenge from '@atlaskit/lozenge';
-import { Inline } from '@atlaskit/primitives';
 import { COLOR_META, COLOR_ORDER, STATE_META } from './disc-meta';
 
 const HEAD = {
@@ -15,16 +14,16 @@ const HEAD = {
 };
 
 function ColorLozenges({ person }: { person: PersonRowDto }) {
-  if (!person.scores) return <span>–</span>;
+  if (!person.scores) return <span className="muted">–</span>;
   const { scores } = person;
   return (
-    <Inline space="space.050">
+    <div className="chips">
       {COLOR_ORDER.map((color: DiscColor) => (
         <Lozenge key={color} isBold={person.predominant.includes(color)}>
           {`${color} ${scores[color]}`}
         </Lozenge>
       ))}
-    </Inline>
+    </div>
   );
 }
 
@@ -44,10 +43,10 @@ export function PeopleTable({
       {
         key: person.displayName.toLowerCase(),
         content: (
-          <Inline space="space.100" alignBlock="center">
+          <div className="person-cell">
             <Avatar name={person.displayName} src={person.avatarUrl} size="small" />
             <span>{person.displayName}</span>
-          </Inline>
+          </div>
         ),
       },
       {
