@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseApplyPreset,
   parseGetProfile,
   parseListPeople,
   parseSetTrait,
@@ -53,6 +54,19 @@ describe('parseSetTrait', () => {
   ])('rejects %j', (payload) => {
     expect(() => parseSetTrait(payload)).toThrow(ValidationError);
   });
+});
+
+describe('parseApplyPreset', () => {
+  it('accepts a colour and an account', () => {
+    expect(parseApplyPreset({ accountId: 'abc', color: 'I' })).toEqual({ accountId: 'abc', color: 'I' });
+  });
+
+  it.each([[{ accountId: 'abc', color: 'Z' }], [{ accountId: 'abc' }], [{ color: 'D' }], [undefined]])(
+    'rejects %j',
+    (payload) => {
+      expect(() => parseApplyPreset(payload)).toThrow(ValidationError);
+    },
+  );
 });
 
 describe('toPersonRowDto', () => {

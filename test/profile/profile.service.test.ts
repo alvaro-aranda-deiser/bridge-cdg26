@@ -121,6 +121,42 @@ describe('ProfileService', () => {
     });
   });
 
+  describe('applyPreset', () => {
+    it('fills the profile so the chosen colour is predominant and records each change', async () => {
+      const detail = await service.applyPreset('marta', 'C', ACTOR);
+
+      expect(detail.state).toBe('LEARNING');
+      expect(detail.predominant).toEqual(['C']);
+      expect(detail.history).toHaveLength(12);
+      expect(detail.history.every((c) => c.author.type === 'user')).toBe(true);
+    });
+
+    it('records only the traits that actually change', async () => {
+      await service.applyPreset('marta', 'D', ACTOR);
+      const detail = await service.applyPreset('marta', 'D', ACTOR);
+      const switched = await service.applyPreset('marta', 'I', ACTOR);
+
+      expect(detail.history).toHaveLength(12);
+      expect(switched.history).toHaveLength(12 + 6);
+    });
+
+    it('rejects an unknown colour and an unknown person', async () => {
+      await expect(service.applyPreset('marta', 'X' as never, ACTOR)).rejects.toBeInstanceOf(ValidationError);
+      await expect(service.applyPreset('ghost', 'D', ACTOR)).rejects.toBeInstanceOf(NotFoundError);
+    });
+  });
+
+  describe('guidance', () => {
+    it('is empty without data and follows the predominant colours otherwise', async () => {
+      expect((await service.getProfile('nuria')).guidance).toEqual([]);
+
+      await service.applyPreset('nuria', 'S', ACTOR);
+      const detail = await service.getProfile('nuria');
+
+      expect(detail.guidance.map((entry) => entry.color)).toEqual(['S']);
+    });
+  });
+
   it('exposes AccessDeniedError as a distinct shared error', () => {
     expect(new AccessDeniedError('x').name).toBe('AccessDeniedError');
   });

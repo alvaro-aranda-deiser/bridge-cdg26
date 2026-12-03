@@ -1,4 +1,5 @@
 import type {
+  ApplyPresetRequest,
   ListPeopleRequest,
   PersonRowDto,
   ProfileDetailDto,
@@ -17,4 +18,8 @@ export function getProfile(accountId: string): Promise<ProfileDetailDto> {
 
 export function setTrait(request: SetTraitRequest): Promise<ProfileDetailDto> {
   return invoke<ProfileDetailDto>('setTrait', { ...request }) as Promise<ProfileDetailDto>;
+}
+
+export function applyPreset(request: ApplyPresetRequest): Promise<ProfileDetailDto> {
+  return invoke<ProfileDetailDto>('applyPreset', { ...request }) as Promise<ProfileDetailDto>;
 }

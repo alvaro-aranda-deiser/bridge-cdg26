@@ -43,8 +43,17 @@ export interface ProfileChangeDto {
   readonly at: string;
 }
 
+export interface GuidanceDto {
+  readonly color: DiscColor;
+  readonly summary: string;
+  readonly dos: string[];
+  readonly donts: string[];
+}
+
 export interface ProfileDetailDto extends PersonRowDto {
   readonly traits: TraitScoresDto;
+  /** How to write to this person, one entry per predominant colour. */
+  readonly guidance: GuidanceDto[];
   /** Newest first. */
   readonly history: ProfileChangeDto[];
 }
@@ -62,4 +71,9 @@ export interface SetTraitRequest {
   readonly accountId: string;
   readonly trait: TraitKey;
   readonly value: number;
+}
+
+export interface ApplyPresetRequest {
+  readonly accountId: string;
+  readonly color: DiscColor;
 }

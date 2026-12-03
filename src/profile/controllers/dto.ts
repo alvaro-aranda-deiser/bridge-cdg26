@@ -1,4 +1,5 @@
 import type {
+  ApplyPresetRequest,
   GetProfileRequest,
   ListPeopleRequest,
   PersonRowDto,
@@ -57,6 +58,12 @@ export function parseSetTrait(payload: unknown): SetTraitRequest {
   return { accountId: requireAccountId(record), trait, value };
 }
 
+export function parseApplyPreset(payload: unknown): ApplyPresetRequest {
+  const record = asRecord(payload);
+  if (!isColor(record.color)) throw new ValidationError('color must be one of D, I, S, C');
+  return { accountId: requireAccountId(record), color: record.color };
+}
+
 export function toPersonRowDto(row: PersonRow): PersonRowDto {
   return {
     accountId: row.accountId,
@@ -81,5 +88,10 @@ function toChangeDto(change: ProfileChange): ProfileChangeDto {
 }
 
 export function toProfileDetailDto(detail: ProfileDetail): ProfileDetailDto {
-  return { ...toPersonRowDto(detail), traits: detail.traits, history: detail.history.map(toChangeDto) };
+  return {
+    ...toPersonRowDto(detail),
+    traits: detail.traits,
+    guidance: detail.guidance.map((entry) => ({ ...entry, dos: [...entry.dos], donts: [...entry.donts] })),
+    history: detail.history.map(toChangeDto),
+  };
 }

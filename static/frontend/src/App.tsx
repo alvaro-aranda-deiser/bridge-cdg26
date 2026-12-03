@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listPeople } from './api/profile-api';
 import { COLOR_META, COLOR_ORDER } from './people/disc-meta';
 import { PeopleTable } from './people/PeopleTable';
-import { ProfileDialog } from './people/ProfileDialog';
+import { ProfileView } from './people/ProfileView';
 
 /** People screen: everyone in the site with their DISC profile; click a row to adjust it. */
 export function App() {
@@ -39,6 +39,10 @@ export function App() {
     );
   }, [people, query, color]);
 
+  if (selected !== null) {
+    return <ProfileView accountId={selected} onBack={() => setSelected(null)} onChanged={refresh} />;
+  }
+
   return (
     <main className="page">
       <Heading size="xlarge">People</Heading>
@@ -69,7 +73,6 @@ export function App() {
         ))}
       </div>
       <PeopleTable people={visible} isLoading={isLoading} onSelect={setSelected} />
-      <ProfileDialog accountId={selected} onClose={() => setSelected(null)} onChanged={refresh} />
     </main>
   );
 }
