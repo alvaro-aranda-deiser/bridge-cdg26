@@ -123,10 +123,10 @@ Each phase ends with something demoable. The order follows the build order of se
 - **Output**: a clean install where profiles are set by hand, with a live wheel.
 
 ### F2 · Coaching agent (Best Agents bonus) — Tue 8 to Thu 10 Dec
-- [ ] `rovo:agent` "Bridge Coach": instructions (never rewrites, no judgements, explains where styles clash).
-- [ ] Actions: `get-profile` (receiver and author), `find-related-work` (Graph, basic), `log-consultation`.
-- [ ] `coaching` service with the 4×4 style matrix and the 5 suggestion types as a closed enumeration.
-- [ ] Edge cases: receiver or author in NO DATA, ambiguous receiver, empty draft.
+- [x] `rovo:agent` "Bridge Coach": instructions (never rewrites unless asked, no judgements, explains where styles clash). Prompt in `resource/agent/prompts/bridge-coach.txt`.
+- [x] Action `get-communication-advice` (receiver by name; the author comes from the platform). [ ] `find-related-work` (Graph, basic) and `log-consultation` (counters only, needed by My progress).
+- [x] `coaching` service with the 4×4 style matrix and the 5 suggestion types as a closed enumeration.
+- [x] Edge cases: receiver or author in NO DATA, ambiguous receiver, receiver not found, empty receiver. (The draft is never sent to Bridge: the agent comments on it itself.)
 - **Output**: "I am going to write to Marta…" in Rovo chat gets a useful answer based on the manual profiles.
 - Start the **demo seed script** on Wed 9 Dec (Jira and Confluence comments for the 8 characters), because the analysis phase needs real data.
 

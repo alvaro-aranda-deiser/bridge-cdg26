@@ -5,6 +5,29 @@ modules:
       resolver:
         function: resolver
       title: Bridge
+  rovo:agent:
+    - key: bridge-coach
+      name: Bridge Coach
+      description: Helps you word a message for the person who will read it, based on their DISC profile.
+      prompt: resource:agent-resource;prompts/bridge-coach.txt
+      conversationStarters:
+        - I am going to write to Marta about a delayed release
+        - How should I word a request for someone who prefers details?
+        - Where might my style clash with Carlos?
+      actions:
+        - get-communication-advice
+  action:
+    - key: get-communication-advice
+      name: Get communication advice
+      function: getCommunicationAdvice
+      actionVerb: GET
+      description: Looks up the DISC profile of the person the user is going to write to and returns advice on structure, tone, length, detail and closing ask, plus where the user's own style and theirs may clash.
+      inputs:
+        receiver:
+          title: Receiver
+          type: string
+          required: true
+          description: Name of the person who will read the message, as it appears in Jira.
   sql:
     - key: main
       engine: mysql
@@ -25,6 +48,8 @@ modules:
   function:
     - key: resolver
       handler: index.handler
+    - key: getCommunicationAdvice
+      handler: index.getCommunicationAdvice
     - key: migrationConsumer
       handler: index.runMigration
       timeoutSeconds: 900
@@ -33,6 +58,8 @@ modules:
 resources:
   - key: main
     path: static/frontend/dist
+  - key: agent-resource
+    path: resource/agent
 permissions:
   scopes:
     - read:jira-user

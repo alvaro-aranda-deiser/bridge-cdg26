@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { createAdviceAction, parseAdviceInput } from '../../src/coaching/controllers/advice-action';
+import { CoachingService } from '../../src/coaching/services/coaching.service';
+import { ProfileService } from '../../src/profile/services/profile.service';
+import { AccessDeniedError, ValidationError } from '../../src/shared/domain/errors';
+import { FakePersonDirectory, InMemoryProfileRepository } from '../profile/fakes';
+
+function action() {
+  const profiles = new ProfileService(
+    new InMemoryProfileRepository(),
+    new FakePersonDirectory([{ accountId: 'carlos', displayName: 'Carlos Vega' }]),
+    () => new Date('2026-12-09T10:00:00Z'),
+  );
+  return { run: createAdviceAction(new CoachingService(profiles)), profiles };
+}
+
+describe('parseAdviceInput', () => {
+  it('requires a receiver name', () => {
+    expect(parseAdviceInput({ receiver: 'Carlos' })).toEqual({ receiver: 'Carlos' });
+    expect(() => parseAdviceInput({})).toThrow(ValidationError);
+    expect(() => parseAdviceInput(undefined)).toThrow(ValidationError);
+  });
+});
+
+describe('advice action', () => {
+  it('denies calls without an invoking user', async () => {
+    await expect(action().run({ receiver: 'Carlos' }, {})).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  it('answers with the advice for the invoking user', async () => {
+    const { run, profiles } = action();
+    await profiles.applyPreset('carlos', 'I', { type: 'user', accountId: 'someone' });
+
+    const result = await run({ receiver: 'Carlos' }, { principal: { accountId: 'laura' } });
+
+    expect(result).toMatchObject({ kind: 'ADVICE', receiver: { accountId: 'carlos' } });
+  });
+
+  it('turns a bad input into a message the agent can explain', async () => {
+    const result = await action().run({ receiver: '  ' }, { principal: { accountId: 'laura' } });
+
+    expect(result).toHaveProperty('error');
+  });
+});
