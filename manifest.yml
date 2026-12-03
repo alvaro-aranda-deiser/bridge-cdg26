@@ -1,0 +1,22 @@
+modules:
+  jira:globalPage:
+    - key: bridge-global-page
+      resource: main
+      resolver:
+        function: resolver
+      title: Bridge
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: static/frontend/dist
+permissions:
+  scopes:
+    - read:jira-user
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/e71a6bd9-4561-4704-9589-3ef2958c9131
