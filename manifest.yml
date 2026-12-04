@@ -5,6 +5,7 @@ modules:
       resolver:
         function: resolver
       title: Bridge
+      layout: blank
   rovo:agent:
     - key: bridge-coach
       name: Bridge Coach
