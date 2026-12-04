@@ -24,6 +24,7 @@
     "@atlaskit/spinner": "^20.4.4",
     "@atlaskit/tabs": "^21.3.2",
     "@atlaskit/textfield": "^11.0.1",
+    "@atlaskit/toggle": "^17.3.7",
     "@atlaskit/tokens": "^20.15.0",
     "@forge/bridge": "^7.4.0",
     "react": "^18.3.1",

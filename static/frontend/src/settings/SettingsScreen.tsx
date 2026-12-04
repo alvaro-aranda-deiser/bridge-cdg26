@@ -1,0 +1,100 @@
+import type { SettingsDto, SourceDto } from '@contracts/settings/settings';
+import SectionMessage from '@atlaskit/section-message';
+import Toggle from '@atlaskit/toggle';
+import { useState } from 'react';
+import { setAiTuning } from '../api/settings-api';
+
+function SourceRow({ source }: { source: SourceDto }) {
+  const connected = source.status === 'CONNECTED';
+  return (
+    <li className="source-row">
+      <div>
+        <div className="source-name">{source.name}</div>
+        <div className="muted small">{source.detail}</div>
+      </div>
+      <span className={connected ? 'status-pill status-ok' : 'status-pill'}>
+        {connected ? 'Connected' : 'Not connected'}
+      </span>
+    </li>
+  );
+}
+
+/** Site-wide settings for Bridge admins: the AI tuning switch and the text sources the AI reads. */
+export function SettingsScreen({
+  settings,
+  onChanged,
+}: {
+  settings: SettingsDto;
+  onChanged: (settings: SettingsDto) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const toggle = (enabled: boolean) => {
+    setBusy(true);
+    setError(null);
+    setAiTuning(enabled)
+      .then(onChanged)
+      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Unknown error'))
+      .finally(() => setBusy(false));
+  };
+
+  return (
+    <>
+      <div className="page-head">
+        <h2 className="page-title">Settings</h2>
+        <p className="page-intro">Only Jira site admins can change these settings. They apply to everyone in Bridge.</p>
+      </div>
+      {error && (
+        <div className="banner">
+          <SectionMessage appearance="error" title="Could not save the setting">
+            <p>{error}</p>
+          </SectionMessage>
+        </div>
+      )}
+
+      <section className="card settings-card" aria-labelledby="ai-title">
+        <div className="settings-row">
+          <div>
+            <h3 id="ai-title" className="settings-title">
+              AI tuning
+            </h3>
+            <p className="settings-text">
+              When on, the AI reads what each person writes and adjusts their profile. Confidence grows with every text
+              it reads: low under 10, medium from 10, high from 40. At high confidence the AI stops changing the
+              profile and only suggests changes. When off, profiles only change by hand.
+            </p>
+          </div>
+          <div className="settings-toggle">
+            <Toggle
+              id="ai-tuning"
+              size="large"
+              label="AI tuning"
+              isChecked={settings.aiTuningEnabled}
+              isDisabled={busy}
+              onChange={(event) => toggle(event.currentTarget.checked)}
+            />
+          </div>
+        </div>
+        <span className="settings-status">
+          {settings.aiTuningEnabled ? 'On for everyone (default)' : 'Off for everyone'}
+        </span>
+      </section>
+
+      <section className="card settings-card" aria-labelledby="sources-title">
+        <h3 id="sources-title" className="settings-title">
+          Sources the AI reads
+        </h3>
+        <p className="settings-text">
+          Bridge reads only written text, through the Teamwork Graph. It never analyses voice, video or gestures. Sources
+          appear here when your organization connects them to Atlassian.
+        </p>
+        <ul className="source-list">
+          {settings.sources.map((source) => (
+            <SourceRow key={source.id} source={source} />
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}

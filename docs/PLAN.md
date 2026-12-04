@@ -133,7 +133,7 @@ Each phase ends with something demoable. The order follows the build order of se
 ### F3 · Permissions and roles (+ Customers) — Thu 10 and Fri 11 Dec
 - [~] Spike on permissions, from the docs: site admin = `mypermissions?permissions=ADMINISTER`; JSM agent = Jira lets the caller list the desk's customers (there is no documented agent call); customers need `X-ExperimentalApi: opt-in`; Rovo identity = `context.principal.accountId`. **[VERIFY live]** the first two, with an admin, an agent and a customer account.
 - [x] `user` entity: effective access (site admin, JSM agent desks) behind `SiteAdminPort` and `ServiceDeskAccessPort`; each capability fails closed on its own. `getAccess` resolver tells the UI which tabs to show.
-- [x] Guards `requireBridgeAdmin` and `requireJsmAgent`, with denial tests for the guards and for every People and Customers resolver. [ ] Denial tests for Settings and My progress when those exist (F4, F5).
+- [x] Guards `requireBridgeAdmin` and `requireJsmAgent`, with denial tests for the guards and for every People and Customers resolver. [x] Denial tests for Settings. [ ] Denial tests for My progress when it exists (F5).
 - [x] `customer` entity: Customers tab (agents only) with the People design, limited to the desks where the caller is an agent; the directory adapter scopes as well as Jira does. Customer profiles are set by hand (same resolvers under other names). [ ] Customer comments for analysis come with F4.
 - **Output**: no permission depends only on the UI.
 
@@ -143,7 +143,7 @@ Each phase ends with something demoable. The order follows the build order of se
 - [ ] `TraitAnalyzerPort`: `ForgeLlmAnalyzer` and `HeuristicAnalyzer`.
 - [ ] State machine: NO DATA → LEARNING at 10 texts → STABLE at 40; a manual adjustment never changes the state; suggestions in STABLE with accept/dismiss.
 - [ ] Trigger according to plan A or B from Spike 0.
-- [ ] `settings` entity: AI tuning toggle (site admin only, enforced in the backend) and source list with detection of missing scopes.
+- [x] `settings` entity: AI tuning toggle (site admin only, enforced in the backend), stored in Forge SQL, with a header badge for everyone. [ ] The source list is still static (all "Not connected"): replace `StaticSourceAvailabilityAdapter` with real probes per source and scope. [ ] The analysis must read `aiTuningEnabled` before changing any profile.
 - [ ] Customers: JSM customer comments.
 - **Reduced floor if time runs out**: analysis of Jira comments only, read through the Graph, with the heuristic analyzer, toggle and change history. Do not drop the Graph itself: the bonus depends on it.
 - **Output**: profiles that change on their own with their reason in the history.

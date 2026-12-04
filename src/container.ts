@@ -3,6 +3,9 @@ import { JsmCustomerDirectoryAdapter } from './customer/infrastructure/jsm-custo
 import { JiraPersonDirectoryAdapter } from './profile/infrastructure/jira-person-directory.adapter';
 import { SqlProfileRepository } from './profile/infrastructure/sql-profile.repository';
 import { ProfileService } from './profile/services/profile.service';
+import { SqlSettingsRepository } from './settings/infrastructure/sql-settings.repository';
+import { StaticSourceAvailabilityAdapter } from './settings/infrastructure/static-source-availability.adapter';
+import { SettingsService } from './settings/services/settings.service';
 import { JiraCurrentUserAdapter } from './user/infrastructure/jira-current-user.adapter';
 import { JiraSiteAdminAdapter } from './user/infrastructure/jira-site-admin.adapter';
 import { JsmServiceDeskAccessAdapter } from './user/infrastructure/jsm-service-desk-access.adapter';
@@ -24,6 +27,7 @@ export function buildContainer() {
     /** Same profile logic, but over JSM customers limited to the desks where the caller is an agent. */
     customerProfile: new ProfileService(profiles, new JsmCustomerDirectoryAdapter(serviceDesks), now, 'customer'),
     coaching: new CoachingService(profile),
+    settings: new SettingsService(new SqlSettingsRepository(), new StaticSourceAvailabilityAdapter(), now),
   };
 }
 
