@@ -1,0 +1,91 @@
+# Bridge · Decision log
+
+Append-only. One entry per decision: what, why, and what it costs. Do not rewrite history: if a decision changes, add a new entry that supersedes the old one and mark the old one `Superseded by Dxx`.
+Status: **Accepted**, **Open** (needs a decision) or **Superseded**. Dates are 2026 (YYYY-MM-DD).
+
+| # | Decision | Status |
+|---|---|---|
+| D01 | Hexagonal architecture, entity first | Accepted |
+| D02 | Strict TypeScript backend, Custom UI with Atlaskit, no UI Kit | Accepted |
+| D03 | Everything in English | Accepted |
+| D04 | Forge SQL for storage | Accepted |
+| D05 | Build order: manual profiles, permissions, then automation | Accepted |
+| D06 | Never store the analysed text | Accepted |
+| D07 | Bridge advises, it does not evaluate | Accepted |
+| D08 | Authorization in the backend; how roles are derived | Accepted |
+| D09 | Rovo agent identity and consultation logging | Accepted |
+| D10 | My progress is built before the Teamwork Graph work | Accepted |
+| D11 | Teamwork Graph cannot run as the app | Accepted |
+| D12 | Bots and app accounts stay visible in People for now | Accepted |
+| D13 | Mock-up is guidance, not an exact copy | Accepted |
+| D14 | DISC domain rules | Accepted |
+| D15 | How text is ingested for automated analysis | **Open** |
+
+---
+
+## D01 · Hexagonal architecture, entity first (2026-12-03)
+`src/<entity>/{controllers,services,infrastructure}`. Services hold domain, ports and use cases and never import `@forge/*`. Infrastructure implements the ports. An entity may use another entity's services, never its controllers or infrastructure. `src/container.ts` is the only composition root. `src/shared` is the shared kernel.
+**Why:** swap storage or text sources without touching business rules; testable with in-memory fakes.
+**Enforced by:** dependency-cruiser in `npm run lint`. The rules are never relaxed: fix the code.
+**Cost:** more files and ports than a flat Forge app.
+
+## D02 · Strict TypeScript, Custom UI with Atlaskit (2026-12-03)
+Backend in strict TypeScript, no `any`. Frontend is Custom UI (React + Vite + TypeScript) with Atlaskit wherever a component exists. UI Kit is not used for the interface. Custom components only for the DISC wheel, the confidence meter and the trend bars. Types shared by both sides live in `shared/contracts/<entity>/`.
+**Why:** the design needs layouts UI Kit cannot give; Atlaskit keeps it native to Jira.
+**Known gotcha:** some Atlaskit CJS default imports (for example `@atlaskit/icon/core/*`) arrive as objects in the production build (React error #130). Use inline SVG or components known to work.
+
+## D03 · Everything in English (2026-12-03)
+Code, comments, docs, commit messages and every UI text. The Confluence definition is in Spanish and is the only exception.
+**Why:** the Codegeist jury and Devpost are in English.
+
+## D04 · Forge SQL for storage (2026-12-03)
+Forge SQL, behind repository ports so storage can move without touching services. One migration runner for all entities, triggered on install/upgrade through an async queue consumer.
+**Why:** relational counters and aggregates (consultations, trends) are natural in SQL.
+**Cost and workaround:** a minor deploy auto-updates the installation but does not fire the trigger, so new migrations do not run. Workaround: set the `scheduledTrigger` to `fiveMinute`, deploy, wait for the log `Migrations applied: [...]`, set it back to `hour`, deploy. Forge SQL also rejects a bound `LIMIT ?`: inline a validated integer.
+
+## D05 · Build order: manual, permissions, automation (2026-12-03)
+1. Manual profiles first (with example presets). 2. Permissions next. 3. Automated analysis with the Teamwork Graph last.
+**Why:** the manual path gives a complete, demoable product early; the automated path depends on unverified things (Graph access, background identity, LLM).
+**Risk:** the Graph bonus rides on the last phase. Mitigation: Spike 0 early, and a reduced floor for the analysis (see PLAN F4).
+
+## D06 · Never store the analysed text (2026-12-01)
+Store traits, reasons and counters only. Consultations record the receiver, main colour, suggestion types and a timestamp, never message text.
+**Why:** privacy is part of the pitch.
+**Applies to:** the Rovo `log-consultation` action, the analysis pipeline (`processed_text` keeps only a source id and date) and any logging.
+
+## D07 · Bridge advises, it does not evaluate (2026-12-01)
+No rankings, no scores of people, no comparisons between people. Progress measures how much help the coach needed, never who someone is. My progress is visible only to its owner.
+**Open point:** confirm that "evaluate" in the definition means nothing beyond profiling (PLAN §3 note). It would change the product.
+
+## D08 · Authorization in the backend (2026-12-03)
+Every resolver goes through a guard; hiding a tab is only a hint. Roles: **Bridge admin = Jira site admin** (`mypermissions?permissions=ADMINISTER`); **JSM agent = the caller can list the desk's customers** (there is no documented agent call). Customers and Settings are role-gated; People and My progress are for every authenticated user, with My progress scoped to the caller.
+**Verified:** unit tests for denial on every resolver. **Not verified live** with non-admin and non-agent accounts.
+
+## D09 · Rovo agent identity and consultation logging (2026-12-04)
+The invoking user is `context.principal.accountId`. The agent calls `log-consultation` once per reviewed draft; Rovo asks the user to confirm it, and it sends only receiver id, colour and suggestion types. Select the agent from the agent picker: mentioning it with `@` in the generic Rovo chat answered with generic Rovo, which ignored the agent.
+**Verified live:** the agent logs a consultation and My progress shows it.
+
+## D10 · My progress before the Teamwork Graph (2026-12-04)
+The user chose to build My progress first, then run the Graph spike.
+**Why:** it was quicker and the spike was not blocked by it. It had been marked as the first thing to cut if time ran out; it is done.
+
+## D11 · The Teamwork Graph cannot run as the app (2026-12-04)
+`asApp()` has no `requestTeamworkGraph`; only `asUser()` does, so the Graph cannot be read from a scheduled job. Details and evidence in `docs/spikes/twg.md`. Scopes added to the manifest: `read:graph:issue:jira`, `read:graph:issue-comment:jira`, `read:graph:user:atlassian` (this made the release a major version, v5.0.0). New scopes were accepted on our dev site without an organization admin; unknown for the jury's site.
+**Consequence:** any Graph read needs a person behind it (opening Bridge, a Refresh button, an agent action). See D15.
+
+## D12 · Bots and app accounts stay in People (2026-12-04)
+No filtering for now. The user list from Jira cannot reliably tell bots and app accounts from people. The plan is a Settings option for admins to hide accounts, if needed.
+
+## D13 · Mock-up is guidance (2026-12-03)
+The Claude artifact mock-up (People, Person, Progress, Settings) is followed closely for the jury, but is not an exact copy. `layout: blank` on the global page removes Jira's own title and frame so the Bridge header is the only one.
+
+## D14 · DISC domain rules (2026-12-03)
+Four colours D/I/S/C; 12 traits scored 0–10. Colour score = round(average of its traits × 10). Predominant = the highest colour plus any within 10 points. States: NO_DATA → LEARNING (manual, or at least 10 texts) → STABLE (at least 40 texts). Confidence: STABLE = High, LEARNING = Medium, NO_DATA with texts > 0 = Low, otherwise No data.
+**Why:** simple, explainable, and consistent between the UI and the agent.
+
+## D15 · How text is ingested for automated analysis — OPEN
+Options, from the spike (see `docs/spikes/twg.md`):
+- **A. Events plus REST as the app.** Jira and Confluence comment-created triggers feed text continuously with no user action; a scheduled job is the safety net and does the initial backfill. Not yet tested: event payload and scopes (likely `read:comment:jira`).
+- **B. Teamwork Graph with a person behind it.** One admin "Refresh" walking project and team work items with the admin's permissions, plus per-user refresh on opening Bridge or from the agent. Adds Slack, Teams and Loom if connected, and is what the Teamwork Graph bonus needs. Not yet tested: whether the space-level queries return comments from several authors.
+- **Recommended hybrid:** A as the automatic base, B as enrichment.
+**Inputs still needed:** who is organization admin on the demo and jury sites; the demo seed with real comments; the LLM spike (Forge LLM availability and cost).

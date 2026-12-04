@@ -1,6 +1,6 @@
 # Bridge (Forge app) · project rules
 
-Bridge adapts each person's messages to the DISC profile of whoever receives them (Jira and JSM, Rovo agent, Teamwork Graph). Plan in `docs/PLAN.md`, architecture in `docs/ARCHITECTURE.md`.
+Bridge adapts each person's messages to the DISC profile of whoever receives them (Jira and JSM, Rovo agent, Teamwork Graph). Plan in `docs/PLAN.md`, architecture in `docs/ARCHITECTURE.md`, dated decisions in `docs/DECISIONS.md` (append a new entry whenever a decision is taken or changed).
 
 ## Environment
 - Forge CLI 16 needs Node ≥ 22.23.4: `source $(brew --prefix nvm)/nvm.sh && nvm use 22.23.4`.
