@@ -1,53 +1,63 @@
-import type { ColorScoresDto } from '@contracts/profile/profile';
-import { COLOR_META } from './disc-meta';
+import type { TraitScoresDto } from '@contracts/profile/profile';
+import { COLOR_ORDER, COLOR_SOFT, TRAITS_BY_COLOR } from './disc-meta';
 
-const SIZE = 220;
-const CENTER = SIZE / 2;
-const MIN_RADIUS = 18;
-const MAX_RADIUS = 100;
+const SIZE = 260;
+const VIEW = 360;
+const CENTER = VIEW / 2;
+const MIN_RADIUS = 24;
+const MAX_RADIUS = 136;
 
-/** Quadrants clockwise from top-left: D, I, S, C. Angles in degrees, 0 = right, y grows downwards. */
-const QUADRANTS = [
-  { color: 'D', start: 180, end: 270 },
-  { color: 'I', start: 270, end: 360 },
-  { color: 'S', start: 0, end: 90 },
-  { color: 'C', start: 90, end: 180 },
-] as const;
+/** Quadrant start angles clockwise from top-left: D, I, S, C. 0 = right, y grows downwards; three 30° wedges each. */
+const STARTS = { D: 180, I: 270, S: 0, C: 90 } as const;
+
+const LETTERS = { D: [60, 58], I: [290, 58], S: [290, 316], C: [60, 316] } as const;
 
 function point(radius: number, degrees: number): string {
   const radians = (degrees * Math.PI) / 180;
-  return `${(CENTER + radius * Math.cos(radians)).toFixed(2)} ${(CENTER + radius * Math.sin(radians)).toFixed(2)}`;
+  return `${(CENTER + radius * Math.cos(radians)).toFixed(1)} ${(CENTER + radius * Math.sin(radians)).toFixed(1)}`;
 }
 
-function wedge(radius: number, start: number, end: number): string {
-  return `M ${CENTER} ${CENTER} L ${point(radius, start)} A ${radius} ${radius} 0 0 1 ${point(radius, end)} Z`;
+function wedge(radius: number, start: number): string {
+  return `M ${CENTER} ${CENTER} L ${point(radius, start)} A ${radius.toFixed(1)} ${radius.toFixed(1)} 0 0 1 ${point(radius, start + 30)} Z`;
 }
 
-/** Four wedges whose radius follows the colour score; an empty wheel while there is no data. */
-export function DiscWheel({ scores }: { scores: ColorScoresDto | null }) {
+/** Twelve wedges, one per trait, whose radius follows the trait value (0–10); empty while there is no data. */
+export function DiscWheel({ traits, label }: { traits: TraitScoresDto | null; label: string }) {
   return (
-    <svg
-      width={SIZE}
-      height={SIZE}
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
-      role="img"
-      aria-label={scores ? 'DISC profile wheel' : 'DISC profile wheel with no data yet'}
-    >
-      <circle cx={CENTER} cy={CENTER} r={MAX_RADIUS} fill="none" stroke="currentColor" opacity={0.2} />
-      <circle cx={CENTER} cy={CENTER} r={MAX_RADIUS / 2} fill="none" stroke="currentColor" opacity={0.12} />
-      {scores &&
-        QUADRANTS.map(({ color, start, end }) => {
-          const radius = MIN_RADIUS + (scores[color] / 100) * (MAX_RADIUS - MIN_RADIUS);
-          return <path key={color} d={wedge(radius, start, end)} fill={COLOR_META[color].hex} fillOpacity={0.8} />;
-        })}
-      {QUADRANTS.map(({ color, start }) => {
-        const [x, y] = point(MAX_RADIUS + 10, start + 45).split(' ');
-        return (
-          <text key={color} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize={12} fill="currentColor">
-            {color}
-          </text>
-        );
-      })}
+    <svg width={SIZE} height={SIZE} viewBox={`0 0 ${VIEW} ${VIEW}`} role="img" aria-label={label}>
+      <circle cx={CENTER} cy={CENTER} r={MAX_RADIUS} fill="var(--ds-surface-sunken, #F7F8F9)" stroke="var(--ds-border, #DFE1E6)" />
+      <circle cx={CENTER} cy={CENTER} r={80} fill="none" stroke="var(--ds-border, #DFE1E6)" strokeDasharray="3 4" />
+      {traits &&
+        COLOR_ORDER.flatMap((color) =>
+          TRAITS_BY_COLOR[color].map((trait, index) => {
+            const radius = MIN_RADIUS + ((MAX_RADIUS - MIN_RADIUS) * traits[trait]) / 10;
+            return (
+              <path
+                key={trait}
+                d={wedge(radius, STARTS[color] + 30 * index)}
+                fill={COLOR_SOFT[color].bar}
+                stroke="#FFFFFF"
+                strokeWidth={2}
+              />
+            );
+          }),
+        )}
+      <line x1={CENTER} y1={40} x2={CENTER} y2={320} stroke="#FFFFFF" strokeWidth={3} />
+      <line x1={40} y1={CENTER} x2={320} y2={CENTER} stroke="#FFFFFF" strokeWidth={3} />
+      <circle cx={CENTER} cy={CENTER} r={22} fill="#FFFFFF" />
+      {COLOR_ORDER.map((color) => (
+        <text
+          key={color}
+          x={LETTERS[color][0]}
+          y={LETTERS[color][1]}
+          fontSize={22}
+          fontWeight={600}
+          fill={COLOR_SOFT[color].fg}
+          style={{ fontFamily: 'inherit' }}
+        >
+          {color}
+        </text>
+      ))}
     </svg>
   );
 }

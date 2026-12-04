@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import { registerProfileResolvers } from '../../src/profile/controllers/profile.resolver';
+import { ProfileService } from '../../src/profile/services/profile.service';
+import type { RequestContext } from '../../src/shared/controllers/guards/require-user';
+import { AccessDeniedError } from '../../src/shared/domain/errors';
+import { FakePersonDirectory, InMemoryProfileRepository } from './fakes';
+
+type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
+
+function register(authorize: (context: RequestContext | undefined) => Promise<string>, names?: Record<string, string>) {
+  const handlers = new Map<string, Handler>();
+  const resolver = { define: (name: string, handler: Handler) => handlers.set(name, handler) };
+  const service = new ProfileService(
+    new InMemoryProfileRepository(),
+    new FakePersonDirectory([{ accountId: 'marta', displayName: 'Marta Ruiz' }]),
+    () => new Date('2026-12-10T10:00:00Z'),
+  );
+  registerProfileResolvers(resolver as never, service, { authorize, ...(names ? { names } : {}) });
+  return handlers;
+}
+
+const deny = async () => {
+  throw new AccessDeniedError('no');
+};
+
+describe('profile resolvers authorization', () => {
+  it('denies every resolver when the authorizer denies, whatever the payload', async () => {
+    const handlers = register(deny);
+
+    expect([...handlers.keys()].sort()).toEqual(['applyPreset', 'getProfile', 'listPeople', 'setTrait']);
+    for (const handler of handlers.values()) {
+      await expect(handler({ payload: { accountId: 'marta', color: 'D', trait: 'direct', value: 5 }, context: {} })).rejects.toBeInstanceOf(
+        AccessDeniedError,
+      );
+    }
+  });
+
+  it('can register under other names, for the customers screen', async () => {
+    const handlers = register(async () => 'agent-1', {
+      listPeople: 'listCustomers',
+      getProfile: 'getCustomer',
+      setTrait: 'setCustomerTrait',
+      applyPreset: 'applyCustomerPreset',
+    });
+
+    expect([...handlers.keys()].sort()).toEqual(['applyCustomerPreset', 'getCustomer', 'listCustomers', 'setCustomerTrait']);
+    expect(await handlers.get('listCustomers')?.({ payload: {}, context: {} })).toHaveLength(1);
+  });
+
+  it('records the authorized caller as the author of a change', async () => {
+    const handlers = register(async () => 'agent-1');
+
+    const detail = (await handlers.get('setTrait')?.({
+      payload: { accountId: 'marta', trait: 'direct', value: 7 },
+      context: {},
+    })) as { history: { author: { type: string; accountId?: string } }[] };
+
+    expect(detail.history[0]?.author).toEqual({ type: 'user', accountId: 'agent-1' });
+  });
+});

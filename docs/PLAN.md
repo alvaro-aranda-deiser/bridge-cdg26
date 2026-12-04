@@ -131,10 +131,10 @@ Each phase ends with something demoable. The order follows the build order of se
 - Start the **demo seed script** on Wed 9 Dec (Jira and Confluence comments for the 8 characters), because the analysis phase needs real data.
 
 ### F3 · Permissions and roles (+ Customers) — Thu 10 and Fri 11 Dec
-- [ ] Spike on permissions: site admin check, JSM agent per project, listing JSM customers, user identity inside a Rovo action.
-- [ ] `user` entity: effective role (site admin, user, JSM agent) behind `SiteAdminPort` and `ProjectAccessPort`.
-- [ ] Guards `require-site-admin` and `require-jsm-agent`; **denial tests** for every resolver and action (People, Customers, Settings, My progress).
-- [ ] `customer` entity: Customers tab with the People design, limited to the projects where the caller is an agent. Customer profiles are also set by hand.
+- [~] Spike on permissions, from the docs: site admin = `mypermissions?permissions=ADMINISTER`; JSM agent = Jira lets the caller list the desk's customers (there is no documented agent call); customers need `X-ExperimentalApi: opt-in`; Rovo identity = `context.principal.accountId`. **[VERIFY live]** the first two, with an admin, an agent and a customer account.
+- [x] `user` entity: effective access (site admin, JSM agent desks) behind `SiteAdminPort` and `ServiceDeskAccessPort`; each capability fails closed on its own. `getAccess` resolver tells the UI which tabs to show.
+- [x] Guards `requireBridgeAdmin` and `requireJsmAgent`, with denial tests for the guards and for every People and Customers resolver. [ ] Denial tests for Settings and My progress when those exist (F4, F5).
+- [x] `customer` entity: Customers tab (agents only) with the People design, limited to the desks where the caller is an agent; the directory adapter scopes as well as Jira does. Customer profiles are set by hand (same resolvers under other names). [ ] Customer comments for analysis come with F4.
 - **Output**: no permission depends only on the UI.
 
 ### F4 · Automated analysis with the Teamwork Graph (Teamwork Graph bonus) — Fri 11 to Mon 14 Dec

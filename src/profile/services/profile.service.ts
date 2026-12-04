@@ -13,7 +13,7 @@ import {
   predominantColors,
 } from './domain/disc';
 import { type GuidanceEntry, guidanceFor, presetTraits } from './domain/guidance';
-import type { ChangeAuthor, Profile, ProfileChange } from './domain/profile';
+import type { ChangeAuthor, Profile, ProfileChange, SubjectKind } from './domain/profile';
 import { type ProfileState, deriveState } from './domain/profile-state';
 import type { Person, PersonDirectoryPort } from './ports/person-directory.port';
 import type { ProfileRepository } from './ports/profile.repository';
@@ -47,6 +47,8 @@ export class ProfileService {
     private readonly profiles: ProfileRepository,
     private readonly directory: PersonDirectoryPort,
     private readonly now: () => Date,
+    /** Whose profiles this instance manages: Jira users or JSM customers. */
+    private readonly kind: SubjectKind = 'user',
   ) {}
 
   async listPeople(filter: ListPeopleFilter): Promise<PersonRow[]> {
@@ -130,7 +132,7 @@ export class ProfileService {
   private newProfile(accountId: string): Profile {
     return {
       subjectId: accountId,
-      kind: 'user',
+      kind: this.kind,
       traits: emptyTraits(),
       manuallyAdjusted: false,
       textsRead: 0,

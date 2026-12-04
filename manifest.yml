@@ -68,6 +68,11 @@ resources:
 permissions:
   scopes:
     - read:jira-user
+    - read:permission:jira
+    - read:servicedesk:jira-service-management
+    - read:servicedesk.customer:jira-service-management
+    - read:customer:jira-service-management
+    - read:user:jira
 app:
   runtime:
     name: nodejs24.x

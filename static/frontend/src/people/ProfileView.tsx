@@ -6,8 +6,9 @@ import Lozenge from '@atlaskit/lozenge';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { useCallback, useEffect, useState } from 'react';
-import { applyPreset, getProfile } from '../api/profile-api';
-import { COLOR_META, COLOR_ORDER, STATE_META, TRAIT_LABEL, TRAITS_BY_COLOR } from './disc-meta';
+import type { ProfileApi } from '../api/profile-api';
+import { ConfidenceMeter } from './ConfidenceMeter';
+import { COLOR_META, COLOR_ORDER, COLOR_SOFT, TRAIT_LABEL, TRAITS_BY_COLOR, confidenceOf } from './disc-meta';
 import { DiscWheel } from './DiscWheel';
 import { ProfileDialog } from './ProfileDialog';
 
@@ -19,11 +20,15 @@ function messageOf(error: unknown): string {
 
 /** Person detail: wheel, colour cards, traits, how to write to them, history, and quick example profiles. */
 export function ProfileView({
+  api,
   accountId,
+  backLabel,
   onBack,
   onChanged,
 }: {
+  api: ProfileApi;
   accountId: string;
+  backLabel: string;
   onBack: () => void;
   onChanged: () => void;
 }) {
@@ -33,10 +38,11 @@ export function ProfileView({
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(() => {
-    getProfile(accountId)
+    api
+      .getProfile(accountId)
       .then((profile) => setLoad({ status: 'ready', profile }))
       .catch((cause: unknown) => setLoad({ status: 'error', message: messageOf(cause) }));
-  }, [accountId]);
+  }, [api, accountId]);
 
   useEffect(() => {
     setLoad({ status: 'loading' });
@@ -46,7 +52,8 @@ export function ProfileView({
   const fill = (color: DiscColor) => {
     setBusy(true);
     setError(null);
-    applyPreset({ accountId, color })
+    api
+      .applyPreset({ accountId, color })
       .then((profile) => {
         setLoad({ status: 'ready', profile });
         onChanged();
@@ -61,10 +68,10 @@ export function ProfileView({
   };
 
   return (
-    <main className="page">
+    <div>
       <div className="back">
         <Button appearance="subtle" onClick={onBack}>
-          ← People
+          ← {backLabel}
         </Button>
       </div>
       {load.status === 'loading' && <Spinner label="Loading profile" />}
@@ -83,9 +90,9 @@ export function ProfileView({
         />
       )}
       {editing && (
-        <ProfileDialog accountId={accountId} onClose={() => setEditing(false)} onChanged={changed} />
+        <ProfileDialog api={api} accountId={accountId} onClose={() => setEditing(false)} onChanged={changed} />
       )}
-    </main>
+    </div>
   );
 }
 
@@ -102,7 +109,7 @@ function Ready({
   onFill: (color: DiscColor) => void;
   onEdit: () => void;
 }) {
-  const state = STATE_META[profile.state];
+  const confidence = confidenceOf(profile);
   return (
     <>
       <header className="detail-header">
@@ -110,8 +117,8 @@ function Ready({
         <div>
           <Heading size="xlarge">{profile.displayName}</Heading>
           <div className="chips">
-            <Lozenge appearance={state.appearance}>{state.label}</Lozenge>
-            <span className="muted">{profile.textsRead} texts read</span>
+            <ConfidenceMeter confidence={confidence} />
+            <span className="muted">{profile.textsRead} texts analysed</span>
           </div>
         </div>
         <div className="detail-actions">
@@ -144,13 +151,20 @@ function Ready({
         <section className="card">
           <Heading size="small">DISC profile</Heading>
           <div className="wheel">
-            <DiscWheel scores={profile.scores} />
+            <DiscWheel
+              traits={profile.scores ? profile.traits : null}
+              label={`DISC profile wheel for ${profile.displayName}`}
+            />
           </div>
           <div className="score-cards">
             {COLOR_ORDER.map((color) => (
-              <div key={color} className="score-card" style={{ borderTopColor: COLOR_META[color].hex }}>
-                <div className="score-card-name">{COLOR_META[color].name}</div>
+              <div
+                key={color}
+                className="score-card"
+                style={{ background: COLOR_SOFT[color].bg, color: COLOR_SOFT[color].fg }}
+              >
                 <div className="score-card-value">{profile.scores ? profile.scores[color] : '–'}</div>
+                <div className="score-card-name">{COLOR_META[color].name}</div>
                 {profile.predominant.includes(color) && <Lozenge isBold>Predominant</Lozenge>}
               </div>
             ))}
@@ -203,7 +217,7 @@ function Ready({
                     <div className="trait-bar" aria-hidden="true">
                       <div
                         className="trait-bar-fill"
-                        style={{ width: `${profile.traits[trait] * 10}%`, background: COLOR_META[color].hex }}
+                        style={{ width: `${profile.traits[trait] * 10}%`, background: COLOR_SOFT[color].bar }}
                       />
                     </div>
                     <span className="trait-value">{profile.traits[trait]}</span>

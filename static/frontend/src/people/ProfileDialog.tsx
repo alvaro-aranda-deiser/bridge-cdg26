@@ -6,7 +6,7 @@ import Range from '@atlaskit/range';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { useEffect, useState } from 'react';
-import { getProfile, setTrait } from '../api/profile-api';
+import type { ProfileApi } from '../api/profile-api';
 import { COLOR_META, COLOR_ORDER, TRAIT_LABEL, TRAITS_BY_COLOR } from './disc-meta';
 import { DiscWheel } from './DiscWheel';
 
@@ -18,23 +18,27 @@ function messageOf(error: unknown): string {
 
 /** Profile editor: manual trait sliders (0–10) saved on release; the wheel and history come back from the server. */
 export function ProfileDialog({
+  api,
   accountId,
   onClose,
   onChanged,
 }: {
+  api: ProfileApi;
   accountId: string | null;
   onClose: () => void;
   onChanged: () => void;
 }) {
   if (accountId === null) return null;
-  return <ProfileDialogContent accountId={accountId} onClose={onClose} onChanged={onChanged} />;
+  return <ProfileDialogContent api={api} accountId={accountId} onClose={onClose} onChanged={onChanged} />;
 }
 
 function ProfileDialogContent({
+  api,
   accountId,
   onClose,
   onChanged,
 }: {
+  api: ProfileApi;
   accountId: string;
   onClose: () => void;
   onChanged: () => void;
@@ -45,13 +49,14 @@ function ProfileDialogContent({
 
   useEffect(() => {
     let cancelled = false;
-    getProfile(accountId)
+    api
+      .getProfile(accountId)
       .then((profile) => !cancelled && setLoad({ status: 'ready', profile }))
       .catch((error: unknown) => !cancelled && setLoad({ status: 'error', message: messageOf(error) }));
     return () => {
       cancelled = true;
     };
-  }, [accountId]);
+  }, [api, accountId]);
 
   const clearDraft = (trait: TraitKey) => setDraft((current) => ({ ...current, [trait]: undefined }));
 
@@ -59,7 +64,8 @@ function ProfileDialogContent({
     const next = draft[trait];
     if (next === undefined || next === current) return;
     setSaveError(null);
-    setTrait({ accountId, trait, value: next })
+    api
+      .setTrait({ accountId, trait, value: next })
       .then((profile) => {
         setLoad({ status: 'ready', profile });
         clearDraft(trait);
@@ -98,7 +104,10 @@ function ProfileDialogContent({
             )}
             <div className="profile-grid">
               <div className="wheel">
-                <DiscWheel scores={load.profile.scores} />
+                <DiscWheel
+                  traits={load.profile.scores ? load.profile.traits : null}
+                  label={`DISC profile wheel for ${load.profile.displayName}`}
+                />
               </div>
               <div>
                 {COLOR_ORDER.map((color) => (

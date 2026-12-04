@@ -1,78 +1,68 @@
-import type { DiscColor, PersonRowDto } from '@contracts/profile/profile';
-import Button from '@atlaskit/button/new';
-import Heading from '@atlaskit/heading';
-import SectionMessage from '@atlaskit/section-message';
-import Textfield from '@atlaskit/textfield';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { listPeople } from './api/profile-api';
-import { COLOR_META, COLOR_ORDER } from './people/disc-meta';
-import { PeopleTable } from './people/PeopleTable';
-import { ProfileView } from './people/ProfileView';
+import type { AccessResponse } from '@contracts/user/access';
+import Spinner from '@atlaskit/spinner';
+import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
+import { useEffect, useState } from 'react';
+import { customersApi, getAccess, peopleApi } from './api/profile-api';
+import { PeopleScreen } from './people/PeopleScreen';
 
-/** People screen: everyone in the site with their DISC profile; click a row to adjust it. */
+const PEOPLE = (
+  <PeopleScreen
+    api={peopleApi}
+    title="People"
+    intro="Your teammates and their communication styles."
+    emptyHint="No people match your filters."
+    backLabel="People"
+  />
+);
+
+/**
+ * Bridge shell. Tabs follow what the backend says the caller may use, but that is only a convenience:
+ * every resolver checks permissions again, so hiding a tab is never what protects the data.
+ */
 export function App() {
-  const [people, setPeople] = useState<PersonRowDto[]>([]);
-  const [isLoading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const [color, setColor] = useState<DiscColor | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [access, setAccess] = useState<AccessResponse | null | 'loading'>('loading');
 
-  const refresh = useCallback(() => {
-    listPeople()
-      .then((rows) => {
-        setPeople(rows);
-        setError(null);
-      })
-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Unknown error'))
-      .finally(() => setLoading(false));
+  useEffect(() => {
+    getAccess()
+      .then(setAccess)
+      // Without an answer, show only what every user can see.
+      .catch(() => setAccess(null));
   }, []);
-
-  useEffect(refresh, [refresh]);
-
-  const visible = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return people.filter(
-      (person) =>
-        (needle === '' || person.displayName.toLowerCase().includes(needle)) &&
-        (color === null || person.predominant.includes(color)),
-    );
-  }, [people, query, color]);
-
-  if (selected !== null) {
-    return <ProfileView accountId={selected} onBack={() => setSelected(null)} onChanged={refresh} />;
-  }
 
   return (
     <main className="page">
-      <Heading size="xlarge">People</Heading>
-      <p className="page-intro">Each person&apos;s DISC profile, so every message can be adapted to who reads it.</p>
-      {error && (
-        <div className="banner">
-          <SectionMessage appearance="error" title="Could not load people">
-            <p>{error}</p>
-          </SectionMessage>
-        </div>
+      <header className="brand">
+        <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M3 20 Q14 4 25 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          <line x1="3" y1="20" x2="25" y2="20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+        </svg>
+        <span className="brand-name">Bridge</span>
+        <span className="brand-tagline">Write to people the way they read.</span>
+      </header>
+      {access === 'loading' && <Spinner label="Loading" />}
+      {access !== 'loading' && !access?.isJsmAgent && PEOPLE}
+      {access !== 'loading' && access?.isJsmAgent && (
+        <Tabs id="bridge-tabs">
+          <TabList>
+            <Tab>People</Tab>
+            <Tab>Customers</Tab>
+          </TabList>
+          <TabPanel>
+            <div className="tab-body">{PEOPLE}</div>
+          </TabPanel>
+          <TabPanel>
+            <div className="tab-body">
+              <PeopleScreen
+                api={customersApi}
+                title="Customers"
+                intro="Customers of the service desks where you are an agent, with the DISC profile to use when you write to them."
+                emptyHint="No customers match your filters."
+                backLabel="Customers"
+              />
+            </div>
+          </TabPanel>
+        </Tabs>
       )}
-      <div className="toolbar">
-        <div className="toolbar-search">
-          <Textfield
-            placeholder="Search people"
-            aria-label="Search people"
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-          />
-        </div>
-        <Button isSelected={color === null} onClick={() => setColor(null)}>
-          All
-        </Button>
-        {COLOR_ORDER.map((option) => (
-          <Button key={option} isSelected={color === option} onClick={() => setColor(color === option ? null : option)}>
-            {COLOR_META[option].name}
-          </Button>
-        ))}
-      </div>
-      <PeopleTable people={visible} isLoading={isLoading} onSelect={setSelected} />
     </main>
   );
 }

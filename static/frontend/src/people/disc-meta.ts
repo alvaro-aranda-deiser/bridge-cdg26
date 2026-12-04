@@ -1,4 +1,4 @@
-import type { DiscColor, ProfileState, TraitKey } from '@contracts/profile/profile';
+import type { DiscColor, PersonRowDto, ProfileState, TraitKey } from '@contracts/profile/profile';
 
 export const COLOR_ORDER: readonly DiscColor[] = ['D', 'I', 'S', 'C'];
 
@@ -36,3 +36,23 @@ export const STATE_META: Record<ProfileState, { label: string; appearance: 'defa
   LEARNING: { label: 'Learning', appearance: 'inprogress' },
   STABLE: { label: 'Stable', appearance: 'success' },
 };
+
+/** Soft palette from the design: `bar` fills wedges and meters, `bg`/`fg` colour chips and tiles. */
+export const COLOR_SOFT: Record<DiscColor, { bar: string; bg: string; fg: string }> = {
+  D: { bar: '#FD9891', bg: '#FFECEB', fg: '#AE2E24' },
+  I: { bar: '#F5CD47', bg: '#FFF7D6', fg: '#7F5F01' },
+  S: { bar: '#7EE2B8', bg: '#DCFFF1', fg: '#216E4E' },
+  C: { bar: '#85B8FF', bg: '#E9F2FF', fg: '#0055CC' },
+};
+
+export interface Confidence {
+  readonly level: 0 | 1 | 2 | 3;
+  readonly label: string;
+}
+
+/** How much Bridge trusts a profile: none, low (some texts, no profile yet), medium (learning) or high (stable). */
+export function confidenceOf(person: Pick<PersonRowDto, 'state' | 'textsRead'>): Confidence {
+  if (person.state === 'STABLE') return { level: 3, label: 'High' };
+  if (person.state === 'LEARNING') return { level: 2, label: 'Medium' };
+  return person.textsRead > 0 ? { level: 1, label: 'Low' } : { level: 0, label: 'No data' };
+}
