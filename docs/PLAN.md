@@ -124,7 +124,7 @@ Each phase ends with something demoable. The order follows the build order of se
 
 ### F2 · Coaching agent (Best Agents bonus) — Tue 8 to Thu 10 Dec
 - [x] `rovo:agent` "Bridge Coach": instructions (never rewrites unless asked, no judgements, explains where styles clash). Prompt in `resource/agent/prompts/bridge-coach.txt`.
-- [x] Action `get-communication-advice` (receiver by name; the author comes from the platform). [ ] `find-related-work` (Graph, basic) and `log-consultation` (counters only, needed by My progress).
+- [x] Action `get-communication-advice` (receiver by name; the author comes from the platform). [ ] `find-related-work` (Graph, basic). [x] `log-consultation` (counters only, Rovo asks the user to confirm it; verified live).
 - [x] `coaching` service with the 4×4 style matrix and the 5 suggestion types as a closed enumeration.
 - [x] Edge cases: receiver or author in NO DATA, ambiguous receiver, receiver not found, empty receiver. (The draft is never sent to Bridge: the agent comments on it itself.)
 - **Output**: "I am going to write to Marta…" in Rovo chat gets a useful answer based on the manual profiles.
@@ -133,7 +133,7 @@ Each phase ends with something demoable. The order follows the build order of se
 ### F3 · Permissions and roles (+ Customers) — Thu 10 and Fri 11 Dec
 - [~] Spike on permissions, from the docs: site admin = `mypermissions?permissions=ADMINISTER`; JSM agent = Jira lets the caller list the desk's customers (there is no documented agent call); customers need `X-ExperimentalApi: opt-in`; Rovo identity = `context.principal.accountId`. **[VERIFY live]** the first two, with an admin, an agent and a customer account.
 - [x] `user` entity: effective access (site admin, JSM agent desks) behind `SiteAdminPort` and `ServiceDeskAccessPort`; each capability fails closed on its own. `getAccess` resolver tells the UI which tabs to show.
-- [x] Guards `requireBridgeAdmin` and `requireJsmAgent`, with denial tests for the guards and for every People and Customers resolver. [x] Denial tests for Settings. [ ] Denial tests for My progress when it exists (F5).
+- [x] Guards `requireBridgeAdmin` and `requireJsmAgent`, with denial tests for the guards and for every People and Customers resolver. [x] Denial tests for Settings. [x] Denial tests for My progress.
 - [x] `customer` entity: Customers tab (agents only) with the People design, limited to the desks where the caller is an agent; the directory adapter scopes as well as Jira does. Customer profiles are set by hand (same resolvers under other names). [ ] Customer comments for analysis come with F4.
 - **Output**: no permission depends only on the UI.
 
@@ -149,7 +149,7 @@ Each phase ends with something demoable. The order follows the build order of se
 - **Output**: profiles that change on their own with their reason in the history.
 
 ### F5 · My progress and polish — Mon 14 and Tue 15 Dec (NICE TO HAVE, first to cut)
-- [ ] `progress` entity and My progress screen following the mock-up, own data only.
+- [x] `progress` entity and My progress screen following the mock-up, own data only (verified live: empty state, agent logging, KPIs and trend).
 - [ ] Agent congratulation after 3 messages with no suggestions.
 - [ ] Empty, loading and error states; accessibility (contrast, focus, target size); light and dark themes.
 

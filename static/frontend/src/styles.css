@@ -467,3 +467,263 @@ body {
   min-width: 56px;
   padding-top: 4px;
 }
+
+/* My progress */
+.progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.private-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ds-background-neutral, #f1f2f4);
+  color: var(--ds-text-subtle, #44546f);
+  font-size: 13px;
+}
+
+.progress-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.congrats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 8px;
+  background: #dcfff1;
+  color: #216e4e;
+}
+
+.congrats-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.congrats-text {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px;
+}
+
+.kpi-value {
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+}
+
+.kpi-note {
+  font-size: 13px;
+  color: #216e4e;
+}
+
+.progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.progress-card {
+  min-width: 0;
+  flex: 1 1 360px;
+  padding: 24px;
+}
+
+.grow-2 {
+  flex: 2 1 480px;
+}
+
+.progress-card-title {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.progress-card-subtitle {
+  margin: 0 0 16px;
+}
+
+.trend {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  height: 230px;
+  border-bottom: 1px solid var(--ds-border, #dfe1e6);
+}
+
+.trend-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 100%;
+}
+
+.trend-value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ds-text-subtle, #44546f);
+}
+
+.trend-bar {
+  width: 100%;
+  max-width: 56px;
+  border-radius: 6px 6px 0 0;
+  background: #85b8ff;
+}
+
+.trend-bar-now {
+  background: #0c66e4;
+}
+
+.trend-labels {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--ds-text-subtle, #626f86);
+}
+
+.by-color {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.by-color-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.by-color-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.mini-track,
+.type-track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ds-background-neutral, #f1f2f4);
+  overflow: hidden;
+}
+
+.mini-fill,
+.type-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.mini-before {
+  background: #cce0ff;
+}
+
+.mini-after {
+  background: #0c66e4;
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+}
+
+.legend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+}
+
+.improved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.improved-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ds-border, #dfe1e6);
+}
+
+.improved-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-weight: 600;
+  font-size: 13px;
+  background: var(--ds-background-neutral, #f1f2f4);
+}
+
+.improved-name {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  font-weight: 500;
+}
+
+.improved-figures {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.type-row {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.type-track {
+  height: 10px;
+  border-radius: 5px;
+}
+
+.type-fill {
+  background: #579dff;
+  border-radius: 5px;
+}
+
+.type-percent {
+  text-align: right;
+}

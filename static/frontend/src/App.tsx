@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { customersApi, getAccess, peopleApi } from './api/profile-api';
 import { getSettings } from './api/settings-api';
 import { PeopleScreen } from './people/PeopleScreen';
+import { ProgressScreen } from './progress/ProgressScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 
 const PEOPLE = (
@@ -53,6 +54,7 @@ export function App() {
 
   const sections: Section[] = [{ label: 'People', content: PEOPLE }];
   if (access !== 'loading' && access?.isJsmAgent) sections.push({ label: 'Customers', content: CUSTOMERS });
+  sections.push({ label: 'My progress', content: <ProgressScreen /> });
   if (access !== 'loading' && access?.isBridgeAdmin && settings) {
     sections.push({ label: 'Settings', content: <SettingsScreen settings={settings} onChanged={setSettings} /> });
   }
@@ -74,8 +76,7 @@ export function App() {
         )}
       </header>
       {access === 'loading' && <Spinner label="Loading" />}
-      {access !== 'loading' && sections.length === 1 && PEOPLE}
-      {access !== 'loading' && sections.length > 1 && (
+      {access !== 'loading' && (
         <Tabs id="bridge-tabs">
           <TabList>
             {sections.map((section) => (

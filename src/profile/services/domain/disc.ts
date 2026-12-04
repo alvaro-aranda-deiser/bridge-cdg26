@@ -58,3 +58,23 @@ export function predominantColors(scores: ColorScores): DiscColor[] {
     (a, b) => scores[b] - scores[a] || COLORS.indexOf(a) - COLORS.indexOf(b),
   );
 }
+
+const COLOR_WORDS: Record<string, DiscColor> = {
+  d: 'D',
+  dominance: 'D',
+  dominant: 'D',
+  i: 'I',
+  influence: 'I',
+  influential: 'I',
+  s: 'S',
+  steadiness: 'S',
+  steady: 'S',
+  c: 'C',
+  conscientiousness: 'C',
+  conscientious: 'C',
+};
+
+/** Reads a colour from a letter or an English name ("D", "dominance", "Steady"), as people and agents write it. */
+export function parseDiscColor(word: string): DiscColor | undefined {
+  return COLOR_WORDS[word.trim().toLowerCase()];
+}

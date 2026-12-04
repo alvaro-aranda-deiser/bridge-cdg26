@@ -17,6 +17,7 @@ modules:
         - Where might my style clash with Carlos?
       actions:
         - get-communication-advice
+        - log-consultation
   action:
     - key: get-communication-advice
       name: Get communication advice
@@ -34,6 +35,27 @@ modules:
           type: string
           required: false
           description: DISC colours that predominate in the reader, main one first, for example "D" or "D, I". Use letters D, I, S, C. If given, they are used instead of the stored profile.
+    - key: log-consultation
+      name: Log coaching consultation
+      function: logConsultation
+      actionVerb: CREATE
+      description: Records that you reviewed a draft message for the user, as counters only. Call it once per reviewed draft, never with the message text.
+      inputs:
+        receiverAccountId:
+          title: Receiver account id
+          type: string
+          required: false
+          description: The accountId returned by get-communication-advice for the receiver. Leave empty when the advice was asked for by colours.
+        receiverColor:
+          title: Receiver colour
+          type: string
+          required: false
+          description: The main DISC colour of the receiver, one of D, I, S, C.
+        suggestions:
+          title: Suggestion types
+          type: string
+          required: false
+          description: Which kinds of change the draft needed, comma separated, from STRUCTURE, TONE, LENGTH, DETAIL, CALL_TO_ACTION. Leave empty when the draft needed no changes.
   sql:
     - key: main
       engine: mysql
@@ -56,6 +78,8 @@ modules:
       handler: index.handler
     - key: getCommunicationAdvice
       handler: index.getCommunicationAdvice
+    - key: logConsultation
+      handler: index.logConsultation
     - key: migrationConsumer
       handler: index.runMigration
       timeoutSeconds: 900

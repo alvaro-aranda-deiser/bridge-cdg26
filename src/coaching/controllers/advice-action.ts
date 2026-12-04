@@ -1,22 +1,7 @@
 import { requirePrincipal, type PrincipalContext } from '../../shared/controllers/guards/require-user';
-import type { DiscColor } from '../../profile/services/domain/disc';
+import { type DiscColor, parseDiscColor } from '../../profile/services/domain/disc';
 import { ValidationError } from '../../shared/domain/errors';
 import type { CoachingAdvice, CoachingService } from '../services/coaching.service';
-
-const COLOR_WORDS: Record<string, DiscColor> = {
-  d: 'D',
-  dominance: 'D',
-  dominant: 'D',
-  i: 'I',
-  influence: 'I',
-  influential: 'I',
-  s: 'S',
-  steadiness: 'S',
-  steady: 'S',
-  c: 'C',
-  conscientiousness: 'C',
-  conscientious: 'C',
-};
 
 export interface AdviceInput {
   receiver?: string;
@@ -30,7 +15,7 @@ function parseColors(value: string): DiscColor[] {
     .filter((word) => word.length > 0 && word !== 'and');
   if (words.length === 0) throw new ValidationError('colors must name at least one of D, I, S, C');
   return words.map((word) => {
-    const color = COLOR_WORDS[word];
+    const color = parseDiscColor(word);
     if (!color) throw new ValidationError(`Unknown colour "${word}": use D, I, S or C`);
     return color;
   });
