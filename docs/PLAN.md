@@ -104,7 +104,7 @@ Each phase ends with something demoable. The order follows the build order of se
 - [x] `forge deploy -e development` of a `globalPage` with Custom UI (React 18 + Vite + Atlaskit) and a `whoAmI` resolver that goes through controller → service → infrastructure.
 - [x] Installed in Jira on `one-atlas-aklz.atlassian.net` (development). **Not yet seen working** (waiting for access to sign in).
 - [ ] Pending in the repo: minimal CI, `git init`, own README.
-- [ ] **Spike 0 · Teamwork Graph (half a day, timeboxed)** — result in `docs/spikes/twg.md`:
+- [x] **Spike 0 · Teamwork Graph (half a day, timeboxed)** — done, plan B, see `docs/spikes/twg.md`; — result in `docs/spikes/twg.md`:
   - `echo` with `requestTeamworkGraph`; real scopes and organization-admin consent.
   - Can comments be read by author (curated, saved Cypher or walking work items)? Is `asApp` available in a job?
   - What do `Conversation`/`Message` return if there are connectors?

@@ -98,6 +98,9 @@ permissions:
     - read:servicedesk.customer:jira-service-management
     - read:customer:jira-service-management
     - read:user:jira
+    - read:graph:issue:jira
+    - read:graph:issue-comment:jira
+    - read:graph:user:atlassian
 app:
   runtime:
     name: nodejs24.x
