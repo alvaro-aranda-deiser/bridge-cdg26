@@ -82,7 +82,7 @@ modules:
       interval: hour
     - key: analysis-schedule
       function: analysisScheduler
-      interval: hour
+      interval: day
   function:
     - key: resolver
       handler: index.handler

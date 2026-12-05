@@ -66,7 +66,7 @@ export function AnalysisCard({ aiTuningEnabled }: { aiTuningEnabled: boolean }) 
             Automatic analysis
           </h3>
           <p className="settings-text">
-            Runs every hour. It reads texts with the permissions of the admin who switched AI tuning on, so it only
+            Runs once a day, and admins can run it now. It reads texts with the permissions of the admin who switched AI tuning on, so it only
             sees what that admin can see. Texts are analysed in memory and never stored: Bridge keeps traits, reasons
             and counters.
           </p>
