@@ -110,7 +110,7 @@ Each phase ends with something demoable. The order follows the build order of se
   - `echo` with `requestTeamworkGraph`; real scopes and organization-admin consent.
   - Can comments be read by author (curated, saved Cypher or walking work items)? Is `asApp` available in a job?
   - What do `Conversation`/`Message` return if there are connectors?
-- [ ] **Spike 1 · LLM**: Forge LLM (availability and cost) and the decision on the heuristic fallback.
+- [x] **Spike 1 · LLM**: works with Haiku from a job, see `docs/spikes/llm.md` and D17. Heuristic kept as fallback.
 - [ ] Atlaskit spike: confirm packages and versions for the components in ARCHITECTURE.md §6.
 - [ ] Define the 8 demo characters and the **video script** (it gives the list of essential scenes).
 - **Output**: a short ADR with the decisions, and F1–F6 adjusted.

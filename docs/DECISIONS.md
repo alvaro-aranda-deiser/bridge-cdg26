@@ -20,6 +20,8 @@ Status: **Accepted**, **Open** (needs a decision) or **Superseded**. Dates are 2
 | D13 | Mock-up is guidance, not an exact copy | Accepted |
 | D14 | DISC domain rules | Accepted |
 | D15 | How text is ingested for automated analysis | **Open** |
+| D17 | Forge LLM with Haiku for trait analysis | Accepted |
+| D16 | Graph reads in background use impersonation of the admin who enables AI tuning | **Proposed, needs a second test** |
 
 ---
 
@@ -89,3 +91,15 @@ Options, from the spike (see `docs/spikes/twg.md`):
 - **B. Teamwork Graph with a person behind it.** One admin "Refresh" walking project and team work items with the admin's permissions, plus per-user refresh on opening Bridge or from the agent. Adds Slack, Teams and Loom if connected, and is what the Teamwork Graph bonus needs. Not yet tested: whether the space-level queries return comments from several authors.
 - **Recommended hybrid:** A as the automatic base, B as enrichment.
 **Inputs still needed:** who is organization admin on the demo and jury sites; the demo seed with real comments; the LLM spike (Forge LLM availability and cost).
+
+## D16 · Graph in background by impersonating the enabling admin — PROPOSED (2026-12-05)
+Idea from the user: when an admin turns AI tuning on in Settings, store their accountId and have background jobs call the Graph as that user. Tested: from a scheduled job, `asUser(accountId)` returned HTTP 200 from the Graph once `allowImpersonation: true` was declared on the Graph scopes (see the addendum in `docs/spikes/twg.md`). This refines D11: the Graph still cannot run as the app, but it can run on behalf of a stored user.
+**If it holds:** the Graph becomes automatic, so D15 can use it as the main source instead of only an admin Refresh. Results are limited to what that admin can see, so Settings must say "analysis runs with the permissions of X", and must handle that admin losing the role or leaving.
+**Before accepting:** test it with a user other than the installer (consent?), check it after the token or role changes, and accept that the property is marked "not yet supported" in the schema and the Graph is Preview. Keep the REST-and-events path (D15 option A) as a fallback.
+**Privacy:** the stored accountId is an identifier only; never store the text analysed (D06).
+
+## D17 · Forge LLM with Haiku for trait analysis (2026-12-05)
+The trait analyzer uses Forge LLM (`@forge/llm`, `llm` module) with `claude-haiku-5-5`, as the user asked for a low-cost model for tests. Tested from a scheduled job: 2.7 s, valid JSON, about $0.0008 per scoring call. Evidence and open points in `docs/spikes/llm.md`.
+**Costs:** the `llm` module made the release a major version (v6.0.0) that an admin must approve on each install, and usage is billed to the developer.
+**Fallback:** keep a heuristic analyzer for tests and for when the LLM is unavailable.
+**Unknown:** real accuracy on real texts, and data residency and retention of prompts, which matter for the privacy pitch.

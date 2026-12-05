@@ -24,7 +24,26 @@ Goal: is the automated analysis feasible, and how. Probed live on `one-atlas-akl
 - Saved Cypher queries.
 
 ## Consequences for the plan
-1. F4 uses plan B: `analysis` entity with an `AnalyzeUser` use case triggered by user action; no Graph in the scheduled job.
+1. F4 (as of the first spike): `analysis` entity with an `AnalyzeUser` use case triggered by user action. **Revised by the addendum below and D16:** a background job may use the Graph by impersonating a stored admin.
 2. The Jira comments source can fall back to Jira REST (`asApp`) for the scheduled safety net.
 3. Settings must show a source as unavailable when its scope is missing or the call returns empty.
 4. Operation names and the `since` window go in one place (the Graph adapter).
+
+## Addendum · acting on behalf of a stored user (2026-12-05)
+
+Probe in a scheduled job (no user in the invocation), with the accountId of the site admin who installed the app (probe removed).
+
+| Call from the job | Result |
+|---|---|
+| `asUser()` without id | `401 AUTH_TYPE_UNAVAILABLE` (a job has no user, as expected) |
+| `asUser(accountId)` with no impersonation scopes declared | `401 NO_IMPERSONATION_SCOPES_DEFINED` |
+| `asUser(accountId)` after declaring `allowImpersonation: true` on the three Graph scopes | **Graph: HTTP 200 with the user's work items** |
+| `asUser(accountId).requestJira('/myself')` | `401 IMPERSONATED_USER_UNAUTHORIZED` (impersonation was declared only on `read:user:jira`, not on `read:jira-user`, which `/myself` needs) |
+
+How to enable it: in `manifest.yml`, write `permissions.scopes` as a map and set `allowImpersonation: true` on each scope that will be used on behalf of a user. The manifest schema marks the property "not yet supported", but it deployed as a minor version (v5.9.0) and worked.
+
+Still unknown:
+- Whether it works for a user other than the installing admin, and whether that user must consent first. `IMPERSONATED_USER_UNAUTHORIZED` suggests a per-user authorisation exists for scopes where it is not granted.
+- Whether it keeps working once the admin loses the role or the token expires.
+- Whether this is stable: the schema says "not yet supported", and the Graph itself is Preview.
+- Whether the jury's site accepts it without an organization admin.

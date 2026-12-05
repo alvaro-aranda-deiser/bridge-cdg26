@@ -56,6 +56,10 @@ modules:
           type: string
           required: false
           description: Which kinds of change the draft needed, comma separated, from STRUCTURE, TONE, LENGTH, DETAIL, CALL_TO_ACTION. Leave empty when the draft needed no changes.
+  llm:
+    - key: bridge-llm
+      model:
+        - claude
   sql:
     - key: main
       engine: mysql
@@ -92,15 +96,18 @@ resources:
     path: resource/agent
 permissions:
   scopes:
-    - read:jira-user
-    - read:permission:jira
-    - read:servicedesk:jira-service-management
-    - read:servicedesk.customer:jira-service-management
-    - read:customer:jira-service-management
-    - read:user:jira
-    - read:graph:issue:jira
-    - read:graph:issue-comment:jira
-    - read:graph:user:atlassian
+    read:jira-user: {}
+    read:permission:jira: {}
+    read:servicedesk:jira-service-management: {}
+    read:servicedesk.customer:jira-service-management: {}
+    read:customer:jira-service-management: {}
+    read:user:jira: {}
+    read:graph:issue:jira:
+      allowImpersonation: true
+    read:graph:issue-comment:jira:
+      allowImpersonation: true
+    read:graph:user:atlassian:
+      allowImpersonation: true
 app:
   runtime:
     name: nodejs24.x
