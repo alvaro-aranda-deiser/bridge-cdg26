@@ -3,6 +3,7 @@ import SectionMessage from '@atlaskit/section-message';
 import Toggle from '@atlaskit/toggle';
 import { useState } from 'react';
 import { setAiTuning } from '../api/settings-api';
+import { AnalysisCard } from './AnalysisCard';
 
 function SourceRow({ source }: { source: SourceDto }) {
   const connected = source.status === 'CONNECTED';
@@ -80,6 +81,8 @@ export function SettingsScreen({
           {settings.aiTuningEnabled ? 'On for everyone (default)' : 'Off for everyone'}
         </span>
       </section>
+
+      <AnalysisCard aiTuningEnabled={settings.aiTuningEnabled} />
 
       <section className="card settings-card" aria-labelledby="sources-title">
         <h3 id="sources-title" className="settings-title">

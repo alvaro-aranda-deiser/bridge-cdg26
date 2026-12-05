@@ -4,6 +4,7 @@ import {
   type ColorScores,
   type DiscColor,
   ALL_TRAITS,
+  TRAITS_BY_COLOR,
   type TraitKey,
   type TraitScores,
   colorScores,
@@ -12,6 +13,7 @@ import {
   isValidTraitValue,
   predominantColors,
 } from './domain/disc';
+import { type AiObservation, MANUAL_PRIOR_WEIGHT, blendTrait } from './domain/blend';
 import { type GuidanceEntry, guidanceFor, presetTraits } from './domain/guidance';
 import type { ChangeAuthor, Profile, ProfileChange, SubjectKind } from './domain/profile';
 import { type ProfileState, deriveState } from './domain/profile-state';
@@ -121,6 +123,61 @@ export class ProfileService {
 
     const saved = await this.profiles.find(accountId);
     return this.toDetail(person, saved, await this.profiles.listChanges(accountId));
+  }
+
+  /** Where each person stands in the NO_DATA → LEARNING → STABLE life cycle. People without a profile are NO_DATA. */
+  async analysisStates(accountIds: readonly string[]): Promise<Map<string, { state: ProfileState; textsRead: number }>> {
+    const stored = new Map((await this.profiles.findMany(accountIds)).map((profile) => [profile.subjectId, profile]));
+    return new Map(
+      accountIds.map((id) => {
+        const profile = stored.get(id);
+        return [id, { state: profile ? deriveState(profile) : 'NO_DATA', textsRead: profile?.textsRead ?? 0 }] as const;
+      }),
+    );
+  }
+
+  /**
+   * Folds what the AI read in `textCount` texts into a profile. The texts themselves are never seen here.
+   * A STABLE profile is left alone. Manual adjustments are kept and weighed, never overwritten.
+   */
+  async applyAiObservation(
+    accountId: string,
+    observation: AiObservation,
+    textCount: number,
+  ): Promise<{ applied: boolean; state: ProfileState }> {
+    const current = (await this.profiles.find(accountId)) ?? this.newProfile(accountId);
+    const before = deriveState(current);
+    if (before === 'STABLE' || textCount <= 0) return { applied: false, state: before };
+
+    for (const trait of ALL_TRAITS) {
+      if (!isValidTraitValue(observation.traits[trait])) {
+        throw new ValidationError(`Observed value for ${trait} must be an integer from 0 to 10`);
+      }
+    }
+
+    const priorWeight = current.textsRead + (current.manuallyAdjusted ? MANUAL_PRIOR_WEIGHT : 0);
+    const traits = { ...current.traits };
+    const at = this.now();
+    for (const trait of ALL_TRAITS) {
+      const next = blendTrait(current.traits[trait], priorWeight, observation.traits[trait], textCount);
+      if (next === current.traits[trait]) continue;
+      traits[trait] = next;
+      const color = COLORS.find((candidate) => TRAITS_BY_COLOR[candidate].some((key) => key === trait));
+      const reason = color ? observation.reasons[color] : undefined;
+      await this.profiles.appendChange({
+        subjectId: accountId,
+        trait,
+        from: current.traits[trait],
+        to: next,
+        author: { type: 'ai' },
+        ...(reason ? { reason } : {}),
+        at,
+      });
+    }
+
+    const updated: Profile = { ...current, traits, textsRead: current.textsRead + textCount, updatedAt: at };
+    await this.profiles.save(updated);
+    return { applied: true, state: deriveState(updated) };
   }
 
   private async requirePerson(accountId: string): Promise<Person> {

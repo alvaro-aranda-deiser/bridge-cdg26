@@ -1,5 +1,6 @@
 import { Queue } from '@forge/events';
 import { migrationRunner } from '@forge/sql';
+import { ANALYSIS_MIGRATIONS } from './analysis/infrastructure/schema';
 import { PROFILE_MIGRATIONS } from './profile/infrastructure/schema';
 import { PROGRESS_MIGRATIONS } from './progress/infrastructure/schema';
 import { SETTINGS_MIGRATIONS } from './settings/infrastructure/schema';
@@ -8,7 +9,7 @@ import { SETTINGS_MIGRATIONS } from './settings/infrastructure/schema';
  * Composition root for the database schema: gathers every entity's migrations in order and runs them.
  * Forge SQL allows a single `migrationRunner` per app and tracks which migrations ran per installation.
  */
-const ALL_MIGRATIONS = [...PROFILE_MIGRATIONS, ...SETTINGS_MIGRATIONS, ...PROGRESS_MIGRATIONS];
+const ALL_MIGRATIONS = [...PROFILE_MIGRATIONS, ...SETTINGS_MIGRATIONS, ...PROGRESS_MIGRATIONS, ...ANALYSIS_MIGRATIONS];
 
 const RETRY_TIMEOUT_MS = 60_000;
 const RETRY_DELAY_MS = 2_000;

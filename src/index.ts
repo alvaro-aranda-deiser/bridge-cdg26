@@ -1,4 +1,6 @@
 import Resolver from '@forge/resolver';
+import { registerAnalysisResolvers } from './analysis/controllers/analysis.resolver';
+import { createAnalysisConsumer, createAnalysisScheduler } from './analysis/controllers/analysis.jobs';
 import { createAdviceAction } from './coaching/controllers/advice-action';
 import { buildContainer } from './container';
 import { registerProfileResolvers } from './profile/controllers/profile.resolver';
@@ -17,6 +19,7 @@ registerWhoAmIResolver(resolver, container.whoAmI);
 registerAccessResolver(resolver, container.access);
 registerSettingsResolvers(resolver, container.settings, container.access);
 registerProgressResolvers(resolver, container.progress);
+registerAnalysisResolvers(resolver, container.analysis, container.access);
 registerProfileResolvers(resolver, container.profile);
 registerProfileResolvers(resolver, container.customerProfile, {
   names: {
@@ -43,3 +46,9 @@ export const logConsultation = createLogConsultationAction(container.progress);
 
 /** Schema migration entry points (trigger and queue consumer in manifest.yml). */
 export { enqueueMigration, runMigration } from './migrations';
+
+/** Queue consumer `analysis-queue` (see manifest.yml): reads texts and updates profiles, up to 15 minutes per run. */
+export const analysisConsumer = createAnalysisConsumer(container.analysis);
+
+/** Scheduled trigger: only enqueues a run, so the work happens in the consumer. */
+export const analysisScheduler = createAnalysisScheduler(container.analysis);

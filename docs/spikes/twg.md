@@ -47,3 +47,7 @@ Still unknown:
 - Whether it keeps working once the admin loses the role or the token expires.
 - Whether this is stable: the schema says "not yet supported", and the Graph itself is Preview.
 - Whether the jury's site accepts it without an organization admin.
+
+## Addendum · reaching comments on other people's items (2026-12-05)
+Schema read from `GET /gateway/api/graphql/twg/schema` (needs the `X-Query-Context: ari:cloud:jira::site/<cloudId>` header when called outside Forge). Curated user queries: assigned, reported, `atlassianUserWorkItems(roles, since)`, `atlassianUserContent`, recently viewed, pull requests, goals. `AtlassianUserWorkItemRole`: ASSIGNED, CREATED, REPORTED, UPDATED, VIEWED. No query returns comments by a user; `customQuery` runs persisted Cypher by key.
+Live test as a commenter who was neither reporter nor assignee: `UPDATED` empty, `VIEWED` returned both items. Used by the source (see D19).

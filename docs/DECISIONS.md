@@ -21,6 +21,7 @@ Status: **Accepted**, **Open** (needs a decision) or **Superseded**. Dates are 2
 | D14 | DISC domain rules | Accepted |
 | D15 | How text is ingested for automated analysis | **Open** |
 | D17 | Forge LLM with Haiku for trait analysis | Accepted |
+| D18 | Automatic analysis: one resumable async job | Accepted |
 | D16 | Graph reads in background use impersonation of the admin who enables AI tuning | **Proposed, needs a second test** |
 
 ---
@@ -103,3 +104,16 @@ The trait analyzer uses Forge LLM (`@forge/llm`, `llm` module) with `claude-haik
 **Costs:** the `llm` module made the release a major version (v6.0.0) that an admin must approve on each install, and usage is billed to the developer.
 **Fallback:** keep a heuristic analyzer for tests and for when the LLM is unavailable.
 **Unknown:** real accuracy on real texts, and data residency and retention of prompts, which matter for the privacy pitch.
+
+## D18 · Automatic analysis as one resumable async job (2026-12-05)
+An hourly `scheduledTrigger` only enqueues an event; the queue consumer (`timeoutSeconds: 900`) does the work: list people, read their texts from each source, ask the analyzer, fold the result into the profile (`ProfileService.applyAiObservation`). Settings has a "Run now" button for admins that enqueues the same event.
+**One function now, ready to be split later:** the job keeps a time budget of 12 minutes, saves a cursor per person and source, and re-enqueues itself when the budget runs out. A lock row with an expiry stops two runs overlapping. Processed text ids (never the text) make it idempotent. The unit of work is already "one person from one source", so later sharding is only a matter of enqueuing one event per person or block.
+**Reads as the admin who switched AI tuning on** (D16); the admin who first presses "Run now" becomes that identity if none is recorded. STABLE profiles are skipped, and the AI blends with manual profiles instead of overwriting them (a manual profile weighs as much as 10 texts).
+**Source for now:** Jira comments through the Teamwork Graph, walking the work items a person reported or is assigned to (extended by D19 with viewed items).
+**Not done:** the heuristic fallback analyzer, Confluence and JSM sources, and `StaticSourceAvailabilityAdapter` still reports every source as not connected.
+
+## D19 · Reach comments on other people's work items with the Graph's VIEWED role (2026-12-05)
+First live run with real comments read 1 of 3: the other two were on a work item the author neither reported nor was assigned to. The user wants everything based on the Teamwork Graph, so no REST or event fallback. The Graph has no curated query for "comments written by a person" (the relationship "user created Jira work item comment" exists but only through a persisted Cypher query, which apparently can only be registered from a logged-in browser session).
+**Decision:** the Jira comments source also walks `atlassianUserWorkItems(roles: [VIEWED], since: "P30D")` after reported and assigned, and keeps filtering comments by author. Tested live: `UPDATED` returned nothing for a commenter, `VIEWED` returned both items they commented on.
+**Limits:** viewed items are Activity data that lasts about 30 days, so the first run cannot backfill old comments on other people's items; the hourly runs catch new ones. An item can appear in several phases, and processed ids stop double analysis. Bridge still keeps only traits, reasons, counters and ids.
+**Revisit if:** persisted Cypher queries become registrable from the app, which would give an exact "comments created by this user" query.

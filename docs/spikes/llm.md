@@ -31,3 +31,7 @@ Goal: can the trait analyzer use Forge LLM with a low-cost model, from a job wit
 2. Ask the model for trait deltas with a short reason, validate with zod, and join the text parts of the response.
 3. Batch several texts per call to keep token cost and request count down; respect 100 requests/minute with a small delay between calls.
 4. Never store the text sent (D06); log token usage only.
+
+## Addendum · first real comments (2026-12-05)
+- A batch of two short work comments came back once as `Forge LLM model prompt disallowed: High-risk Decisions` (a content policy of the platform), and passed on the next run. The service now treats that error as final for the text: it splits the batch, skips the refused text for good and does not count it as a failure (`AnalysisRejectedError`).
+- With `max_completion_tokens: 600` one answer used all 600 output tokens and the JSON was cut off; the limit is now 1500.

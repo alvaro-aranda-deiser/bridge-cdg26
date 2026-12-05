@@ -1,3 +1,10 @@
+import { randomUUID } from 'node:crypto';
+import { ForgeAnalysisQueue } from './analysis/infrastructure/forge-analysis-queue.adapter';
+import { ForgeLlmTraitAnalyzer } from './analysis/infrastructure/forge-llm-trait-analyzer';
+import { GraphJiraCommentsSource } from './analysis/infrastructure/graph-jira-comments.source';
+import { JiraSubjectDirectoryAdapter } from './analysis/infrastructure/jira-subject-directory.adapter';
+import { SqlAnalysisStateRepository, SqlRunLease } from './analysis/infrastructure/sql-analysis-state.repository';
+import { AnalysisService } from './analysis/services/analysis.service';
 import { CoachingService } from './coaching/services/coaching.service';
 import { JsmCustomerDirectoryAdapter } from './customer/infrastructure/jsm-customer-directory.adapter';
 import { JiraPersonDirectoryAdapter } from './profile/infrastructure/jira-person-directory.adapter';
@@ -23,6 +30,7 @@ export function buildContainer() {
   const now = () => new Date();
 
   const profile = new ProfileService(profiles, new JiraPersonDirectoryAdapter(), now);
+  const settings = new SettingsService(new SqlSettingsRepository(), new StaticSourceAvailabilityAdapter(), now);
   return {
     whoAmI: new WhoAmIService(currentUser),
     access: new AccessService(new JiraSiteAdminAdapter(), serviceDesks),
@@ -31,7 +39,20 @@ export function buildContainer() {
     customerProfile: new ProfileService(profiles, new JsmCustomerDirectoryAdapter(serviceDesks), now, 'customer'),
     coaching: new CoachingService(profile),
     progress: new ProgressService(new SqlConsultationRepository(), new JiraReceiverNamesAdapter(), now),
-    settings: new SettingsService(new SqlSettingsRepository(), new StaticSourceAvailabilityAdapter(), now),
+    settings,
+    analysis: new AnalysisService({
+      settings,
+      profiles: profile,
+      directory: new JiraSubjectDirectoryAdapter(),
+      sources: [new GraphJiraCommentsSource(now)],
+      analyzer: new ForgeLlmTraitAnalyzer(),
+      state: new SqlAnalysisStateRepository(),
+      lease: new SqlRunLease(now),
+      queue: new ForgeAnalysisQueue(),
+      now,
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      newRunId: randomUUID,
+    }),
   };
 }
 

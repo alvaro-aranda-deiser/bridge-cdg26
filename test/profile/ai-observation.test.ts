@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { ALL_TRAITS, emptyTraits, type TraitScores } from '../../src/profile/services/domain/disc';
+import { MANUAL_PRIOR_WEIGHT, blendTrait } from '../../src/profile/services/domain/blend';
+import { ProfileService } from '../../src/profile/services/profile.service';
+import { FakePersonDirectory, InMemoryProfileRepository } from './fakes';
+
+const NOW = new Date('2026-12-05T10:00:00Z');
+
+function traits(value: number, overrides: Partial<TraitScores> = {}): TraitScores {
+  return { ...(Object.fromEntries(ALL_TRAITS.map((trait) => [trait, value])) as TraitScores), ...overrides };
+}
+
+function setup() {
+  const repository = new InMemoryProfileRepository();
+  const service = new ProfileService(repository, new FakePersonDirectory([]), () => NOW);
+  return { repository, service };
+}
+
+describe('blendTrait', () => {
+  it('takes the observation as is when there is nothing to blend with', () => {
+    expect(blendTrait(0, 0, 8, 3)).toBe(8);
+  });
+
+  it('weights the current value by the texts already read', () => {
+    // 10 texts at 2 and 10 new texts at 8 meet in the middle.
+    expect(blendTrait(2, 10, 8, 10)).toBe(5);
+  });
+
+  it('moves slowly when many texts were already read', () => {
+    expect(blendTrait(2, 30, 8, 3)).toBe(3);
+  });
+
+  it('always stays inside the 0 to 10 range', () => {
+    expect(blendTrait(10, 5, 10, 5)).toBe(10);
+    expect(blendTrait(0, 5, 0, 5)).toBe(0);
+  });
+});
+
+describe('ProfileService.applyAiObservation', () => {
+  it('creates a LEARNING profile from the first observation of enough texts', async () => {
+    const { repository, service } = setup();
+
+    const result = await service.applyAiObservation(
+      'ada',
+      { traits: traits(0, { direct: 9, decisive: 8, resultsOriented: 9 }), reasons: { D: 'Asks for decisions by a deadline' } },
+      10,
+    );
+
+    expect(result.applied).toBe(true);
+    expect(result.state).toBe('LEARNING');
+    const saved = repository.profiles.get('ada');
+    expect(saved?.textsRead).toBe(10);
+    expect(saved?.manuallyAdjusted).toBe(false);
+    expect(saved?.traits.direct).toBe(9);
+  });
+
+  it('counts the texts even when no trait changes, and records AI changes with the reason of their colour', async () => {
+    const { repository, service } = setup();
+
+    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: { D: 'Direct requests' } }, 4);
+    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: {} }, 4);
+
+    expect(repository.profiles.get('ada')?.textsRead).toBe(8);
+    const directChanges = repository.changes.filter((change) => change.trait === 'direct');
+    expect(directChanges).toHaveLength(1);
+    expect(directChanges[0]).toMatchObject({ from: 0, to: 9, author: { type: 'ai' }, reason: 'Direct requests' });
+  });
+
+  it('blends with a manual profile instead of overwriting it, and keeps the manual flag', async () => {
+    const { repository, service } = setup();
+    await repository.save({
+      subjectId: 'ada',
+      kind: 'user',
+      traits: traits(2),
+      manuallyAdjusted: true,
+      textsRead: 0,
+      updatedAt: NOW,
+    });
+
+    await service.applyAiObservation('ada', { traits: traits(8), reasons: {} }, MANUAL_PRIOR_WEIGHT);
+
+    const saved = repository.profiles.get('ada');
+    expect(saved?.manuallyAdjusted).toBe(true);
+    expect(saved?.traits.direct).toBe(5);
+  });
+
+  it('leaves a STABLE profile untouched', async () => {
+    const { repository, service } = setup();
+    await repository.save({
+      subjectId: 'ada',
+      kind: 'user',
+      traits: traits(3),
+      manuallyAdjusted: false,
+      textsRead: 40,
+      updatedAt: NOW,
+    });
+
+    const result = await service.applyAiObservation('ada', { traits: traits(9), reasons: {} }, 5);
+
+    expect(result).toEqual({ applied: false, state: 'STABLE' });
+    expect(repository.profiles.get('ada')?.textsRead).toBe(40);
+    expect(repository.profiles.get('ada')?.traits.direct).toBe(3);
+    expect(repository.changes).toHaveLength(0);
+  });
+
+  it('ignores an observation of zero texts and rejects out of range values', async () => {
+    const { repository, service } = setup();
+
+    expect((await service.applyAiObservation('ada', { traits: emptyTraits(), reasons: {} }, 0)).applied).toBe(false);
+    await expect(service.applyAiObservation('ada', { traits: traits(11), reasons: {} }, 3)).rejects.toThrow();
+    expect(repository.profiles.size).toBe(0);
+  });
+
+  it('reports the analysis state of many people at once', async () => {
+    const { repository, service } = setup();
+    await repository.save({ subjectId: 'stable', kind: 'user', traits: traits(3), manuallyAdjusted: false, textsRead: 50, updatedAt: NOW });
+
+    const states = await service.analysisStates(['stable', 'new']);
+
+    expect(states.get('stable')).toEqual({ state: 'STABLE', textsRead: 50 });
+    expect(states.get('new')).toEqual({ state: 'NO_DATA', textsRead: 0 });
+  });
+});
