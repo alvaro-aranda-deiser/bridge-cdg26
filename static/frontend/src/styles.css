@@ -376,7 +376,10 @@ body {
 }
 
 /* Header status and settings */
-.brand-status {
+.brand-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
 }
 
@@ -733,4 +736,87 @@ body {
 
 .type-percent {
   text-align: right;
+}
+
+/* DISC guide, in a modal opened from the page header */
+.disc-map {
+  display: grid;
+  grid-template-columns: 22px repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto auto;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.disc-axis {
+  text-align: center;
+  align-self: center;
+}
+
+.disc-axis-x {
+  grid-row: 1;
+}
+
+.disc-axis-col1 {
+  grid-column: 2;
+}
+
+.disc-axis-col2 {
+  grid-column: 3;
+}
+
+.disc-axis-y {
+  grid-column: 1;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.disc-axis-row1 {
+  grid-row: 2;
+}
+
+.disc-axis-row2 {
+  grid-row: 3;
+}
+
+.disc-tile {
+  border: 1px solid;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.disc-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.disc-tile-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.disc-tile-text {
+  margin: 8px 0 6px;
+  font-size: 13px;
+}
+
+.disc-tile-tip {
+  margin: 0;
+  font-size: 12px;
+}
+
+.disc-tile-tip-label {
+  font-weight: 600;
+}
+
+.disc-note {
+  margin: 8px 0 0;
 }

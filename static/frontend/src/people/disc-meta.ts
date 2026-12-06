@@ -9,6 +9,14 @@ export const COLOR_META: Record<DiscColor, { name: string; hex: string; summary:
   C: { name: 'Conscientiousness', hex: '#1D7AFC', summary: 'Analytical, precise and systematic.' },
 };
 
+/** One line on what helps when writing to each style, for the DISC guide. The full guidance lives in the backend. */
+export const WRITING_TIP: Record<DiscColor, string> = {
+  D: 'Lead with the decision you need and say by when.',
+  I: 'Open warmly and share the big picture first.',
+  S: 'Give context for changes and allow time to answer.',
+  C: 'Be precise: add data and steps, and let them check.',
+};
+
 export const TRAITS_BY_COLOR: Record<DiscColor, readonly TraitKey[]> = {
   D: ['direct', 'decisive', 'resultsOriented'],
   I: ['enthusiastic', 'sociable', 'persuasive'],

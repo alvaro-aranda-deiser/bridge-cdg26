@@ -5,6 +5,7 @@ import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
 import { type ReactNode, useEffect, useState } from 'react';
 import { customersApi, getAccess, peopleApi } from './api/profile-api';
 import { getSettings } from './api/settings-api';
+import { DiscGuideButton } from './people/DiscPrimer';
 import { PeopleScreen } from './people/PeopleScreen';
 import { ProgressScreen } from './progress/ProgressScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
@@ -68,12 +69,15 @@ export function App() {
         </svg>
         <span className="brand-name">Bridge</span>
         <span className="brand-tagline">Write to people the way they read.</span>
-        {settings && (
-          <span className="status-pill brand-status">
-            <span className={settings.aiTuningEnabled ? 'status-dot status-dot-on' : 'status-dot'} />
-            {settings.aiTuningEnabled ? 'AI tuning on for everyone' : 'AI tuning off'}
-          </span>
-        )}
+        <div className="brand-actions">
+          <DiscGuideButton />
+          {settings && (
+            <span className="status-pill">
+              <span className={settings.aiTuningEnabled ? 'status-dot status-dot-on' : 'status-dot'} />
+              {settings.aiTuningEnabled ? 'AI tuning on for everyone' : 'AI tuning off'}
+            </span>
+          )}
+        </div>
       </header>
       {access === 'loading' && <Spinner label="Loading" />}
       {access !== 'loading' && (

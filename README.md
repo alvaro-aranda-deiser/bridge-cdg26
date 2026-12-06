@@ -17,6 +17,36 @@ Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 
 Bridge advises how to word a message. It does not rank, score or compare people.
 
+## DISC in one minute
+
+DISC is a simple, widely used model of **communication style**. It describes how someone tends to work and to prefer being written to, along two axes: how outgoing and fast-paced they are, and whether they focus more on tasks or on people. That gives four styles:
+
+```mermaid
+quadrantChart
+    title The four DISC styles
+    x-axis Reserved and steady --> Outgoing and fast-paced
+    y-axis People-focused --> Task-focused
+    quadrant-1 Dominance
+    quadrant-2 Conscientiousness
+    quadrant-3 Steadiness
+    quadrant-4 Influence
+    "D": [0.80, 0.80] radius: 16, color: #C9372C
+    "C": [0.20, 0.80] radius: 16, color: #1D7AFC
+    "S": [0.20, 0.20] radius: 16, color: #22A06B
+    "I": [0.80, 0.20] radius: 16, color: #E2B203
+```
+
+| | Style | Sounds like | What helps when writing to them |
+|---|---|---|---|
+| 🟥 **D** | Dominance | Direct, decisive, results-driven | Lead with the decision you need, keep it short, say by when |
+| 🟨 **I** | Influence | Enthusiastic, sociable, persuasive | Open warmly, share the big picture first, acknowledge their ideas |
+| 🟩 **S** | Steadiness | Patient, collaborative, consistent | Give context for changes, allow time to answer, keep a calm tone |
+| 🟦 **C** | Conscientiousness | Analytical, precise, systematic | Be precise, add data and steps, give time to check the details |
+
+Nobody is a single colour. Bridge scores 12 traits (three per colour), shows all four colours for each person, and calls the highest one, plus any within 10 points of it, their *predominant* style.
+
+DISC is a model of how people prefer to communicate, not a scientific measure of personality, and it is not meant for hiring or evaluating anyone. Bridge uses it for one purpose: to help a message land.
+
 ## How the automatic analysis works
 
 1. **Sources.** An admin connects them in Settings. Jira comments are on by default; Jira Service Management comments and Confluence pages are optional. A source that is not connected is never read.
