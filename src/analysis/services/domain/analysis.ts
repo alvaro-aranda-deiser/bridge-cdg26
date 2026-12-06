@@ -68,6 +68,9 @@ export interface RunSummary {
   readonly finishedAt: Date;
   readonly status: RunStatus;
   readonly subjects: number;
+  /** Texts analysed, one each. */
+  readonly texts: number;
+  /** Texts counted once weighted. */
   readonly textsRead: number;
   readonly failures: number;
 }

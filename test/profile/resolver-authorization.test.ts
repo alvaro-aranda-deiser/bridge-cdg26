@@ -8,15 +8,16 @@ import { FakePersonDirectory, InMemoryProfileRepository } from './fakes';
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
 
 function register(authorize: (context: RequestContext | undefined) => Promise<string>, names?: Record<string, string>) {
+  const repository = new InMemoryProfileRepository();
   const handlers = new Map<string, Handler>();
   const resolver = { define: (name: string, handler: Handler) => handlers.set(name, handler) };
   const service = new ProfileService(
-    new InMemoryProfileRepository(),
+    repository,
     new FakePersonDirectory([{ accountId: 'marta', displayName: 'Marta Ruiz' }]),
     () => new Date('2026-12-10T10:00:00Z'),
   );
   registerProfileResolvers(resolver as never, service, { authorize, ...(names ? { names } : {}) });
-  return handlers;
+  return { handlers, repository };
 }
 
 const deny = async () => {
@@ -25,7 +26,7 @@ const deny = async () => {
 
 describe('profile resolvers authorization', () => {
   it('denies every resolver when the authorizer denies, whatever the payload', async () => {
-    const handlers = register(deny);
+    const { handlers } = register(deny);
 
     expect([...handlers.keys()].sort()).toEqual(['applyPreset', 'getProfile', 'listPeople', 'setTrait']);
     for (const handler of handlers.values()) {
@@ -36,7 +37,7 @@ describe('profile resolvers authorization', () => {
   });
 
   it('can register under other names, for the customers screen', async () => {
-    const handlers = register(async () => 'agent-1', {
+    const { handlers } = register(async () => 'agent-1', {
       listPeople: 'listCustomers',
       getProfile: 'getCustomer',
       setTrait: 'setCustomerTrait',
@@ -48,13 +49,11 @@ describe('profile resolvers authorization', () => {
   });
 
   it('records the authorized caller as the author of a change', async () => {
-    const handlers = register(async () => 'agent-1');
+    const { handlers, repository } = register(async () => 'agent-1');
 
-    const detail = (await handlers.get('setTrait')?.({
-      payload: { accountId: 'marta', trait: 'direct', value: 7 },
-      context: {},
-    })) as { history: { author: { type: string; accountId?: string } }[] };
+    await handlers.get('setTrait')?.({ payload: { accountId: 'marta', trait: 'direct', value: 7 }, context: {} });
 
-    expect(detail.history[0]?.author).toEqual({ type: 'user', accountId: 'agent-1' });
+    // The history is still stored, though no screen shows it.
+    expect((await repository.listChanges('marta'))[0]?.author).toEqual({ type: 'user', accountId: 'agent-1' });
   });
 });

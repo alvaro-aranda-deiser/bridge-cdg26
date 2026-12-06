@@ -28,7 +28,8 @@ describe('ProfileService', () => {
       expect(detail.state).toBe('NO_DATA');
       expect(detail.scores).toBeNull();
       expect(detail.predominant).toEqual([]);
-      expect(detail.history).toEqual([]);
+      expect(detail.sources).toEqual([]);
+      expect(detail.manuallyAdjusted).toBe(false);
     });
 
     it('fails with NotFoundError for someone who is not in the directory', async () => {
@@ -47,9 +48,9 @@ describe('ProfileService', () => {
 
     it('records who changed what, from and to', async () => {
       await service.setTrait('marta', 'patient', 9, ACTOR);
-      const detail = await service.getProfile('marta');
+      await service.getProfile('marta');
 
-      expect(detail.history).toEqual([
+      expect(await repository.listChanges('marta')).toEqual([
         expect.objectContaining({
           subjectId: 'marta',
           trait: 'patient',
@@ -127,17 +128,17 @@ describe('ProfileService', () => {
 
       expect(detail.state).toBe('LEARNING');
       expect(detail.predominant).toEqual(['C']);
-      expect(detail.history).toHaveLength(12);
-      expect(detail.history.every((c) => c.author.type === 'user')).toBe(true);
+      expect(detail.manuallyAdjusted).toBe(true);
+      expect(repository.changes).toHaveLength(12);
+      expect(repository.changes.every((c) => c.author.type === 'user')).toBe(true);
     });
 
     it('records only the traits that actually change', async () => {
       await service.applyPreset('marta', 'D', ACTOR);
-      const detail = await service.applyPreset('marta', 'D', ACTOR);
-      const switched = await service.applyPreset('marta', 'I', ACTOR);
-
-      expect(detail.history).toHaveLength(12);
-      expect(switched.history).toHaveLength(12 + 6);
+      await service.applyPreset('marta', 'D', ACTOR);
+      expect(repository.changes).toHaveLength(12);
+      await service.applyPreset('marta', 'I', ACTOR);
+      expect(repository.changes).toHaveLength(12 + 6);
     });
 
     it('rejects an unknown colour and an unknown person', async () => {

@@ -58,14 +58,29 @@ export interface Confidence {
   readonly label: string;
 }
 
-/** Texts are weighted, so a count can be fractional (a page counts for a fraction of a comment): show up to two decimals. */
-export function formatTexts(count: number): string {
-  return String(Math.round(count * 100) / 100);
+/** "1 text" or "5 texts". Every analysed text counts once here, whatever weight it has in the confidence. */
+export function textsLabel(count: number): string {
+  return `${count} ${count === 1 ? 'text' : 'texts'}`;
 }
+
+/** What each source of texts is called and its colour in the profile chart, apart from the four DISC colours. */
+export const SOURCE_META: Record<string, { label: string; singular: string; plural: string; color: string }> = {
+  'jira-comments': { label: 'Jira comments', singular: 'Jira comment', plural: 'Jira comments', color: '#6E5DC6' },
+  'jsm-comments': { label: 'Service Management comments', singular: 'Service Management comment', plural: 'Service Management comments', color: '#2898BD' },
+  'confluence-pages': { label: 'Confluence pages', singular: 'Confluence page', plural: 'Confluence pages', color: '#CD519D' },
+};
 
 /** How much Bridge trusts a profile: none, low (some texts, no profile yet), medium (learning) or high (stable). */
 export function confidenceOf(person: Pick<PersonRowDto, 'state' | 'textsRead'>): Confidence {
   if (person.state === 'STABLE') return { level: 3, label: 'High' };
   if (person.state === 'LEARNING') return { level: 2, label: 'Medium' };
   return person.textsRead > 0 ? { level: 1, label: 'Low' } : { level: 0, label: 'No data' };
+}
+
+/** One line on what a profile rests on, for the table and the profile header. */
+export function basisLine(person: Pick<PersonRowDto, 'manuallyAdjusted' | 'textsAnalysed'>): string {
+  const parts: string[] = [];
+  if (person.manuallyAdjusted) parts.push('Set manually');
+  if (person.textsAnalysed > 0) parts.push(`${textsLabel(person.textsAnalysed)} analysed`);
+  return parts.length > 0 ? parts.join(' · ') : 'Nothing yet';
 }

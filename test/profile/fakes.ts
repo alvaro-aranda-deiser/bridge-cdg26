@@ -1,4 +1,4 @@
-import type { Profile, ProfileChange } from '../../src/profile/services/domain/profile';
+import type { Profile, ProfileChange, SourceTexts } from '../../src/profile/services/domain/profile';
 import type { PersonDirectoryPort, Person } from '../../src/profile/services/ports/person-directory.port';
 import type { ProfileRepository } from '../../src/profile/services/ports/profile.repository';
 
@@ -6,6 +6,7 @@ import type { ProfileRepository } from '../../src/profile/services/ports/profile
 export class InMemoryProfileRepository implements ProfileRepository {
   readonly profiles = new Map<string, Profile>();
   readonly changes: ProfileChange[] = [];
+  readonly sourceTexts = new Map<string, Map<string, SourceTexts>>();
 
   async find(subjectId: string): Promise<Profile | undefined> {
     return this.profiles.get(subjectId);
@@ -28,6 +29,22 @@ export class InMemoryProfileRepository implements ProfileRepository {
 
   async listChanges(subjectId: string): Promise<ProfileChange[]> {
     return this.changes.filter((c) => c.subjectId === subjectId).reverse();
+  }
+
+  async addSourceTexts(subjectId: string, sourceId: string, texts: number, weight: number): Promise<void> {
+    const bySource = this.sourceTexts.get(subjectId) ?? new Map<string, SourceTexts>();
+    const before = bySource.get(sourceId);
+    bySource.set(sourceId, { sourceId, texts: (before?.texts ?? 0) + texts, weight: (before?.weight ?? 0) + weight });
+    this.sourceTexts.set(subjectId, bySource);
+  }
+
+  async listSourceTexts(subjectIds: readonly string[]): Promise<Map<string, SourceTexts[]>> {
+    const result = new Map<string, SourceTexts[]>();
+    for (const id of subjectIds) {
+      const bySource = this.sourceTexts.get(id);
+      if (bySource) result.set(id, [...bySource.values()]);
+    }
+    return result;
   }
 }
 

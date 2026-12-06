@@ -38,6 +38,8 @@ export interface AnalysisDependencies {
 export interface RunResult {
   readonly status: RunStatus;
   readonly subjects: number;
+  /** Texts analysed, one each. */
+  readonly texts: number;
   readonly textsRead: number;
   readonly failures: number;
 }
@@ -45,6 +47,7 @@ export interface RunResult {
 type Outcome = 'done' | 'budget' | 'failed' | 'stable' | 'aborted';
 
 interface Progress {
+  texts: number;
   textsRead: number;
   failures: number;
   consecutiveFailures: number;
@@ -104,7 +107,7 @@ export class AnalysisService {
         fallbackId: settings.updatedBy,
         refused: new Set(),
         startedAt: this.deps.now(),
-        progress: { textsRead: 0, failures: 0, consecutiveFailures: 0, lastCallAt: undefined },
+        progress: { texts: 0, textsRead: 0, failures: 0, consecutiveFailures: 0, lastCallAt: undefined },
       });
     } finally {
       await this.deps.lease.release(runId);
@@ -146,11 +149,12 @@ export class AnalysisService {
       finishedAt: this.deps.now(),
       status,
       subjects: subjects.length,
+      texts: run.progress.texts,
       textsRead: run.progress.textsRead,
       failures: run.progress.failures,
     };
     await this.deps.state.recordRun(summary);
-    return { status, subjects: summary.subjects, textsRead: summary.textsRead, failures: summary.failures };
+    return { status, subjects: summary.subjects, texts: summary.texts, textsRead: summary.textsRead, failures: summary.failures };
   }
 
   private async processSource(run: Run, subjectId: string, source: TextSourcePort): Promise<Outcome> {
@@ -236,10 +240,14 @@ export class AnalysisService {
     try {
       const observation = await this.deps.analyzer.analyze(batch.map((item) => this.clip(item.text)));
       const weight = batch.reduce((sum, item) => sum + item.weight, 0);
-      const result = await this.deps.profiles.applyAiObservation(subjectId, observation, weight);
+      const result = await this.deps.profiles.applyAiObservation(subjectId, observation, weight, {
+        sourceId: source.id,
+        texts: batch.length,
+      });
       await this.deps.state.markProcessed(source.id, batch.map((item) => item.textId), this.deps.now());
       run.progress.consecutiveFailures = 0;
       if (!result.applied) return 'stable';
+      run.progress.texts += batch.length;
       run.progress.textsRead += weight;
       return result.state === 'STABLE' ? 'stable' : 'done';
     } catch (error) {
@@ -293,5 +301,5 @@ export class AnalysisService {
 }
 
 function empty(status: RunStatus): RunResult {
-  return { status, subjects: 0, textsRead: 0, failures: 0 };
+  return { status, subjects: 0, texts: 0, textsRead: 0, failures: 0 };
 }

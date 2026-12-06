@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import sql from '@forge/sql';
-import type { Profile, ProfileChange } from '../services/domain/profile';
+import type { Profile, ProfileChange, SourceTexts } from '../services/domain/profile';
 import type { ProfileRepository } from '../services/ports/profile.repository';
 import {
   type ProfileChangeRow,
@@ -74,4 +74,42 @@ export class SqlProfileRepository implements ProfileRepository {
       .execute();
     return result.rows.map(rowToChange);
   }
+
+  async addSourceTexts(subjectId: string, sourceId: string, texts: number, weight: number): Promise<void> {
+    await sql
+      .prepare(
+        `INSERT INTO profile_source_text (subject_id, source_id, texts, weight) VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE texts = texts + VALUES(texts), weight = weight + VALUES(weight)`,
+      )
+      .bindParams(subjectId, sourceId, texts, weight)
+      .execute();
+  }
+
+  async listSourceTexts(subjectIds: readonly string[]): Promise<Map<string, SourceTexts[]>> {
+    const bySubject = new Map<string, SourceTexts[]>();
+    for (let start = 0; start < subjectIds.length; start += FIND_MANY_CHUNK) {
+      const chunk = subjectIds.slice(start, start + FIND_MANY_CHUNK);
+      const placeholders = chunk.map(() => '?').join(', ');
+      const result = await sql
+        .prepare<SourceTextsRow>(
+          `SELECT subject_id, source_id, texts, weight FROM profile_source_text
+           WHERE subject_id IN (${placeholders}) ORDER BY source_id`,
+        )
+        .bindParams(...chunk)
+        .execute();
+      for (const row of result.rows) {
+        const list = bySubject.get(row.subject_id) ?? [];
+        list.push({ sourceId: row.source_id, texts: Number(row.texts), weight: Number(row.weight) });
+        bySubject.set(row.subject_id, list);
+      }
+    }
+    return bySubject;
+  }
+}
+
+interface SourceTextsRow {
+  subject_id: string;
+  source_id: string;
+  texts: number;
+  weight: string | number;
 }

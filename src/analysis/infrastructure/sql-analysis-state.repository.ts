@@ -99,7 +99,7 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
         summary.finishedAt,
         summary.status,
         summary.subjects,
-        Math.floor(summary.textsRead),
+        summary.texts,
         summary.failures,
         summary.textsRead,
       )
@@ -125,6 +125,7 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
       finishedAt: new Date(row.finished_at),
       status: row.status as RunStatus,
       subjects: row.subjects,
+      texts: row.texts_read,
       textsRead: Number(row.texts_weight),
       failures: row.failures,
     };

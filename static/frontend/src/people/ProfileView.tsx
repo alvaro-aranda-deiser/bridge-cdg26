@@ -8,8 +8,9 @@ import Spinner from '@atlaskit/spinner';
 import { useCallback, useEffect, useState } from 'react';
 import type { ProfileApi } from '../api/profile-api';
 import { ConfidenceMeter } from './ConfidenceMeter';
-import { COLOR_META, COLOR_ORDER, COLOR_SOFT, TRAIT_LABEL, TRAITS_BY_COLOR, confidenceOf, formatTexts } from './disc-meta';
+import { COLOR_META, COLOR_ORDER, COLOR_SOFT, TRAIT_LABEL, TRAITS_BY_COLOR, confidenceOf, basisLine } from './disc-meta';
 import { DiscWheel } from './DiscWheel';
+import { ProfileBasis } from './ProfileBasis';
 import { ProfileDialog } from './ProfileDialog';
 
 type Load = { status: 'loading' } | { status: 'ready'; profile: ProfileDetailDto } | { status: 'error'; message: string };
@@ -18,7 +19,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error';
 }
 
-/** Person detail: wheel, colour cards, traits, how to write to them, history, and quick example profiles. */
+/** Person detail: wheel, colour cards, traits, how to write to them, what it is based on, and quick example profiles. */
 export function ProfileView({
   api,
   accountId,
@@ -118,7 +119,7 @@ function Ready({
           <Heading size="xlarge">{profile.displayName}</Heading>
           <div className="chips">
             <ConfidenceMeter confidence={confidence} />
-            <span className="muted">{formatTexts(profile.textsRead)} texts analysed</span>
+            <span className="muted">{basisLine(profile)}</span>
           </div>
         </div>
         <div className="detail-actions">
@@ -172,6 +173,8 @@ function Ready({
         </section>
 
         <div className="detail-column">
+          <ProfileBasis profile={profile} />
+
           <section className="card">
             <Heading size="small">How to write to {profile.displayName}</Heading>
             {profile.guidance.length === 0 ? (
@@ -239,21 +242,6 @@ function Ready({
             </div>
           </section>
 
-          <section className="card">
-            <Heading size="small">History</Heading>
-            {profile.history.length === 0 ? (
-              <p className="muted">No changes yet.</p>
-            ) : (
-              <ul className="history-list">
-                {profile.history.map((change) => (
-                  <li key={`${change.at}-${change.trait}`}>
-                    {new Date(change.at).toLocaleString()} · {TRAIT_LABEL[change.trait]} {change.from} → {change.to} (
-                    {change.author.type === 'ai' ? 'automatic analysis' : 'manual'})
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
         </div>
       </div>
     </>

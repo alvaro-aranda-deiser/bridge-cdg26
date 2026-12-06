@@ -43,4 +43,15 @@ export const PROFILE_MIGRATIONS: readonly Migration[] = [
     name: 'v012_profile_backfill_texts_weight',
     sql: 'UPDATE profile SET texts_weight = texts_read WHERE texts_weight = 0 AND texts_read > 0',
   },
+  {
+    name: 'v014_profile_create_profile_source_text',
+    // How many texts of each source stand behind a profile. Counters only: the texts are never stored.
+    sql: `CREATE TABLE IF NOT EXISTS profile_source_text (
+      subject_id VARCHAR(128) NOT NULL,
+      source_id VARCHAR(64) NOT NULL,
+      texts INT NOT NULL DEFAULT 0,
+      weight DECIMAL(10,2) NOT NULL DEFAULT 0,
+      PRIMARY KEY (subject_id, source_id)
+    )`,
+  },
 ];

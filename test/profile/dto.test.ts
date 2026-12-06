@@ -77,7 +77,9 @@ describe('toPersonRowDto', () => {
       state: 'NO_DATA',
       scores: null,
       predominant: [],
+      textsAnalysed: 0,
       textsRead: 0,
+      manuallyAdjusted: false,
     });
 
     expect('avatarUrl' in dto).toBe(false);

@@ -3,13 +3,11 @@ import type {
   GetProfileRequest,
   ListPeopleRequest,
   PersonRowDto,
-  ProfileChangeDto,
   ProfileDetailDto,
   SetTraitRequest,
 } from '@contracts/profile/profile';
 import { ValidationError } from '../../shared/domain/errors';
 import { COLORS, type DiscColor, isTraitKey } from '../services/domain/disc';
-import type { ProfileChange } from '../services/domain/profile';
 import type { PersonRow, ProfileDetail } from '../services/profile.service';
 
 /** Input validation and output mapping for the profile resolvers. */
@@ -72,18 +70,9 @@ export function toPersonRowDto(row: PersonRow): PersonRowDto {
     state: row.state,
     scores: row.scores,
     predominant: row.predominant,
+    textsAnalysed: row.textsAnalysed,
     textsRead: row.textsRead,
-  };
-}
-
-function toChangeDto(change: ProfileChange): ProfileChangeDto {
-  return {
-    trait: change.trait,
-    from: change.from,
-    to: change.to,
-    author: change.author,
-    ...(change.reason ? { reason: change.reason } : {}),
-    at: change.at.toISOString(),
+    manuallyAdjusted: row.manuallyAdjusted,
   };
 }
 
@@ -92,6 +81,6 @@ export function toProfileDetailDto(detail: ProfileDetail): ProfileDetailDto {
     ...toPersonRowDto(detail),
     traits: detail.traits,
     guidance: detail.guidance.map((entry) => ({ ...entry, dos: [...entry.dos], donts: [...entry.donts] })),
-    history: detail.history.map(toChangeDto),
+    sources: detail.sources.map((source) => ({ sourceId: source.sourceId, texts: source.texts, weight: source.weight })),
   };
 }

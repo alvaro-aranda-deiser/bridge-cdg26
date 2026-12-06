@@ -21,6 +21,7 @@ export function registerAnalysisResolvers(resolver: Resolver, service: AnalysisS
             startedAt: last.startedAt.toISOString(),
             finishedAt: last.finishedAt.toISOString(),
             subjects: last.subjects,
+            texts: last.texts,
             textsRead: last.textsRead,
             failures: last.failures,
           }

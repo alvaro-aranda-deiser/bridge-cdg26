@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import type { ProfileApi } from '../api/profile-api';
 import { COLOR_META, COLOR_ORDER, TRAIT_LABEL, TRAITS_BY_COLOR } from './disc-meta';
 import { DiscWheel } from './DiscWheel';
+import { ProfileBasis } from './ProfileBasis';
 
 type Load = { status: 'loading' } | { status: 'ready'; profile: ProfileDetailDto } | { status: 'error'; message: string };
 
@@ -16,7 +17,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error';
 }
 
-/** Profile editor: manual trait sliders (0–10) saved on release; the wheel and history come back from the server. */
+/** Profile editor: manual trait sliders (0–10) saved on release; the wheel and what the profile is based on come back from the server. */
 export function ProfileDialog({
   api,
   accountId,
@@ -95,6 +96,7 @@ function ProfileDialogContent({
               Adjust the traits by hand. Bridge uses them to tailor how others should write to this person; it never
               ranks or scores people.
             </p>
+            <ProfileBasis profile={load.profile} />
             {saveError && (
               <div className="banner">
                 <SectionMessage appearance="error" title="Could not save the change">
@@ -140,21 +142,6 @@ function ProfileDialogContent({
                 ))}
               </div>
             </div>
-            <section className="history">
-              <Heading size="small">History</Heading>
-              {load.profile.history.length === 0 ? (
-                <p className="muted">No changes yet.</p>
-              ) : (
-                <ul>
-                  {load.profile.history.map((change) => (
-                    <li key={`${change.at}-${change.trait}`}>
-                      {new Date(change.at).toLocaleString()} · {TRAIT_LABEL[change.trait]} {change.from} → {change.to} (
-                      {change.author.type === 'ai' ? 'automatic analysis' : 'manual'})
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
           </>
         )}
       </ModalBody>

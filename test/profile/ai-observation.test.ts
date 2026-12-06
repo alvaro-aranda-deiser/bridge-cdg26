@@ -36,6 +36,8 @@ describe('blendTrait', () => {
   });
 });
 
+const EVIDENCE = { sourceId: 'jira-comments', texts: 4 };
+
 describe('ProfileService.applyAiObservation', () => {
   it('creates a LEARNING profile from the first observation of enough texts', async () => {
     const { repository, service } = setup();
@@ -44,6 +46,7 @@ describe('ProfileService.applyAiObservation', () => {
       'ada',
       { traits: traits(0, { direct: 9, decisive: 8, resultsOriented: 9 }), reasons: { D: 'Asks for decisions by a deadline' } },
       5,
+      EVIDENCE,
     );
 
     expect(result.applied).toBe(true);
@@ -57,13 +60,42 @@ describe('ProfileService.applyAiObservation', () => {
   it('counts the texts even when no trait changes, and records AI changes with the reason of their colour', async () => {
     const { repository, service } = setup();
 
-    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: { D: 'Direct requests' } }, 4);
-    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: {} }, 4);
+    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: { D: 'Direct requests' } }, 4, EVIDENCE);
+    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: {} }, 4, EVIDENCE);
 
     expect(repository.profiles.get('ada')?.textsRead).toBe(8);
     const directChanges = repository.changes.filter((change) => change.trait === 'direct');
     expect(directChanges).toHaveLength(1);
     expect(directChanges[0]).toMatchObject({ from: 0, to: 9, author: { type: 'ai' }, reason: 'Direct requests' });
+  });
+
+  it('adds up the texts of each source, counting every text once whatever its weight', async () => {
+    const { repository, service } = setup();
+
+    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: {} }, 3, { sourceId: 'jira-comments', texts: 3 });
+    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: {} }, 0.5, { sourceId: 'confluence-pages', texts: 1 });
+    await service.applyAiObservation('ada', { traits: traits(0, { direct: 9 }), reasons: {} }, 2, { sourceId: 'jira-comments', texts: 2 });
+
+    expect(await repository.listSourceTexts(['ada'])).toEqual(
+      new Map([
+        [
+          'ada',
+          [
+            { sourceId: 'jira-comments', texts: 5, weight: 5 },
+            { sourceId: 'confluence-pages', texts: 1, weight: 0.5 },
+          ],
+        ],
+      ]),
+    );
+  });
+
+  it('records no source texts for a STABLE profile, which ignores the observation', async () => {
+    const { repository, service } = setup();
+    await repository.save({ subjectId: 'ada', kind: 'user', traits: traits(3), manuallyAdjusted: false, textsRead: 40, updatedAt: NOW });
+
+    await service.applyAiObservation('ada', { traits: traits(9), reasons: {} }, 5, EVIDENCE);
+
+    expect((await repository.listSourceTexts(['ada'])).size).toBe(0);
   });
 
   it('blends with a manual profile instead of overwriting it, and keeps the manual flag', async () => {
@@ -77,7 +109,7 @@ describe('ProfileService.applyAiObservation', () => {
       updatedAt: NOW,
     });
 
-    await service.applyAiObservation('ada', { traits: traits(8), reasons: {} }, MANUAL_PRIOR_WEIGHT);
+    await service.applyAiObservation('ada', { traits: traits(8), reasons: {} }, MANUAL_PRIOR_WEIGHT, EVIDENCE);
 
     const saved = repository.profiles.get('ada');
     expect(saved?.manuallyAdjusted).toBe(true);
@@ -95,7 +127,7 @@ describe('ProfileService.applyAiObservation', () => {
       updatedAt: NOW,
     });
 
-    const result = await service.applyAiObservation('ada', { traits: traits(9), reasons: {} }, 5);
+    const result = await service.applyAiObservation('ada', { traits: traits(9), reasons: {} }, 5, EVIDENCE);
 
     expect(result).toEqual({ applied: false, state: 'STABLE' });
     expect(repository.profiles.get('ada')?.textsRead).toBe(40);
@@ -106,8 +138,8 @@ describe('ProfileService.applyAiObservation', () => {
   it('ignores an observation of zero texts and rejects out of range values', async () => {
     const { repository, service } = setup();
 
-    expect((await service.applyAiObservation('ada', { traits: emptyTraits(), reasons: {} }, 0)).applied).toBe(false);
-    await expect(service.applyAiObservation('ada', { traits: traits(11), reasons: {} }, 3)).rejects.toThrow();
+    expect((await service.applyAiObservation('ada', { traits: emptyTraits(), reasons: {} }, 0, EVIDENCE)).applied).toBe(false);
+    await expect(service.applyAiObservation('ada', { traits: traits(11), reasons: {} }, 3, EVIDENCE)).rejects.toThrow();
     expect(repository.profiles.size).toBe(0);
   });
 

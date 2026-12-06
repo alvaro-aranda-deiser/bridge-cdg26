@@ -15,6 +15,13 @@ export interface Profile {
   readonly updatedAt: Date;
 }
 
+/** How many texts of one source stand behind a profile. `weight` is what they count for in the confidence. */
+export interface SourceTexts {
+  readonly sourceId: string;
+  readonly texts: number;
+  readonly weight: number;
+}
+
 export interface ProfileChange {
   readonly subjectId: string;
   readonly trait: TraitKey;

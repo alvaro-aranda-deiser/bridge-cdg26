@@ -14,6 +14,9 @@ export interface AnalysisRunDto {
   readonly startedAt: string;
   readonly finishedAt: string;
   readonly subjects: number;
+  /** Texts analysed, one each. */
+  readonly texts: number;
+  /** Texts counted once weighted. */
   readonly textsRead: number;
   readonly failures: number;
 }

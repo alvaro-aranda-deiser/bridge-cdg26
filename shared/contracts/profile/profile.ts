@@ -29,18 +29,19 @@ export interface PersonRowDto {
   /** `null` while there is no data. */
   readonly scores: ColorScoresDto | null;
   readonly predominant: DiscColor[];
+  /** Texts the AI has analysed, one each. */
+  readonly textsAnalysed: number;
+  /** Texts counted for the confidence, weighted: a page counts for less than a comment. */
   readonly textsRead: number;
+  /** Someone set or adjusted this profile by hand. */
+  readonly manuallyAdjusted: boolean;
 }
 
-export type ChangeAuthorDto = { readonly type: 'user'; readonly accountId: string } | { readonly type: 'ai' };
-
-export interface ProfileChangeDto {
-  readonly trait: TraitKey;
-  readonly from: number;
-  readonly to: number;
-  readonly author: ChangeAuthorDto;
-  readonly reason?: string;
-  readonly at: string;
+/** Texts of one source behind a profile. `sourceId` is a Settings source id. */
+export interface ProfileSourceDto {
+  readonly sourceId: string;
+  readonly texts: number;
+  readonly weight: number;
 }
 
 export interface GuidanceDto {
@@ -54,8 +55,8 @@ export interface ProfileDetailDto extends PersonRowDto {
   readonly traits: TraitScoresDto;
   /** How to write to this person, one entry per predominant colour. */
   readonly guidance: GuidanceDto[];
-  /** Newest first. */
-  readonly history: ProfileChangeDto[];
+  /** Where the analysed texts came from. */
+  readonly sources: ProfileSourceDto[];
 }
 
 export interface ListPeopleRequest {

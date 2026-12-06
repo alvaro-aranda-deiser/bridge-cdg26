@@ -17,11 +17,46 @@ export interface GraphResponse {
   errors?: { message: string }[];
 }
 
+/** The Graph limits how fast one installation may ask. Reads are spaced out, and a refused one waits and tries again. */
+const MIN_GAP_MS = 300;
+const RATE_LIMIT_RETRIES = 4;
+const RATE_LIMIT_BASE_WAIT_MS = 3_000;
+let lastCallAt = 0;
+
+export function isRateLimit(message: string): boolean {
+  return /rate limit|answered 429/i.test(message);
+}
+
+/** 3 s, 6 s, 12 s, 24 s: long enough for the Graph's window to clear, short enough for one run. */
+export function rateLimitWaitMs(attempt: number): number {
+  return RATE_LIMIT_BASE_WAIT_MS * 2 ** attempt;
+}
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 /**
  * Calls the Graph as the person in `context`: it only returns what that person may see, and a missing scope
  * returns nothing without an error. A refusal of that identity is raised as {@link IdentityRefusedError}.
  */
 export async function queryTeamworkGraph(
+  context: RunContext,
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<GraphResponse> {
+  for (let attempt = 0; ; attempt += 1) {
+    const wait = lastCallAt + MIN_GAP_MS - Date.now();
+    if (wait > 0) await pause(wait);
+    lastCallAt = Date.now();
+    try {
+      return await callTeamworkGraph(context, query, variables);
+    } catch (error) {
+      if (!(error instanceof Error) || !isRateLimit(error.message) || attempt >= RATE_LIMIT_RETRIES) throw error;
+      await pause(rateLimitWaitMs(attempt));
+    }
+  }
+}
+
+async function callTeamworkGraph(
   context: RunContext,
   query: string,
   variables: Record<string, unknown>,
@@ -40,7 +75,7 @@ export async function queryTeamworkGraph(
   if (!response.ok) throw new UpstreamError(`Teamwork Graph answered ${response.status}`, response.status);
   const body = (await response.json()) as GraphResponse;
   if (body.errors?.length) {
-    const message = body.errors.map((e) => e.message).join('; ').slice(0, 300);
+    const message = body.errors.map((e) => e.message).join('; ').slice(0, 900);
     if (isIdentityRefusal(message)) throw new IdentityRefusedError(message);
     throw new UpstreamError(`Teamwork Graph: ${message}`);
   }

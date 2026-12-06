@@ -15,7 +15,7 @@ import {
 } from './domain/disc';
 import { type AiObservation, MANUAL_PRIOR_WEIGHT, blendTrait } from './domain/blend';
 import { type GuidanceEntry, guidanceFor, presetTraits } from './domain/guidance';
-import type { ChangeAuthor, Profile, ProfileChange, SubjectKind } from './domain/profile';
+import type { ChangeAuthor, Profile, SourceTexts, SubjectKind } from './domain/profile';
 import { type ProfileState, deriveState } from './domain/profile-state';
 import type { Person, PersonDirectoryPort } from './ports/person-directory.port';
 import type { ProfileRepository } from './ports/profile.repository';
@@ -28,15 +28,19 @@ export interface PersonRow {
   /** `null` while there is no data: the UI shows "no data", never zeros. */
   readonly scores: ColorScores | null;
   readonly predominant: DiscColor[];
+  /** Texts the AI has analysed, one each whatever their weight. */
+  readonly textsAnalysed: number;
+  /** Texts counted for the confidence: a page weighs less than a comment. */
   readonly textsRead: number;
+  readonly manuallyAdjusted: boolean;
 }
 
 export interface ProfileDetail extends PersonRow {
   readonly traits: TraitScores;
   /** How to write to this person, one entry per predominant colour. Empty while there is no data. */
   readonly guidance: GuidanceEntry[];
-  /** Newest first. */
-  readonly history: ProfileChange[];
+  /** Where the analysed texts came from. Empty when the profile was only set by hand. */
+  readonly sources: SourceTexts[];
 }
 
 export interface ListPeopleFilter {
@@ -58,11 +62,13 @@ export class ProfileService {
     const people = (await this.directory.listPeople()).filter(
       (person) => !query || person.displayName.toLowerCase().includes(query),
     );
-    const stored = await this.profiles.findMany(people.map((p) => p.accountId));
+    const ids = people.map((p) => p.accountId);
+    const stored = await this.profiles.findMany(ids);
     const byId = new Map(stored.map((profile) => [profile.subjectId, profile]));
+    const sources = await this.profiles.listSourceTexts(stored.map((profile) => profile.subjectId));
 
     return people
-      .map((person) => this.toRow(person, byId.get(person.accountId)))
+      .map((person) => this.toRow(person, byId.get(person.accountId), sources.get(person.accountId) ?? []))
       .filter((row) => !filter.color || row.predominant.includes(filter.color))
       .sort((a, b) => a.displayName.localeCompare(b.displayName));
   }
@@ -70,7 +76,7 @@ export class ProfileService {
   async getProfile(accountId: string): Promise<ProfileDetail> {
     const person = await this.requirePerson(accountId);
     const profile = await this.profiles.find(accountId);
-    return this.toDetail(person, profile, await this.profiles.listChanges(accountId));
+    return this.toDetail(person, profile);
   }
 
   /** Manual adjustment of one trait. Always kept; it never lowers the state. */
@@ -94,7 +100,7 @@ export class ProfileService {
     }
 
     const saved = await this.profiles.find(accountId);
-    return this.toDetail(person, saved, await this.profiles.listChanges(accountId));
+    return this.toDetail(person, saved);
   }
 
   /** Fills every trait from the example profile of `color`; each trait that changes is recorded in the history. */
@@ -122,7 +128,7 @@ export class ProfileService {
     }
 
     const saved = await this.profiles.find(accountId);
-    return this.toDetail(person, saved, await this.profiles.listChanges(accountId));
+    return this.toDetail(person, saved);
   }
 
   /** Where each person stands in the NO_DATA → LEARNING → STABLE life cycle. People without a profile are NO_DATA. */
@@ -137,13 +143,14 @@ export class ProfileService {
   }
 
   /**
-   * Folds what the AI read in `textCount` texts into a profile. The texts themselves are never seen here.
+   * Folds what the AI read in `evidence.texts` texts of one source, worth `textCount` once weighted, into a profile. The texts themselves are never seen here.
    * A STABLE profile is left alone. Manual adjustments are kept and weighed, never overwritten.
    */
   async applyAiObservation(
     accountId: string,
     observation: AiObservation,
     textCount: number,
+    evidence: { readonly sourceId: string; readonly texts: number },
   ): Promise<{ applied: boolean; state: ProfileState }> {
     const current = (await this.profiles.find(accountId)) ?? this.newProfile(accountId);
     const before = deriveState(current);
@@ -177,6 +184,7 @@ export class ProfileService {
 
     const updated: Profile = { ...current, traits, textsRead: current.textsRead + textCount, updatedAt: at };
     await this.profiles.save(updated);
+    await this.profiles.addSourceTexts(accountId, evidence.sourceId, evidence.texts, textCount);
     return { applied: true, state: deriveState(updated) };
   }
 
@@ -197,7 +205,7 @@ export class ProfileService {
     };
   }
 
-  private toRow(person: Person, profile: Profile | undefined): PersonRow {
+  private toRow(person: Person, profile: Profile | undefined, sources: readonly SourceTexts[]): PersonRow {
     const state = profile ? deriveState(profile) : 'NO_DATA';
     const scores = profile && state !== 'NO_DATA' ? colorScores(profile.traits) : null;
     return {
@@ -207,12 +215,15 @@ export class ProfileService {
       state,
       scores,
       predominant: scores ? predominantColors(scores) : [],
+      textsAnalysed: sources.reduce((sum, source) => sum + source.texts, 0),
       textsRead: profile?.textsRead ?? 0,
+      manuallyAdjusted: profile?.manuallyAdjusted ?? false,
     };
   }
 
-  private toDetail(person: Person, profile: Profile | undefined, history: ProfileChange[]): ProfileDetail {
-    const row = this.toRow(person, profile);
-    return { ...row, traits: profile?.traits ?? emptyTraits(), guidance: guidanceFor(row.predominant), history };
+  private async toDetail(person: Person, profile: Profile | undefined): Promise<ProfileDetail> {
+    const sources = (await this.profiles.listSourceTexts([person.accountId])).get(person.accountId) ?? [];
+    const row = this.toRow(person, profile, sources);
+    return { ...row, traits: profile?.traits ?? emptyTraits(), guidance: guidanceFor(row.predominant), sources };
   }
 }
