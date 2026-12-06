@@ -100,7 +100,7 @@ export class AnalysisService {
     const runId = this.deps.newRunId();
     if (!(await this.deps.lease.acquire(runId, this.options.leaseTtlMs))) return empty('already-running');
     try {
-      return await this.execute({
+      return await this.execute(settings.enabledSources, {
         fallbackId: settings.updatedBy,
         refused: new Set(),
         startedAt: this.deps.now(),
@@ -111,7 +111,9 @@ export class AnalysisService {
     }
   }
 
-  private async execute(run: Run): Promise<RunResult> {
+  private async execute(enabledSources: readonly string[], run: Run): Promise<RunResult> {
+    // Only sources an admin connected in the settings are read.
+    const sources = this.deps.sources.filter((source) => enabledSources.includes(source.id));
     const ids = await this.deps.directory.listSubjectIds();
     const states = await this.deps.profiles.analysisStates(ids);
     // People with the least data first: newcomers get a profile before veterans get a refresh.
@@ -121,7 +123,7 @@ export class AnalysisService {
 
     let status: RunStatus = 'completed';
     walk: for (const subjectId of subjects) {
-      for (const source of this.deps.sources) {
+      for (const source of sources) {
         if (this.timeUp(run)) {
           status = 'budget-exhausted';
           break walk;
@@ -233,11 +235,12 @@ export class AnalysisService {
     await this.throttle(run.progress);
     try {
       const observation = await this.deps.analyzer.analyze(batch.map((item) => this.clip(item.text)));
-      const result = await this.deps.profiles.applyAiObservation(subjectId, observation, batch.length);
+      const weight = batch.reduce((sum, item) => sum + item.weight, 0);
+      const result = await this.deps.profiles.applyAiObservation(subjectId, observation, weight);
       await this.deps.state.markProcessed(source.id, batch.map((item) => item.textId), this.deps.now());
       run.progress.consecutiveFailures = 0;
       if (!result.applied) return 'stable';
-      run.progress.textsRead += batch.length;
+      run.progress.textsRead += weight;
       return result.state === 'STABLE' ? 'stable' : 'done';
     } catch (error) {
       if (error instanceof AnalysisRejectedError) return this.skipRefused(run, subjectId, source, batch);

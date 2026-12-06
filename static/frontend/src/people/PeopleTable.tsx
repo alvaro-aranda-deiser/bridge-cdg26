@@ -3,7 +3,7 @@ import Avatar from '@atlaskit/avatar';
 import DynamicTable from '@atlaskit/dynamic-table';
 import { ColorChip } from './ColorChip';
 import { ConfidenceMeter } from './ConfidenceMeter';
-import { COLOR_META, COLOR_ORDER, COLOR_SOFT, confidenceOf } from './disc-meta';
+import { COLOR_META, COLOR_ORDER, COLOR_SOFT, confidenceOf, formatTexts } from './disc-meta';
 
 const HEAD = {
   cells: [
@@ -79,7 +79,7 @@ export function PeopleTable({
           content: (
             <div className="confidence-cell">
               <ConfidenceMeter confidence={confidence} />
-              <span className="muted small">{person.textsRead} texts analysed</span>
+              <span className="muted small">{formatTexts(person.textsRead)} texts analysed</span>
             </div>
           ),
         },

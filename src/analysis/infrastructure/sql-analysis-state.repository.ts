@@ -24,6 +24,7 @@ interface RunRow {
   status: string;
   subjects: number;
   texts_read: number;
+  texts_weight: number | string;
   failures: number;
 }
 
@@ -89,8 +90,8 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
   async recordRun(summary: RunSummary): Promise<void> {
     await sql
       .prepare(
-        `INSERT INTO analysis_run (id, started_at, finished_at, status, subjects, texts_read, failures)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO analysis_run (id, started_at, finished_at, status, subjects, texts_read, failures, texts_weight)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bindParams(
         randomUUID(),
@@ -98,8 +99,9 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
         summary.finishedAt,
         summary.status,
         summary.subjects,
-        summary.textsRead,
+        Math.floor(summary.textsRead),
         summary.failures,
+        summary.textsRead,
       )
       .execute();
     // Old summaries are of no use: keep a month.
@@ -112,7 +114,7 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
   async lastRun(): Promise<RunSummary | undefined> {
     const result = await sql
       .prepare<RunRow>(
-        `SELECT started_at, finished_at, status, subjects, texts_read, failures
+        `SELECT started_at, finished_at, status, subjects, texts_read, failures, texts_weight
          FROM analysis_run ORDER BY started_at DESC LIMIT 1`,
       )
       .execute();
@@ -123,7 +125,7 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
       finishedAt: new Date(row.finished_at),
       status: row.status as RunStatus,
       subjects: row.subjects,
-      textsRead: row.texts_read,
+      textsRead: Number(row.texts_weight),
       failures: row.failures,
     };
   }

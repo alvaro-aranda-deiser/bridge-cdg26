@@ -12,4 +12,9 @@ export const SETTINGS_MIGRATIONS: readonly Migration[] = [
       updated_at DATETIME(3) NULL
     )`,
   },
+  {
+    name: 'v010_settings_add_enabled_sources',
+    // Comma-separated source ids. NULL means "never chosen": the default sources apply.
+    sql: 'ALTER TABLE settings ADD COLUMN enabled_sources VARCHAR(255) NULL',
+  },
 ];

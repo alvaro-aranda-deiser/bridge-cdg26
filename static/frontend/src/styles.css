@@ -462,6 +462,13 @@ body {
   font-weight: 500;
 }
 
+.source-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
 .settings-toggle {
   flex: none;
   min-width: 56px;

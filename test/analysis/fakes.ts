@@ -27,8 +27,8 @@ export function observation(value: number, overrides: Partial<TraitScores> = {})
   return { traits, reasons: { D: 'Direct and decisive' } };
 }
 
-export function text(textId: string, authorId: string, body = `text ${textId}`): TextItem {
-  return { textId, authorId, createdAt: new Date('2026-12-01T09:00:00Z'), text: body };
+export function text(textId: string, authorId: string, body = `text ${textId}`, weight = 1): TextItem {
+  return { textId, authorId, createdAt: new Date('2026-12-01T09:00:00Z'), text: body, weight };
 }
 
 export class FakeDirectory implements SubjectDirectoryPort {

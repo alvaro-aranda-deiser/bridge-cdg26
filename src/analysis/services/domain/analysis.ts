@@ -7,6 +7,24 @@ export interface TextItem {
   readonly authorId: string;
   readonly createdAt: Date;
   readonly text: string;
+  /** How much this text counts, in comments: a comment is {@link WEIGHT_COMMENT}, a page less. */
+  readonly weight: number;
+}
+
+/** How much each kind of text counts towards a profile, measured in comments. To be tuned with real data. */
+export const WEIGHT_COMMENT = 1;
+/** A page its creator is the only one to have edited. */
+export const WEIGHT_PAGE_SOLE_EDITOR = 0.5;
+/** A page other people edited too: their words are mixed in. */
+export const WEIGHT_PAGE_SHARED = 0.25;
+
+/**
+ * Weight of a page for its author, from the people who edited it. Only a page whose editors are known and are
+ * the author alone gets the higher weight: unknown or empty editors are not proof that nobody else edited it.
+ */
+export function pageWeight(authorId: string, editorIds: readonly string[] | undefined): number {
+  if (!editorIds || editorIds.length === 0) return WEIGHT_PAGE_SHARED;
+  return editorIds.every((id) => id === authorId) ? WEIGHT_PAGE_SOLE_EDITOR : WEIGHT_PAGE_SHARED;
 }
 
 export interface TextPage {

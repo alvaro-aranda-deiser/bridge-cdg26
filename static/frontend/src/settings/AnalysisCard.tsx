@@ -2,6 +2,7 @@ import type { AnalysisRunDto, AnalysisRunStatus } from '@contracts/analysis/anal
 import Button from '@atlaskit/button/new';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAnalysisStatus, runAnalysisNow } from '../api/analysis-api';
+import { formatTexts } from '../people/disc-meta';
 
 const STATUS_TEXT: Record<AnalysisRunStatus, string> = {
   completed: 'Finished',
@@ -85,7 +86,7 @@ export function AnalysisCard({ aiTuningEnabled }: { aiTuningEnabled: boolean }) 
         {aiTuningEnabled && lastRun === null && 'It has not run yet.'}
         {aiTuningEnabled &&
           lastRun &&
-          `${STATUS_TEXT[lastRun.status]} · ${formatWhen(lastRun.finishedAt)} · ${lastRun.textsRead} texts from ${lastRun.subjects} people${lastRun.failures > 0 ? ` · ${lastRun.failures} errors` : ''}`}
+          `${STATUS_TEXT[lastRun.status]} · ${formatWhen(lastRun.finishedAt)} · ${formatTexts(lastRun.textsRead)} texts from ${lastRun.subjects} people${lastRun.failures > 0 ? ` · ${lastRun.failures} errors` : ''}`}
       </span>
     </section>
   );

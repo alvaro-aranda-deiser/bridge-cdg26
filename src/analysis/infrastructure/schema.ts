@@ -45,4 +45,9 @@ export const ANALYSIS_MIGRATIONS: readonly Migration[] = [
       INDEX idx_analysis_run_started (started_at)
     )`,
   },
+  {
+    name: 'v013_analysis_run_add_texts_weight',
+    // Texts are weighted (a page counts less than a comment), so the run total can be fractional.
+    sql: 'ALTER TABLE analysis_run ADD COLUMN texts_weight DECIMAL(10,2) NOT NULL DEFAULT 0',
+  },
 ];

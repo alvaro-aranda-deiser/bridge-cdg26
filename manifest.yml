@@ -119,6 +119,8 @@ permissions:
       allowImpersonation: true
     read:graph:user:atlassian:
       allowImpersonation: true
+    read:graph:page:confluence:
+      allowImpersonation: true
 app:
   runtime:
     name: nodejs24.x

@@ -51,3 +51,6 @@ Still unknown:
 ## Addendum · reaching comments on other people's items (2026-12-05)
 Schema read from `GET /gateway/api/graphql/twg/schema` (needs the `X-Query-Context: ari:cloud:jira::site/<cloudId>` header when called outside Forge). Curated user queries: assigned, reported, `atlassianUserWorkItems(roles, since)`, `atlassianUserContent`, recently viewed, pull requests, goals. `AtlassianUserWorkItemRole`: ASSIGNED, CREATED, REPORTED, UPDATED, VIEWED. No query returns comments by a user; `customQuery` runs persisted Cypher by key.
 Live test as a commenter who was neither reporter nor assignee: `UPDATED` empty, `VIEWED` returned both items. Used by the source (see D19).
+
+## Addendum · Confluence pages and project kind (2026-12-06)
+`ConfluencePage` exposes id, title, author, owner, lastEditor, createdAt, lastUpdatedAt, space and `content { atlasDocFormat, storage }` (each `{ representation, value }`). `confluencePageContributors(id)` returns `AtlassianUser { accountId }`. No curated query for Confluence comments. `JiraWorkItem` has no project or space field and `JiraSpace` has no type, so service projects are told apart by key prefix against the JSM service desk list. See D21.

@@ -9,3 +9,7 @@ export function getSettings(): Promise<SettingsDto> {
 export function setAiTuning(enabled: boolean): Promise<SettingsDto> {
   return invoke<SettingsDto>('setAiTuning', { enabled }) as Promise<SettingsDto>;
 }
+
+export function setSourceEnabled(sourceId: string, enabled: boolean): Promise<SettingsDto> {
+  return invoke<SettingsDto>('setSourceEnabled', { sourceId, enabled }) as Promise<SettingsDto>;
+}

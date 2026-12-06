@@ -3,14 +3,14 @@ import { registerSettingsResolvers } from '../../src/settings/controllers/settin
 import { SettingsService } from '../../src/settings/services/settings.service';
 import type { Access, AccessProvider } from '../../src/shared/domain/access';
 import { AccessDeniedError, ValidationError } from '../../src/shared/domain/errors';
-import { FakeSourceAvailability, InMemorySettingsRepository } from './fakes';
+import { InMemorySettingsRepository } from './fakes';
 
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
 
 function register(access: Access) {
   const handlers = new Map<string, Handler>();
   const resolver = { define: (name: string, handler: Handler) => handlers.set(name, handler) };
-  const service = new SettingsService(new InMemorySettingsRepository(), new FakeSourceAvailability(), () => new Date());
+  const service = new SettingsService(new InMemorySettingsRepository(), () => new Date());
   const provider: AccessProvider = { getAccess: async () => access };
   registerSettingsResolvers(resolver as never, service, provider);
   return handlers;
@@ -64,5 +64,48 @@ describe('settings resolvers authorization', () => {
     await expect(
       handlers.get('setAiTuning')?.({ payload: { enabled: 'yes' }, context: { accountId: 'admin-1' } }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('lets site admins connect a source', async () => {
+    const handlers = register(ADMIN);
+
+    const result = await handlers.get('setSourceEnabled')?.({
+      payload: { sourceId: 'confluence-pages', enabled: true },
+      context: { accountId: 'admin-1' },
+    });
+
+    const statuses = (result as { sources: { id: string; status: string }[] }).sources.map((source) => [source.id, source.status]);
+    expect(statuses).toEqual([
+      ['jira-comments', 'CONNECTED'],
+      ['jsm-comments', 'NOT_CONNECTED'],
+      ['confluence-pages', 'CONNECTED'],
+    ]);
+  });
+
+  it('denies connecting a source to JSM agents, ordinary users and anonymous callers', async () => {
+    const payload = { sourceId: 'confluence-pages', enabled: true };
+    for (const access of [AGENT, USER]) {
+      await expect(
+        register(access).get('setSourceEnabled')?.({ payload, context: { accountId: 'u' } }),
+      ).rejects.toBeInstanceOf(AccessDeniedError);
+    }
+    await expect(register(ADMIN).get('setSourceEnabled')?.({ payload, context: {} })).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+  });
+
+  it('rejects an unknown source or a bad payload when connecting, after authorizing', async () => {
+    const handlers = register(ADMIN);
+    const context = { accountId: 'admin-1' };
+
+    await expect(
+      handlers.get('setSourceEnabled')?.({ payload: { sourceId: 'slack', enabled: true }, context }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      handlers.get('setSourceEnabled')?.({ payload: { sourceId: 'jsm-comments', enabled: 'yes' }, context }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(handlers.get('setSourceEnabled')?.({ payload: undefined, context })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
   });
 });

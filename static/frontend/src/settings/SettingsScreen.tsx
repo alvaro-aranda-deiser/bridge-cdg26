@@ -2,10 +2,18 @@ import type { SettingsDto, SourceDto } from '@contracts/settings/settings';
 import SectionMessage from '@atlaskit/section-message';
 import Toggle from '@atlaskit/toggle';
 import { useState } from 'react';
-import { setAiTuning } from '../api/settings-api';
+import { setAiTuning, setSourceEnabled } from '../api/settings-api';
 import { AnalysisCard } from './AnalysisCard';
 
-function SourceRow({ source }: { source: SourceDto }) {
+function SourceRow({
+  source,
+  busy,
+  onToggle,
+}: {
+  source: SourceDto;
+  busy: boolean;
+  onToggle: (enabled: boolean) => void;
+}) {
   const connected = source.status === 'CONNECTED';
   return (
     <li className="source-row">
@@ -13,9 +21,18 @@ function SourceRow({ source }: { source: SourceDto }) {
         <div className="source-name">{source.name}</div>
         <div className="muted small">{source.detail}</div>
       </div>
-      <span className={connected ? 'status-pill status-ok' : 'status-pill'}>
-        {connected ? 'Connected' : 'Not connected'}
-      </span>
+      <div className="source-control">
+        <span className={connected ? 'status-pill status-ok' : 'status-pill'}>
+          {connected ? 'Connected' : 'Not connected'}
+        </span>
+        <Toggle
+          id={`source-${source.id}`}
+          label={`Connect ${source.name}`}
+          isChecked={connected}
+          isDisabled={busy}
+          onChange={(event) => onToggle(event.currentTarget.checked)}
+        />
+      </div>
     </li>
   );
 }
@@ -31,14 +48,15 @@ export function SettingsScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const toggle = (enabled: boolean) => {
+  const save = (change: Promise<SettingsDto>) => {
     setBusy(true);
     setError(null);
-    setAiTuning(enabled)
+    change
       .then(onChanged)
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Unknown error'))
       .finally(() => setBusy(false));
   };
+  const toggle = (enabled: boolean) => save(setAiTuning(enabled));
 
   return (
     <>
@@ -89,12 +107,18 @@ export function SettingsScreen({
           Sources the AI reads
         </h3>
         <p className="settings-text">
-          Bridge reads only written text, through the Teamwork Graph. It never analyses voice, video or gestures. Sources
-          appear here when your organization connects them to Atlassian.
+          Bridge reads only written text, through the Teamwork Graph. It never analyses voice, video or gestures. Only
+          the sources you connect are read in each analysis run. A Confluence page counts for half a comment when nobody
+          else edited it, and for a quarter when others did.
         </p>
         <ul className="source-list">
           {settings.sources.map((source) => (
-            <SourceRow key={source.id} source={source} />
+            <SourceRow
+              key={source.id}
+              source={source}
+              busy={busy}
+              onToggle={(enabled) => save(setSourceEnabled(source.id, enabled))}
+            />
           ))}
         </ul>
       </section>

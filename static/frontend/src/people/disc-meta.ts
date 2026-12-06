@@ -50,6 +50,11 @@ export interface Confidence {
   readonly label: string;
 }
 
+/** Texts are weighted, so a count can be fractional (a page counts for a fraction of a comment): show up to two decimals. */
+export function formatTexts(count: number): string {
+  return String(Math.round(count * 100) / 100);
+}
+
 /** How much Bridge trusts a profile: none, low (some texts, no profile yet), medium (learning) or high (stable). */
 export function confidenceOf(person: Pick<PersonRowDto, 'state' | 'textsRead'>): Confidence {
   if (person.state === 'STABLE') return { level: 3, label: 'High' };

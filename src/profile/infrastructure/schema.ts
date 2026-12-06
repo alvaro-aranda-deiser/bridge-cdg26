@@ -34,4 +34,13 @@ export const PROFILE_MIGRATIONS: readonly Migration[] = [
       INDEX idx_profile_change_subject (subject_id, changed_at)
     )`,
   },
+  {
+    name: 'v011_profile_add_texts_weight',
+    // `texts_read` was a whole number; texts now count fractions (a page weighs less than a comment).
+    sql: 'ALTER TABLE profile ADD COLUMN texts_weight DECIMAL(10,2) NOT NULL DEFAULT 0',
+  },
+  {
+    name: 'v012_profile_backfill_texts_weight',
+    sql: 'UPDATE profile SET texts_weight = texts_read WHERE texts_weight = 0 AND texts_read > 0',
+  },
 ];

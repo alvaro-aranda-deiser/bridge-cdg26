@@ -4,7 +4,7 @@ import { requireBridgeAdmin } from '../../shared/controllers/guards/access-guard
 import { requireUser } from '../../shared/controllers/guards/require-user';
 import type { AccessProvider } from '../../shared/domain/access';
 import type { SettingsService } from '../services/settings.service';
-import { parseSetAiTuning, toSettingsDto } from './dto';
+import { parseSetAiTuning, parseSetSourceEnabled, toSettingsDto } from './dto';
 
 /**
  * Inbound adapter. Any signed-in user may read the settings (the header shows whether AI tuning is on);
@@ -21,5 +21,12 @@ export function registerSettingsResolvers(resolver: Resolver, service: SettingsS
     await requireBridgeAdmin(access);
     const { enabled } = parseSetAiTuning(request.payload);
     return toSettingsDto(await service.setAiTuning(enabled, accountId));
+  });
+
+  resolver.define('setSourceEnabled', async (request): Promise<SettingsDto> => {
+    requireUser(request.context);
+    await requireBridgeAdmin(access);
+    const { sourceId, enabled } = parseSetSourceEnabled(request.payload);
+    return toSettingsDto(await service.setSourceEnabled(sourceId, enabled));
   });
 }

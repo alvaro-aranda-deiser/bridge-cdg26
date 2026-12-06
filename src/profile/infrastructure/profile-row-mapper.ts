@@ -10,6 +10,8 @@ export interface ProfileRow {
   manually_adjusted: number;
   texts_read: number;
   updated_at: string;
+  /** Weighted count of texts. DECIMAL: the driver may return it as a string. */
+  texts_weight: number | string;
 }
 
 export interface ProfileChangeRow {
@@ -54,14 +56,16 @@ function serialiseTraits(traits: TraitScores): string {
 }
 
 /** Parameters in the column order used by the repository's INSERT. */
-export function profileToParams(profile: Profile): [string, string, string, number, number, string] {
+export function profileToParams(profile: Profile): [string, string, string, number, number, string, number] {
   return [
     profile.subjectId,
     profile.kind,
     serialiseTraits(profile.traits),
     profile.manuallyAdjusted ? 1 : 0,
-    profile.textsRead,
+    // Kept as a whole number for the old column; `texts_weight` is the real, fractional count.
+    Math.floor(profile.textsRead),
     formatSqlDate(profile.updatedAt),
+    profile.textsRead,
   ];
 }
 
@@ -71,7 +75,7 @@ export function rowToProfile(row: ProfileRow): Profile {
     kind: row.kind as SubjectKind,
     traits: parseTraits(row.traits),
     manuallyAdjusted: row.manually_adjusted === 1,
-    textsRead: row.texts_read,
+    textsRead: Number(row.texts_weight),
     updatedAt: parseSqlDate(row.updated_at),
   };
 }

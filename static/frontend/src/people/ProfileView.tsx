@@ -8,7 +8,7 @@ import Spinner from '@atlaskit/spinner';
 import { useCallback, useEffect, useState } from 'react';
 import type { ProfileApi } from '../api/profile-api';
 import { ConfidenceMeter } from './ConfidenceMeter';
-import { COLOR_META, COLOR_ORDER, COLOR_SOFT, TRAIT_LABEL, TRAITS_BY_COLOR, confidenceOf } from './disc-meta';
+import { COLOR_META, COLOR_ORDER, COLOR_SOFT, TRAIT_LABEL, TRAITS_BY_COLOR, confidenceOf, formatTexts } from './disc-meta';
 import { DiscWheel } from './DiscWheel';
 import { ProfileDialog } from './ProfileDialog';
 
@@ -118,7 +118,7 @@ function Ready({
           <Heading size="xlarge">{profile.displayName}</Heading>
           <div className="chips">
             <ConfidenceMeter confidence={confidence} />
-            <span className="muted">{profile.textsRead} texts analysed</span>
+            <span className="muted">{formatTexts(profile.textsRead)} texts analysed</span>
           </div>
         </div>
         <div className="detail-actions">

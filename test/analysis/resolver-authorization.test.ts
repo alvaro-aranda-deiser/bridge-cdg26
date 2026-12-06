@@ -6,7 +6,7 @@ import { SettingsService } from '../../src/settings/services/settings.service';
 import type { Access, AccessProvider } from '../../src/shared/domain/access';
 import { AccessDeniedError } from '../../src/shared/domain/errors';
 import { FakePersonDirectory, InMemoryProfileRepository } from '../profile/fakes';
-import { FakeSourceAvailability, InMemorySettingsRepository } from '../settings/fakes';
+import { InMemorySettingsRepository } from '../settings/fakes';
 import { FakeAnalyzer, FakeDirectory, FakeLease, FakeQueue, InMemoryAnalysisState } from './fakes';
 
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
@@ -17,7 +17,7 @@ function register(access: Access) {
   const queue = new FakeQueue();
   const now = () => new Date('2026-12-05T10:00:00Z');
   const service = new AnalysisService({
-    settings: new SettingsService(new InMemorySettingsRepository(), new FakeSourceAvailability(), now),
+    settings: new SettingsService(new InMemorySettingsRepository(), now),
     profiles: new ProfileService(new InMemoryProfileRepository(), new FakePersonDirectory([]), now),
     directory: new FakeDirectory([]),
     sources: [],

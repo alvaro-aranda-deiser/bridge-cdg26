@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { ForgeAnalysisQueue } from './analysis/infrastructure/forge-analysis-queue.adapter';
 import { ForgeLlmTraitAnalyzer } from './analysis/infrastructure/forge-llm-trait-analyzer';
+import { GraphConfluencePagesSource } from './analysis/infrastructure/graph-confluence-pages.source';
 import { GraphJiraCommentsSource } from './analysis/infrastructure/graph-jira-comments.source';
+import { JsmServiceProjectsAdapter } from './analysis/infrastructure/jsm-service-projects.adapter';
 import { JiraSubjectDirectoryAdapter } from './analysis/infrastructure/jira-subject-directory.adapter';
 import { SqlAnalysisStateRepository, SqlRunLease } from './analysis/infrastructure/sql-analysis-state.repository';
 import { AnalysisService } from './analysis/services/analysis.service';
@@ -14,7 +16,7 @@ import { SqlConsultationRepository } from './progress/infrastructure/sql-consult
 import { ProgressService } from './progress/services/progress.service';
 import { ProfileService } from './profile/services/profile.service';
 import { SqlSettingsRepository } from './settings/infrastructure/sql-settings.repository';
-import { StaticSourceAvailabilityAdapter } from './settings/infrastructure/static-source-availability.adapter';
+import { SOURCE_IDS } from './settings/services/domain/source';
 import { SettingsService } from './settings/services/settings.service';
 import { JiraCurrentUserAdapter } from './user/infrastructure/jira-current-user.adapter';
 import { JiraSiteAdminAdapter } from './user/infrastructure/jira-site-admin.adapter';
@@ -30,7 +32,8 @@ export function buildContainer() {
   const now = () => new Date();
 
   const profile = new ProfileService(profiles, new JiraPersonDirectoryAdapter(), now);
-  const settings = new SettingsService(new SqlSettingsRepository(), new StaticSourceAvailabilityAdapter(), now);
+  const serviceProjects = new JsmServiceProjectsAdapter(now);
+  const settings = new SettingsService(new SqlSettingsRepository(), now);
   return {
     whoAmI: new WhoAmIService(currentUser),
     access: new AccessService(new JiraSiteAdminAdapter(), serviceDesks),
@@ -44,7 +47,11 @@ export function buildContainer() {
       settings,
       profiles: profile,
       directory: new JiraSubjectDirectoryAdapter(),
-      sources: [new GraphJiraCommentsSource(now)],
+      sources: [
+        new GraphJiraCommentsSource(SOURCE_IDS.jiraComments, 'standard', serviceProjects, now),
+        new GraphJiraCommentsSource(SOURCE_IDS.jsmComments, 'service', serviceProjects, now),
+        new GraphConfluencePagesSource(now),
+      ],
       analyzer: new ForgeLlmTraitAnalyzer(),
       state: new SqlAnalysisStateRepository(),
       lease: new SqlRunLease(now),

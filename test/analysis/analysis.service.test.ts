@@ -4,7 +4,7 @@ import { AnalysisService } from '../../src/analysis/services/analysis.service';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { SettingsService } from '../../src/settings/services/settings.service';
 import { FakePersonDirectory, InMemoryProfileRepository } from '../profile/fakes';
-import { FakeSourceAvailability, InMemorySettingsRepository } from '../settings/fakes';
+import { InMemorySettingsRepository } from '../settings/fakes';
 import {
   FakeAnalyzer,
   FakeDirectory,
@@ -21,11 +21,22 @@ interface SetupOptions {
   people?: string[];
   pages?: Record<string, TextItem[][]>;
   options?: Partial<AnalysisOptions>;
+  /** Extra sources, each with its pages. They only run when connected in the settings. */
+  extraSources?: Record<string, Record<string, TextItem[][]>>;
+  /** Sources an admin connects on top of the default Jira comments. */
+  connect?: string[];
   /** `false` turns AI tuning off; `'unset'` leaves the default settings, with no admin recorded. */
   aiTuning?: boolean | 'unset';
 }
 
-async function setup({ people = ['ada', 'bob'], pages = {}, options = {}, aiTuning = true }: SetupOptions = {}) {
+async function setup({
+  people = ['ada', 'bob'],
+  pages = {},
+  options = {},
+  aiTuning = true,
+  extraSources = {},
+  connect = [],
+}: SetupOptions = {}) {
   let clock = START;
   const now = () => new Date(clock);
   const sleeps: number[] = [];
@@ -34,12 +45,14 @@ async function setup({ people = ['ada', 'bob'], pages = {}, options = {}, aiTuni
     clock += ms;
   };
 
-  const settings = new SettingsService(new InMemorySettingsRepository(), new FakeSourceAvailability(), now);
+  const settings = new SettingsService(new InMemorySettingsRepository(), now);
   if (aiTuning !== 'unset') await settings.setAiTuning(aiTuning, 'admin');
 
   const profileRepository = new InMemoryProfileRepository();
   const profiles = new ProfileService(profileRepository, new FakePersonDirectory([]), now);
   const source = new FakeTextSource('jira-comments', pages);
+  const others = Object.entries(extraSources).map(([id, sourcePages]) => new FakeTextSource(id, sourcePages));
+  for (const id of connect) await settings.setSourceEnabled(id, true);
   const analyzer = new FakeAnalyzer();
   const state = new InMemoryAnalysisState();
   const lease = new FakeLease();
@@ -49,7 +62,7 @@ async function setup({ people = ['ada', 'bob'], pages = {}, options = {}, aiTuni
     settings,
     profiles,
     directory: new FakeDirectory(people),
-    sources: [source],
+    sources: [source, ...others],
     analyzer,
     state,
     lease,
@@ -62,7 +75,9 @@ async function setup({ people = ['ada', 'bob'], pages = {}, options = {}, aiTuni
 
   return {
     service,
+    settings,
     source,
+    others,
     analyzer,
     state,
     lease,
@@ -303,6 +318,58 @@ describe('AnalysisService.run · whose identity reads', () => {
 
     expect(result.failures).toBe(1);
     expect(source.contexts).toHaveLength(1);
+  });
+});
+
+describe('AnalysisService.run · sources and weights', () => {
+  it('only reads the sources an admin has connected', async () => {
+    const { service, source, others } = await setup({
+      people: ['ada'],
+      pages: { ada: [[text('a1', 'ada')]] },
+      extraSources: { 'jsm-comments': { ada: [[text('j1', 'ada')]] }, 'confluence-pages': { ada: [[text('p1', 'ada')]] } },
+    });
+
+    const result = await service.run();
+
+    expect(result.textsRead).toBe(1);
+    expect(source.requests).toHaveLength(1);
+    expect(others.every((other) => other.requests.length === 0)).toBe(true);
+  });
+
+  it('reads a source once it is connected, next to the default one', async () => {
+    const { service, others } = await setup({
+      people: ['ada'],
+      pages: { ada: [[text('a1', 'ada')]] },
+      extraSources: { 'jsm-comments': { ada: [[text('j1', 'ada')]] } },
+      connect: ['jsm-comments'],
+    });
+
+    const result = await service.run();
+
+    expect(result.textsRead).toBe(2);
+    expect(others[0]?.requests).toHaveLength(1);
+  });
+
+  it('does nothing when no source is connected', async () => {
+    const { service, settings, source } = await setup({ people: ['ada'], pages: { ada: [[text('a1', 'ada')]] } });
+    await settings.setSourceEnabled('jira-comments', false);
+
+    const result = await service.run();
+
+    expect(result).toMatchObject({ status: 'completed', textsRead: 0 });
+    expect(source.requests).toHaveLength(0);
+  });
+
+  it('weighs each text: a page counts for a fraction of a comment, in the profile and in the run', async () => {
+    const { service, profileRepository } = await setup({
+      people: ['ada'],
+      pages: { ada: [[text('c1', 'ada', 'a comment', 1), text('c2', 'ada', 'a page', 0.5), text('c3', 'ada', 'shared page', 0.25)]] },
+    });
+
+    const result = await service.run();
+
+    expect(result.textsRead).toBe(1.75);
+    expect(profileRepository.profiles.get('ada')?.textsRead).toBe(1.75);
   });
 });
 

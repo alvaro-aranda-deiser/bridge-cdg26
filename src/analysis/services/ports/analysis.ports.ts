@@ -41,3 +41,8 @@ export interface SubjectDirectoryPort {
 export interface AnalysisQueuePort {
   enqueue(): Promise<void>;
 }
+
+/** Outbound port: which Jira projects are service projects (Jira Service Management), by project key. */
+export interface ServiceProjectsPort {
+  listServiceProjectKeys(): Promise<ReadonlySet<string>>;
+}

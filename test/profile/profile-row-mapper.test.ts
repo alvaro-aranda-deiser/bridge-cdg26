@@ -49,7 +49,7 @@ describe('SQL dates', () => {
 
 describe('profile mapping', () => {
   it('round-trips a profile through its SQL parameters and row', () => {
-    const [subjectId, kind, traits, manual, texts, updatedAt] = profileToParams(PROFILE);
+    const [subjectId, kind, traits, manual, texts, updatedAt, weight] = profileToParams(PROFILE);
 
     const restored = rowToProfile({
       subject_id: subjectId,
@@ -58,9 +58,29 @@ describe('profile mapping', () => {
       manually_adjusted: manual,
       texts_read: texts,
       updated_at: updatedAt,
+      texts_weight: weight,
     });
 
     expect(restored).toEqual(PROFILE);
+  });
+
+  it('keeps a fractional text count in its own column and a whole number in the old one', () => {
+    const profile = { ...PROFILE, textsRead: 3.75 };
+    const params = profileToParams(profile);
+
+    expect(params[4]).toBe(3);
+    expect(params[6]).toBe(3.75);
+    expect(
+      rowToProfile({
+        subject_id: 'marta',
+        kind: 'user',
+        traits: params[2],
+        manually_adjusted: 1,
+        texts_read: params[4],
+        updated_at: params[5],
+        texts_weight: '3.75',
+      }).textsRead,
+    ).toBe(3.75);
   });
 
   it('stores the manual flag as 0 or 1', () => {
@@ -76,6 +96,7 @@ describe('profile mapping', () => {
       manually_adjusted: 1,
       texts_read: 0,
       updated_at: '2026-12-07 10:00:00.000',
+      texts_weight: 0,
     });
 
     expect(restored.traits).toEqual({ ...emptyTraits(), patient: 9 });
@@ -89,6 +110,7 @@ describe('profile mapping', () => {
       manually_adjusted: 0,
       texts_read: 0,
       updated_at: '2026-12-07 10:00:00.000',
+      texts_weight: 0,
     });
 
     expect(restored.traits).toEqual({ ...emptyTraits(), patient: 9 });
@@ -102,6 +124,7 @@ describe('profile mapping', () => {
       manually_adjusted: 0,
       texts_read: 0,
       updated_at: '2026-12-07 10:00:00.000',
+      texts_weight: 0,
     });
 
     expect(restored.traits).toEqual(emptyTraits());

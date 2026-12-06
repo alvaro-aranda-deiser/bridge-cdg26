@@ -21,3 +21,8 @@ export interface SettingsDto {
 export interface SetAiTuningRequest {
   readonly enabled: boolean;
 }
+
+export interface SetSourceEnabledRequest {
+  readonly sourceId: string;
+  readonly enabled: boolean;
+}

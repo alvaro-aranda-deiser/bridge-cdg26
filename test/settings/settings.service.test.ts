@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { SOURCE_CATALOG } from '../../src/settings/services/domain/source';
 import { SettingsService } from '../../src/settings/services/settings.service';
-import { FakeSourceAvailability, InMemorySettingsRepository } from './fakes';
+import { ValidationError } from '../../src/shared/domain/errors';
+import { InMemorySettingsRepository } from './fakes';
 
 const NOW = new Date('2026-12-10T10:00:00Z');
 
-function build(connected: string[] = []) {
+function build() {
   const repository = new InMemorySettingsRepository();
-  const service = new SettingsService(repository, new FakeSourceAvailability(connected), () => NOW);
+  const service = new SettingsService(repository, () => NOW);
   return { repository, service };
 }
 
@@ -37,14 +38,59 @@ describe('SettingsService', () => {
     expect((await service.setAiTuning(true, 'admin-2')).aiTuningEnabled).toBe(true);
   });
 
-  it('lists every known source with its connection status', async () => {
-    const { service } = build([SOURCE_CATALOG[0]!.id]);
+  it('lists the three sources, with only Jira comments connected by default', async () => {
+    const { service } = build();
 
     const { sources } = await service.getSettings();
 
+    expect(sources.map((source) => [source.id, source.status])).toEqual([
+      ['jira-comments', 'CONNECTED'],
+      ['jsm-comments', 'NOT_CONNECTED'],
+      ['confluence-pages', 'NOT_CONNECTED'],
+    ]);
     expect(sources.map((source) => source.id)).toEqual(SOURCE_CATALOG.map((source) => source.id));
-    expect(sources[0]?.status).toBe('CONNECTED');
-    expect(sources.slice(1).every((source) => source.status === 'NOT_CONNECTED')).toBe(true);
+  });
+
+  it('connects and disconnects a source, and the analysis sees it in the enabled list', async () => {
+    const { service } = build();
+
+    const connected = await service.setSourceEnabled('confluence-pages', true);
+
+    expect(connected.enabledSources).toEqual(['jira-comments', 'confluence-pages']);
+    expect(connected.sources.find((source) => source.id === 'confluence-pages')?.status).toBe('CONNECTED');
+
+    const disconnected = await service.setSourceEnabled('jira-comments', false);
+
+    expect(disconnected.enabledSources).toEqual(['confluence-pages']);
+  });
+
+  it('connecting the same source twice changes nothing', async () => {
+    const { service } = build();
+
+    await service.setSourceEnabled('jsm-comments', true);
+    const again = await service.setSourceEnabled('jsm-comments', true);
+
+    expect(again.enabledSources).toEqual(['jira-comments', 'jsm-comments']);
+  });
+
+  it('rejects a source that does not exist', async () => {
+    const { service } = build();
+
+    await expect(service.setSourceEnabled('slack', true)).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('keeps who last changed AI tuning when a source is connected, and keeps the sources when AI tuning changes', async () => {
+    const { service } = build();
+    await service.setAiTuning(true, 'admin-1');
+    await service.setSourceEnabled('jsm-comments', true);
+
+    const afterSource = await service.getSettings();
+
+    expect(afterSource.updatedBy).toBe('admin-1');
+
+    const afterTuning = await service.setAiTuning(false, 'admin-2');
+
+    expect(afterTuning.enabledSources).toEqual(['jira-comments', 'jsm-comments']);
   });
 
   it('only reads written text: no source is voice, video or gestures', () => {
