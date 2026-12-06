@@ -1,17 +1,59 @@
 # Bridge
 
-*Speak their language.* Bridge is a Forge app for Jira and Jira Service Management with a Rovo agent that helps each person adapt their messages to the DISC profile of the person who will read them. It advises; it never writes for you and never evaluates anyone.
+*Speak their language.* Bridge is a Forge app for Jira and Jira Service Management with a Rovo agent that helps each person word their messages for the DISC profile of whoever will read them. It advises; it never writes for you and never evaluates anyone.
 
-Built for Atlassian Codegeist 2026 (Apps for Business Teams).
+Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 
-- Plan: [docs/PLAN.md](docs/PLAN.md)
-- Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- Project rules: [CLAUDE.md](CLAUDE.md)
+> **Status: work in progress.** Profiles, the coaching agent, permissions, My progress and the automatic analysis work end to end on a development site. The demo data, the video and the production release are still to do. See [docs/PLAN.md](docs/PLAN.md).
+
+## What it does
+
+- **People.** Every teammate has a DISC profile (Dominance, Influence, Steadiness, Conscientiousness) made of 12 traits scored 0–10. Anyone can read it; a profile can be set by hand with sliders or from example profiles, and every change is kept in a history with its author and reason.
+- **Bridge Coach (Rovo agent).** Tell it who you are writing to and what you want to say. It explains how that person prefers to read, where your style may clash with theirs, and what to adjust. It never rewrites your message unless asked, and it makes no judgements about people.
+- **Customers.** Jira Service Management agents see the customers of the service desks they work in, with the same profile design.
+- **My progress.** Each person sees their own coaching usage: counters and trend only, never the text.
+- **Automatic analysis.** An optional AI step refines profiles from what people write, read through the Teamwork Graph. See below.
+- **Settings.** Jira site admins switch AI tuning on or off, choose which sources are read, and can run the analysis on demand.
+
+Bridge advises how to word a message. It does not rank, score or compare people.
+
+## How the automatic analysis works
+
+1. **Sources.** An admin connects them in Settings. Jira comments are on by default; Jira Service Management comments and Confluence pages are optional. A source that is not connected is never read.
+2. **Reading.** A daily job (and the "Run now" button) walks each person's work items and Confluence pages through the Teamwork Graph. It reads as the person themself and, when the Graph does not allow that (customers, accounts outside the organization), as the admin who switched AI tuning on.
+3. **Weights.** A comment counts as one text. A Confluence page counts half when its creator is its only editor, and a quarter when others edited it too.
+4. **Analysis.** Forge LLM (Claude Haiku) scores the 12 traits from batches of texts. The text lives in memory only while it is analysed; Bridge stores traits, reasons, counters and the ids of what was read.
+5. **Blending.** The result is blended into the profile, weighted by how many texts stand behind it. A profile set by hand weighs as much as the texts needed to start learning, so the AI nudges it instead of overwriting it.
+6. **Confidence.** Low under 3 texts, Medium from 3 (or after a manual adjustment), High from 10, where the AI stops changing the profile. These thresholds are lowered for demos.
+
+The job is resumable: it stops by itself before the 15-minute function limit, saves where it was and queues the next step.
+
+## Privacy
+
+- The analysed text is never stored.
+- Only written text is read. Voice, video and gestures are never analysed.
+- Authorization is enforced in the backend (guards), not only in the UI. People and Settings are for signed-in users and site admins respectively; Customers is for JSM agents of each desk.
+- Forge LLM usage is billed to the app developer.
+
+## Architecture
+
+Hexagonal, organised by entity first and layers below: `src/<entity>/{controllers,services,infrastructure}`.
+
+- `controllers/` are inbound adapters (resolvers, Rovo actions, jobs). They only call services.
+- `services/` is the business layer: pure domain, ports and use cases. It never imports `@forge/*`.
+- `infrastructure/` are outbound adapters (Forge SQL, Jira, Teamwork Graph, LLM) that implement the ports.
+- `src/container.ts` is the only composition root. `dependency-cruiser` enforces the layer rules in `npm run lint`.
+
+Entities: `user`, `profile`, `customer`, `coaching`, `progress`, `settings`, `analysis`. Types shared with the Custom UI live in `shared/contracts/`. The frontend is Custom UI (React, Vite, TypeScript) built with Atlaskit.
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Every decision is dated in [docs/DECISIONS.md](docs/DECISIONS.md), and the technical spikes are in [docs/spikes/](docs/spikes/).
 
 ## Requirements
 
 - Node.js ≥ 22.23.4 (required by Forge CLI 16)
 - Forge CLI, logged in (`forge whoami`)
+- A Jira Cloud site you administer. For the Rovo agent and the Teamwork Graph, the site needs access to both.
+- A Confluence site on the same cloud site, if you want to read Confluence pages.
 
 ## Setup
 
@@ -32,7 +74,7 @@ npm --prefix static/frontend install
 
 ## Deploy
 
-Build the frontend first, then deploy and (the first time) install:
+Build the frontend first, then deploy and, the first time, install:
 
 ```bash
 npm run build:frontend
@@ -40,6 +82,38 @@ forge deploy -e development
 forge install -e development -s <site>.atlassian.net -p Jira
 ```
 
+Good to know:
+
+- **New scopes or modules are a major version.** Deploy with `forge deploy -e development --approve MAJOR_VERSION_RULE`, then run `forge install --upgrade`.
+- **Confluence pages need the app installed in Confluence too:** `forge install -p Confluence -s <site>.atlassian.net -e development`. It is a separate installation with its own database.
+- **Database migrations** run on install and upgrade. A minor deploy does not trigger them; an hourly safety-net trigger applies any new ones.
+- **Forge LLM** (the `llm` module) needs an admin to approve it on each installation.
+- The Teamwork Graph is in preview. The app uses `allowImpersonation` on the Graph scopes so a scheduled job can read as a person.
+
 ## Code layout
 
-Entity first, layers below: `src/<entity>/{controllers,services,infrastructure}`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+```
+manifest.yml            Forge modules, scopes, triggers, queue
+src/                    Backend (TypeScript, one folder per entity)
+shared/contracts/       Types shared by backend and frontend
+static/frontend/        Custom UI (React, Vite, Atlaskit)
+resource/agent/         Prompt of the Bridge Coach agent
+test/                   Vitest tests, with in-memory fakes for the ports
+seed/                   Demo data (to do)
+docs/                   Plan, architecture, decisions, spikes
+```
+
+## Documentation
+
+- [docs/PLAN.md](docs/PLAN.md): goal, build order, phases and risks
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): layers, entities, data and permissions
+- [docs/DECISIONS.md](docs/DECISIONS.md): dated decisions
+- [docs/spikes/](docs/spikes/): what the Teamwork Graph and Forge LLM spikes found
+- [CLAUDE.md](CLAUDE.md): project rules for contributors and AI assistants
+
+## Known limits
+
+- The Teamwork Graph and Forge impersonation are in preview or marked as not yet supported, so behaviour may change.
+- A comment on someone else's work item is only seen while the author's view of it is recent (about 30 days).
+- Customers are read through the admin's permissions, so customer comments on items the admin cannot see are missed.
+- Confidence thresholds and text weights are provisional and need tuning with real data.

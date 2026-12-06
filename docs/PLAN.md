@@ -105,7 +105,7 @@ Each phase ends with something demoable. The order follows the build order of se
 - [x] Repo: entity-first hexagonal structure, strict TypeScript, Vitest, ESLint, `dependency-cruiser` with layer rules (verified with deliberately violating files), `CLAUDE.md`.
 - [x] `forge deploy -e development` of a `globalPage` with Custom UI (React 18 + Vite + Atlaskit) and a `whoAmI` resolver that goes through controller → service → infrastructure.
 - [x] Installed in Jira on `one-atlas-aklz.atlassian.net` (development). **Not yet seen working** (waiting for access to sign in).
-- [ ] Pending in the repo: minimal CI, `git init`, own README.
+- [x] `git init` and own README (first version, to be extended; a judges' README comes in F6). [ ] Pending in the repo: minimal CI.
 - [x] **Spike 0 · Teamwork Graph (half a day, timeboxed)** — done, plan B, see `docs/spikes/twg.md`:
   - `echo` with `requestTeamworkGraph`; real scopes and organization-admin consent.
   - Can comments be read by author (curated, saved Cypher or walking work items)? Is `asApp` available in a job?
