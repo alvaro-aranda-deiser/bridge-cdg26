@@ -24,8 +24,8 @@ describe('deriveState', () => {
     expect(deriveState({ textsRead: MIN_TEXTS_TO_STABILISE, manuallyAdjusted: true })).toBe('STABLE');
   });
 
-  it('uses the thresholds from the definition (10 and 40)', () => {
-    expect(MIN_TEXTS_TO_TUNE).toBe(10);
-    expect(MIN_TEXTS_TO_STABILISE).toBe(40);
+  it('uses the demo thresholds: learning from 3 texts, stable from 10', () => {
+    expect(MIN_TEXTS_TO_TUNE).toBe(3);
+    expect(MIN_TEXTS_TO_STABILISE).toBe(10);
   });
 });

@@ -80,7 +80,7 @@ export function SettingsScreen({
             </h3>
             <p className="settings-text">
               When on, the AI reads what each person writes and adjusts their profile. Confidence grows with every text
-              it reads: low under 10, medium from 10, high from 40. At high confidence the AI stops changing the
+              it reads: low under 3, medium from 3, high from 10. At high confidence the AI stops changing the
               profile and only suggests changes. When off, profiles only change by hand.
             </p>
           </div>

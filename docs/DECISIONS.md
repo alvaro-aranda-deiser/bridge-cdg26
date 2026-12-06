@@ -83,7 +83,7 @@ No filtering for now. The user list from Jira cannot reliably tell bots and app 
 The Claude artifact mock-up (People, Person, Progress, Settings) is followed closely for the jury, but is not an exact copy. `layout: blank` on the global page removes Jira's own title and frame so the Bridge header is the only one.
 
 ## D14 · DISC domain rules (2026-12-03)
-Four colours D/I/S/C; 12 traits scored 0–10. Colour score = round(average of its traits × 10). Predominant = the highest colour plus any within 10 points. States: NO_DATA → LEARNING (manual, or at least 10 texts) → STABLE (at least 40 texts). Confidence: STABLE = High, LEARNING = Medium, NO_DATA with texts > 0 = Low, otherwise No data.
+Four colours D/I/S/C; 12 traits scored 0–10. Colour score = round(average of its traits × 10). Predominant = the highest colour plus any within 10 points. States: NO_DATA → LEARNING (manual, or at least 10 texts; 3 since D22) → STABLE (at least 40 texts; 10 since D22). Confidence: STABLE = High, LEARNING = Medium, NO_DATA with texts > 0 = Low, otherwise No data.
 **Why:** simple, explainable, and consistent between the UI and the agent.
 
 ## D15 · How text is ingested for automated analysis — OPEN
@@ -130,3 +130,8 @@ Settings lists three sources: **Jira comments** (default on), **Jira Service Man
 **Weights (to tune):** a comment counts 1; a page counts 0.5 when the creator is its only editor (from `confluencePageContributors`) and 0.25 when others edited it too or the editors cannot be read. The weight is the text count that blends into the profile and moves it towards STABLE (10 and 40 are in comment units). Counts are fractional: `profile.texts_weight` and `analysis_run.texts_weight` are DECIMAL; the old integer columns stay (floored) because SQL columns cannot be changed in place safely.
 **Verified live (2026-12-06, dev site):** the app can list service desks (11 found); pages come back with a readable body; a run with the three sources read 66 weighted texts for 23 people with 0 failures, in about 7 minutes. `confluencePageContributors` fails with a "non null" error on pages with several editors (a contributor the Graph cannot resolve); that is read as "editors unknown" and weighs 0.25, which is the right answer for such pages anyway. The Forge LLM refused a few page texts ("High-risk Decisions") and they are skipped. Installing the new Confluence scope created a second, separate installation in Confluence with its own empty database: its scheduled runs end as `no-identity`.
 **Watch:** a prolific page author reaches STABLE (40) in a single run (one sample person went from 0 to 42.25). Consider a cap per run or per source if that proves too fast.
+
+## D22 · Lower confidence thresholds for demos (2026-12-06)
+LEARNING (Medium confidence) now starts at 3 texts and STABLE (High, the AI stops changing the profile) at 10, down from 10 and 40, because the old numbers took too long to show anything in a demo. Low is anything above 0 and under 3; a manual adjustment still gives Medium on its own and never High. Texts are weighted (D21), so a page counts for 0.5 or 0.25 of a comment towards these thresholds.
+**Side effect:** a manual profile weighs as many texts as the learning threshold, so it now weighs 3 texts (was 10) and the AI moves it faster.
+**Revisit** with real data before production: these numbers are for demos, and 10 texts is a thin basis for "stable".

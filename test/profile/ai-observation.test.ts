@@ -43,13 +43,13 @@ describe('ProfileService.applyAiObservation', () => {
     const result = await service.applyAiObservation(
       'ada',
       { traits: traits(0, { direct: 9, decisive: 8, resultsOriented: 9 }), reasons: { D: 'Asks for decisions by a deadline' } },
-      10,
+      5,
     );
 
     expect(result.applied).toBe(true);
     expect(result.state).toBe('LEARNING');
     const saved = repository.profiles.get('ada');
-    expect(saved?.textsRead).toBe(10);
+    expect(saved?.textsRead).toBe(5);
     expect(saved?.manuallyAdjusted).toBe(false);
     expect(saved?.traits.direct).toBe(9);
   });

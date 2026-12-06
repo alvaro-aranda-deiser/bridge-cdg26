@@ -104,7 +104,7 @@ export function PeopleScreen({
       </div>
       <p className="muted small footnote">
         Bridge advises how to word a message; it never ranks or scores people. Confidence: Low while there are only a
-        few texts, Medium once a profile is set by hand or learned from 10 texts, High from 40 texts.
+        few texts, Medium once a profile is set by hand or learned from 3 texts, High from 10 texts.
       </p>
     </>
   );
