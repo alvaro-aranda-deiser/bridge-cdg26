@@ -66,8 +66,9 @@ export function AnalysisCard({ aiTuningEnabled }: { aiTuningEnabled: boolean }) 
             Automatic analysis
           </h3>
           <p className="settings-text">
-            Runs once a day, and admins can run it now. It reads texts with the permissions of the admin who switched AI tuning on, so it only
-            sees what that admin can see. Texts are analysed in memory and never stored: Bridge keeps traits, reasons
+            Runs once a day, and admins can run it now. It reads each person's texts as that person. When the Teamwork Graph does not allow
+            that (customers, accounts outside the organization), it reads as the admin who switched AI tuning on, so
+            it only sees what that admin can see. Texts are analysed in memory and never stored: Bridge keeps traits, reasons
             and counters.
           </p>
         </div>

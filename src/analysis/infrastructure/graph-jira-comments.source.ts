@@ -1,6 +1,12 @@
 import api from '@forge/api';
 import { UpstreamError } from '../../shared/domain/errors';
-import type { ReadRequest, RunContext, TextItem, TextPage } from '../services/domain/analysis';
+import {
+  IdentityRefusedError,
+  type ReadRequest,
+  type RunContext,
+  type TextItem,
+  type TextPage,
+} from '../services/domain/analysis';
 import type { TextSourcePort } from '../services/ports/analysis.ports';
 
 /**
@@ -173,12 +179,30 @@ export class GraphJiraCommentsSource implements TextSourcePort {
   }
 
   private async query(context: RunContext, query: string, variables: Record<string, unknown>): Promise<GraphResponse> {
-    const response = await api.asUser(context.actingAs).requestTeamworkGraph(query, variables);
+    let response;
+    try {
+      response = await api.asUser(context.actingAs).requestTeamworkGraph(query, variables);
+    } catch (error) {
+      // Forge refuses to act as someone who may not be impersonated (IMPERSONATED_USER_UNAUTHORIZED and similar).
+      if (error instanceof Error && isIdentityRefusal(error.message)) throw new IdentityRefusedError(error.message);
+      throw error;
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new IdentityRefusedError(`Teamwork Graph answered ${response.status}`);
+    }
     if (!response.ok) throw new UpstreamError(`Teamwork Graph answered ${response.status}`, response.status);
     const body = (await response.json()) as GraphResponse;
     if (body.errors?.length) {
-      throw new UpstreamError(`Teamwork Graph: ${body.errors.map((e) => e.message).join('; ').slice(0, 300)}`);
+      const message = body.errors.map((e) => e.message).join('; ').slice(0, 300);
+      if (isIdentityRefusal(message)) throw new IdentityRefusedError(message);
+      throw new UpstreamError(`Teamwork Graph: ${message}`);
     }
     return body;
   }
+}
+
+/** Messages that mean "this person's identity may not be used", as opposed to an outage or a transient check. */
+export function isIdentityRefusal(message: string): boolean {
+  if (/temporarily/i.test(message)) return false;
+  return /not permitted to query|impersonat|unauthori[sz]ed|forbidden|consent/i.test(message);
 }

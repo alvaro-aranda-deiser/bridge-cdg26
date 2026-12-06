@@ -88,3 +88,15 @@ export class AnalysisRejectedError extends Error {
     this.name = 'AnalysisRejectedError';
   }
 }
+
+/**
+ * The source turned away the identity it was asked to read as (the person is not allowed to query the
+ * organization, never consented, or is not an Atlassian user at all). The service then tries the fallback
+ * identity instead of counting a failure.
+ */
+export class IdentityRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'IdentityRefusedError';
+  }
+}

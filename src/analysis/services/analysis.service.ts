@@ -2,12 +2,14 @@ import type { ProfileService } from '../../profile/services/profile.service';
 import type { SettingsService } from '../../settings/services/settings.service';
 import {
   AnalysisRejectedError,
+  IdentityRefusedError,
   type AnalysisOptions,
   DEFAULT_ANALYSIS_OPTIONS,
-  type RunContext,
+  type ReadRequest,
   type RunStatus,
   type RunSummary,
   type TextItem,
+  type TextPage,
 } from './domain/analysis';
 import type {
   AnalysisQueuePort,
@@ -50,7 +52,10 @@ interface Progress {
 }
 
 interface Run {
-  readonly context: RunContext;
+  /** Read as this person when their own identity is refused: the admin who enabled AI tuning. */
+  readonly fallbackId: string;
+  /** People whose own identity was refused during this run, so it is not asked again. */
+  readonly refused: Set<string>;
   readonly startedAt: Date;
   readonly progress: Progress;
 }
@@ -96,7 +101,8 @@ export class AnalysisService {
     if (!(await this.deps.lease.acquire(runId, this.options.leaseTtlMs))) return empty('already-running');
     try {
       return await this.execute({
-        context: { actingAs: settings.updatedBy },
+        fallbackId: settings.updatedBy,
+        refused: new Set(),
         startedAt: this.deps.now(),
         progress: { textsRead: 0, failures: 0, consecutiveFailures: 0, lastCallAt: undefined },
       });
@@ -155,7 +161,7 @@ export class AnalysisService {
 
       let page;
       try {
-        page = await source.readPage(run.context, {
+        page = await this.readAs(run, subjectId, source, {
           subjectId,
           ...(since ? { since } : {}),
           ...(cursor ? { cursor } : {}),
@@ -199,6 +205,23 @@ export class AnalysisService {
       await this.deps.state.saveCursor({ subjectId, sourceId: source.id, since: run.startedAt });
       return 'done';
     }
+  }
+
+  /**
+   * Reads as the person themself first: the Graph only returns what they may see, and their own words are
+   * always among it. When that identity is refused (customers, accounts outside the organization, people who
+   * never consented) it reads as the admin instead, and remembers it for the rest of the run.
+   */
+  private async readAs(run: Run, subjectId: string, source: TextSourcePort, request: ReadRequest): Promise<TextPage> {
+    if (!run.refused.has(subjectId)) {
+      try {
+        return await source.readPage({ actingAs: subjectId }, request);
+      } catch (error) {
+        if (!(error instanceof IdentityRefusedError) || subjectId === run.fallbackId) throw error;
+        run.refused.add(subjectId);
+      }
+    }
+    return source.readPage({ actingAs: run.fallbackId }, request);
   }
 
   private async analyseBatch(

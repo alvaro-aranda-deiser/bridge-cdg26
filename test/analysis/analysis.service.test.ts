@@ -112,23 +112,25 @@ describe('AnalysisService.run · when it may run', () => {
     expect(queue.enqueued).toBe(1);
   });
 
-  it('makes the admin who asks for a run the identity to read as, when nobody is recorded yet', async () => {
-    const { service, source } = await setup({ aiTuning: 'unset', pages: { ada: [[text('a1', 'ada')]] } });
+  it('makes the admin who asks for a run the fallback identity, when nobody is recorded yet', async () => {
+    const { service, source } = await setup({ aiTuning: 'unset', people: ['ada'], pages: { ada: [[text('a1', 'ada')]] } });
+    source.refuseIdentities.add('ada');
 
     await service.requestRun('admin-2');
     const result = await service.run();
 
     expect(result.status).toBe('completed');
-    expect(source.contexts[0]?.actingAs).toBe('admin-2');
+    expect(source.contexts.map((context) => context.actingAs)).toEqual(['ada', 'admin-2']);
   });
 
   it('keeps the admin who enabled AI tuning when another admin asks for a run', async () => {
-    const { service, source } = await setup({ pages: { ada: [[text('a1', 'ada')]] } });
+    const { service, source } = await setup({ people: ['ada'], pages: { ada: [[text('a1', 'ada')]] } });
+    source.refuseIdentities.add('ada');
 
     await service.requestRun('admin-2');
     await service.run();
 
-    expect(source.contexts[0]?.actingAs).toBe('admin');
+    expect(source.contexts.map((context) => context.actingAs)).toEqual(['ada', 'admin']);
   });
 
   it('does not turn AI tuning on by itself when it is off', async () => {
@@ -142,7 +144,7 @@ describe('AnalysisService.run · when it may run', () => {
 });
 
 describe('AnalysisService.run · reading and learning', () => {
-  it('reads each person as the admin who enabled it, learns their profile and frees the lock', async () => {
+  it('reads each person as themselves, learns their profile and frees the lock', async () => {
     const { service, source, analyzer, state, lease, profileRepository } = await setup({
       pages: { ada: [[text('a1', 'ada'), text('a2', 'ada')]], bob: [[text('b1', 'bob')]] },
     });
@@ -150,7 +152,7 @@ describe('AnalysisService.run · reading and learning', () => {
     const result = await service.run();
 
     expect(result).toMatchObject({ status: 'completed', subjects: 2, textsRead: 3, failures: 0 });
-    expect(source.contexts.every((context) => context.actingAs === 'admin')).toBe(true);
+    expect(new Set(source.contexts.map((context) => context.actingAs))).toEqual(new Set(['ada', 'bob']));
     expect(analyzer.calls).toHaveLength(2);
     expect(profileRepository.profiles.get('ada')).toMatchObject({ textsRead: 2, manuallyAdjusted: false });
     expect(profileRepository.profiles.get('ada')?.traits.direct).toBe(6);
@@ -254,6 +256,53 @@ describe('AnalysisService.run · reading and learning', () => {
 
     expect(callTimes).toHaveLength(2);
     expect((callTimes[1] ?? 0) - (callTimes[0] ?? 0)).toBeGreaterThanOrEqual(650);
+  });
+});
+
+describe('AnalysisService.run · whose identity reads', () => {
+  it('falls back to the admin for a person whose own identity is refused, and still learns from their texts', async () => {
+    const { service, source, profileRepository } = await setup({
+      pages: { ada: [[text('a1', 'ada')]], bob: [[text('b1', 'bob')]] },
+    });
+    source.refuseIdentities.add('bob');
+
+    const result = await service.run();
+
+    expect(result).toMatchObject({ status: 'completed', failures: 0, textsRead: 2 });
+    expect(source.contexts.map((context) => context.actingAs).sort()).toEqual(['ada', 'admin', 'bob']);
+    expect(profileRepository.profiles.get('bob')?.textsRead).toBe(1);
+  });
+
+  it('does not ask again with an identity that was refused, on the next pages of the same person', async () => {
+    const { service, source } = await setup({
+      people: ['bob'],
+      pages: { bob: [[text('b1', 'bob')], [text('b2', 'bob')]] },
+    });
+    source.refuseIdentities.add('bob');
+
+    await service.run();
+
+    expect(source.contexts.map((context) => context.actingAs)).toEqual(['bob', 'admin', 'admin']);
+  });
+
+  it('counts a failure when neither the person nor the admin may read', async () => {
+    const { service, source } = await setup({ people: ['bob'], pages: { bob: [[text('b1', 'bob')]] } });
+    source.refuseIdentities.add('bob');
+    source.refuseIdentities.add('admin');
+
+    const result = await service.run();
+
+    expect(result).toMatchObject({ status: 'completed', failures: 1, textsRead: 0 });
+  });
+
+  it('counts a failure for the admin themself when their identity is refused, with no one to fall back to', async () => {
+    const { service, source } = await setup({ people: ['admin'], pages: { admin: [[text('x1', 'admin')]] } });
+    source.refuseIdentities.add('admin');
+
+    const result = await service.run();
+
+    expect(result.failures).toBe(1);
+    expect(source.contexts).toHaveLength(1);
   });
 });
 

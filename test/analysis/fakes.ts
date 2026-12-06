@@ -2,6 +2,7 @@ import type { AiObservation } from '../../src/profile/services/domain/blend';
 import { ALL_TRAITS, type TraitScores } from '../../src/profile/services/domain/disc';
 import {
   AnalysisRejectedError,
+  IdentityRefusedError,
   type ReadRequest,
   type RunContext,
   type RunSummary,
@@ -43,6 +44,8 @@ export class FakeTextSource implements TextSourcePort {
   readonly requests: ReadRequest[] = [];
   readonly contexts: RunContext[] = [];
   failFor = new Set<string>();
+  /** Identities the Graph turns away, as it does for people who may not query the organization. */
+  refuseIdentities = new Set<string>();
 
   constructor(
     readonly id: string,
@@ -52,6 +55,7 @@ export class FakeTextSource implements TextSourcePort {
   async readPage(context: RunContext, request: ReadRequest): Promise<TextPage> {
     this.requests.push(request);
     this.contexts.push(context);
+    if (this.refuseIdentities.has(context.actingAs)) throw new IdentityRefusedError('not permitted');
     if (this.failFor.has(request.subjectId)) throw new Error('source unavailable');
     const pages = this.pagesBySubject[request.subjectId] ?? [];
     const index = request.cursor ? Number(request.cursor) : 0;
