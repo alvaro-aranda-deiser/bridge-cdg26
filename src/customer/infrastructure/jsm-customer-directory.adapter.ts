@@ -1,4 +1,4 @@
-import api, { route } from '@forge/api';
+import api, { assumeTrustedRoute, route } from '@forge/api';
 import { UpstreamError } from '../../shared/domain/errors';
 import type { Person, PersonDirectoryPort } from '../../profile/services/ports/person-directory.port';
 import type { ServiceDeskAccessPort } from '../../user/services/ports/service-desk-access.port';
@@ -16,6 +16,11 @@ interface CustomerPage {
   isLastPage?: boolean;
 }
 
+interface BulkUsers {
+  values?: { accountId?: string; accountType?: string }[];
+}
+
+const BULK_SIZE = 100;
 const PAGE_SIZE = 50;
 const MAX_PAGES = 20;
 const EXPERIMENTAL = { 'X-ExperimentalApi': 'opt-in' };
@@ -28,7 +33,9 @@ function toPerson(customer: JsmCustomer): Person | undefined {
 
 /**
  * Adapter: the customers of the service desks where the caller is an agent, and no others. Scoping is done here
- * as well as by Jira, so a customer outside the caller's desks can never be listed or fetched.
+ * as well as by Jira, so a customer outside the caller's desks can never be listed or fetched. Only portal
+ * customers (Jira account type "customer") are kept: staff who are also added to a desk as customers already
+ * have a profile under People.
  */
 export class JsmCustomerDirectoryAdapter implements PersonDirectoryPort {
   constructor(private readonly desks: ServiceDeskAccessPort) {}
@@ -38,11 +45,29 @@ export class JsmCustomerDirectoryAdapter implements PersonDirectoryPort {
     for (const desk of await this.desks.listAgentServiceDesks()) {
       for (const person of await this.listDeskCustomers(desk.id)) byId.set(person.accountId, person);
     }
-    return [...byId.values()];
+    return this.onlyPortalCustomers([...byId.values()]);
   }
 
   async getPerson(accountId: string): Promise<Person | undefined> {
     return (await this.listPeople()).find((person) => person.accountId === accountId);
+  }
+
+  /** Asks Jira for the account type of each person, in batches, and keeps those that are portal customers. */
+  private async onlyPortalCustomers(people: Person[]): Promise<Person[]> {
+    const customerIds = new Set<string>();
+    for (let start = 0; start < people.length; start += BULK_SIZE) {
+      const ids = people.slice(start, start + BULK_SIZE).map((person) => `accountId=${encodeURIComponent(person.accountId)}`);
+      const response = await api
+        .asUser()
+        .requestJira(assumeTrustedRoute(`/rest/api/3/user/bulk?maxResults=${BULK_SIZE}&${ids.join('&')}`));
+      if (!response.ok) throw new UpstreamError('Jira user lookup failed', response.status);
+
+      const body = (await response.json()) as BulkUsers;
+      for (const user of body.values ?? []) {
+        if (user.accountId && user.accountType === 'customer') customerIds.add(user.accountId);
+      }
+    }
+    return people.filter((person) => customerIds.has(person.accountId));
   }
 
   private async listDeskCustomers(serviceDeskId: string): Promise<Person[]> {
