@@ -7,10 +7,13 @@ const CENTER = VIEW / 2;
 const MIN_RADIUS = 24;
 const MAX_RADIUS = 136;
 
-/** Quadrant start angles clockwise from top-left: D, I, S, C. 0 = right, y grows downwards; three 30° wedges each. */
-const STARTS = { D: 180, I: 270, S: 0, C: 90 } as const;
+/**
+ * Same map as "What is DISC?": C top-left, D top-right, S bottom-left, I bottom-right. Start angles of each
+ * quadrant (0 = right, y grows downwards); three 30° wedges each, clockwise.
+ */
+const STARTS = { D: 270, I: 0, S: 90, C: 180 } as const;
 
-const LETTERS = { D: [60, 58], I: [290, 58], S: [290, 316], C: [60, 316] } as const;
+const LETTERS = { D: [290, 58], I: [290, 316], S: [60, 316], C: [60, 58] } as const;
 
 function point(radius: number, degrees: number): string {
   const radians = (degrees * Math.PI) / 180;
