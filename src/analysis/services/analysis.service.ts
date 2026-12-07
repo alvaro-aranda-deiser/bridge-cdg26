@@ -59,6 +59,11 @@ interface Run {
   readonly fallbackId: string;
   /** People whose own identity was refused during this run, so it is not asked again. */
   readonly refused: Set<string>;
+  /**
+   * People with nothing counted when the run began. Texts of theirs recorded as processed without an owner (from
+   * before owners were kept) were never counted for them, so they are read again instead of being lost.
+   */
+  readonly uncounted: Set<string>;
   readonly startedAt: Date;
   readonly progress: Progress;
 }
@@ -106,6 +111,7 @@ export class AnalysisService {
       return await this.execute(settings.enabledSources, {
         fallbackId: settings.updatedBy,
         refused: new Set(),
+        uncounted: new Set(),
         startedAt: this.deps.now(),
         progress: { texts: 0, textsRead: 0, failures: 0, consecutiveFailures: 0, lastCallAt: undefined },
       });
@@ -119,6 +125,7 @@ export class AnalysisService {
     const sources = this.deps.sources.filter((source) => enabledSources.includes(source.id));
     const ids = await this.deps.directory.listSubjectIds();
     const states = await this.deps.profiles.analysisStates(ids);
+    for (const id of ids) if (states.get(id)?.textsRead === 0) run.uncounted.add(id);
     // Manual profiles are left alone: nobody reads their texts. People with the least data go first: newcomers
     // get a profile before veterans get a refresh.
     const subjects = ids
@@ -184,6 +191,7 @@ export class AnalysisService {
         await this.deps.state.filterUnprocessed(
           source.id,
           own.map((item) => item.textId),
+          run.uncounted.has(subjectId) ? subjectId : undefined,
         ),
       );
       const fresh = own.filter((item) => unseen.has(item.textId));

@@ -106,8 +106,12 @@ export class InMemoryAnalysisState implements AnalysisStateRepository {
     this.cursors.set(this.key(cursor.subjectId, cursor.sourceId), cursor);
   }
 
-  async filterUnprocessed(sourceId: string, textIds: readonly string[]): Promise<string[]> {
-    return textIds.filter((id) => !this.processed.has(`${sourceId}|${id}`));
+  async filterUnprocessed(sourceId: string, textIds: readonly string[], reclaimFor?: string): Promise<string[]> {
+    return textIds.filter((id) => {
+      const key = `${sourceId}|${id}`;
+      if (reclaimFor && !this.processedBy.has(key)) return true;
+      return !this.processed.has(key);
+    });
   }
 
   async markProcessed(sourceId: string, textIds: readonly string[], _at: Date, subjectId: string): Promise<void> {

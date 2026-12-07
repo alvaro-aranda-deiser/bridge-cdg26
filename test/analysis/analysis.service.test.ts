@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AnalysisOptions, TextItem } from '../../src/analysis/services/domain/analysis';
 import { AnalysisService } from '../../src/analysis/services/analysis.service';
+import { emptyTraits } from '../../src/profile/services/domain/disc';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { SettingsService } from '../../src/settings/services/settings.service';
 import { FakePersonDirectory, InMemoryProfileRepository } from '../profile/fakes';
@@ -247,6 +248,31 @@ describe('AnalysisService.run · reading and learning', () => {
     expect(analyzer.calls).toHaveLength(1);
     expect(profileRepository.profiles.get('ada')).toMatchObject({ mode: 'AUTOMATIC', textsRead: 2 });
     expect(profileRepository.profiles.get('ada')?.traits).toEqual(analysed?.traits);
+  });
+
+  it('reads again the texts of a person with nothing counted that were processed before owners were kept', async () => {
+    const { service, analyzer, state, profileRepository } = await setup({
+      pages: { ada: [[text('a1', 'ada'), text('a2', 'ada')]], bob: [[text('b1', 'bob')]] },
+    });
+    // Legacy rows: processed, with no owner recorded. Bob already has his text counted; Ada's were lost.
+    state.processed.add('jira-comments|a1');
+    state.processed.add('jira-comments|a2');
+    state.processed.add('jira-comments|b1');
+    await profileRepository.save({
+      subjectId: 'bob',
+      kind: 'user',
+      traits: { ...emptyTraits(), direct: 5 },
+      mode: 'AUTOMATIC',
+      textsRead: 1,
+      updatedAt: new Date(START),
+    });
+
+    await service.run();
+
+    expect(profileRepository.profiles.get('ada')?.textsRead).toBe(2);
+    expect(profileRepository.profiles.get('bob')?.textsRead).toBe(1);
+    expect(analyzer.calls).toHaveLength(1);
+    expect(state.processedBy.get('jira-comments|a1')).toBe('ada');
   });
 
   it('never counts the same text twice, and only asks for newer texts on the next walk', async () => {

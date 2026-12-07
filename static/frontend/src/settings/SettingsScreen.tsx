@@ -79,9 +79,10 @@ export function SettingsScreen({
               AI tuning
             </h3>
             <p className="settings-text">
-              When on, the AI reads what each person writes and adjusts their profile. Confidence grows with every text
-              it reads: low under 3, medium from 3, high from 10. At high confidence the AI stops changing the
-              profile and only suggests changes. When off, profiles only change by hand.
+              When on, the AI reads what each person writes and builds their profile, unless someone switched that
+              profile to manual mode: manual profiles are never analysed. Confidence grows with every text it reads:
+              low under 3, medium from 3, high from 10, where the AI stops changing the profile. When off, no profile
+              is analysed.
             </p>
           </div>
           <div className="settings-toggle">

@@ -114,8 +114,9 @@ export function PeopleScreen({
         <PeopleTable people={visible} isLoading={isLoading} emptyHint={emptyHint} onSelect={setSelected} />
       </div>
       <p className="muted small footnote">
-        Bridge advises how to word a message; it never ranks or scores people. Confidence: Low while there are only a
-        few texts, Medium once a profile is set by hand or learned from 3 texts, High from 10 texts.
+        Bridge advises how to word a message; it never ranks or scores people. Confidence of automatic
+        profiles: Low while there are only a few texts, Medium from 3 texts, High from 10. Manual profiles show Manual
+        instead.
       </p>
     </>
   );

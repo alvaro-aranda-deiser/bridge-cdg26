@@ -18,9 +18,13 @@ export interface TraitAnalyzerPort {
 export interface AnalysisStateRepository {
   getCursor(subjectId: string, sourceId: string): Promise<SourceCursor | undefined>;
   saveCursor(cursor: SourceCursor): Promise<void>;
-  /** Of these text ids, the ones not analysed before. */
-  filterUnprocessed(sourceId: string, textIds: readonly string[]): Promise<string[]>;
-  /** Remembers only source and text identifiers and the date, so a text is never counted twice. */
+  /**
+   * Of these text ids, the ones not analysed before. With `reclaimFor`, texts processed before processed texts
+   * were tied to a person (no owner recorded) count as not analysed: the caller vouches that nothing of this
+   * person was counted from them.
+   */
+  filterUnprocessed(sourceId: string, textIds: readonly string[], reclaimFor?: string): Promise<string[]>;
+  /** Remembers only source and text identifiers and the date, so a text is never counted twice. Gives an owner to texts that had none. */
   markProcessed(sourceId: string, textIds: readonly string[], at: Date, subjectId: string): Promise<void>;
   /** Forgets one person's cursors and processed texts, so the next run reads their texts again. */
   forgetSubject(subjectId: string): Promise<void>;

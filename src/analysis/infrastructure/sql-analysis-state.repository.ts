@@ -63,12 +63,16 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
       .execute();
   }
 
-  async filterUnprocessed(sourceId: string, textIds: readonly string[]): Promise<string[]> {
+  async filterUnprocessed(sourceId: string, textIds: readonly string[], reclaimFor?: string): Promise<string[]> {
     const seen = new Set<string>();
     for (const ids of chunks(textIds)) {
       const placeholders = ids.map(() => '?').join(', ');
       const result = await sql
-        .prepare<TextIdRow>(`SELECT text_id FROM processed_text WHERE source_id = ? AND text_id IN (${placeholders})`)
+        .prepare<TextIdRow>(
+          `SELECT text_id FROM processed_text WHERE source_id = ? AND text_id IN (${placeholders})${
+            reclaimFor ? ' AND subject_id IS NOT NULL' : ''
+          }`,
+        )
         .bindParams(sourceId, ...ids)
         .execute();
       for (const row of result.rows) seen.add(row.text_id);
@@ -81,7 +85,10 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
       const values = ids.map(() => '(?, ?, ?, ?)').join(', ');
       const params = ids.flatMap((id) => [sourceId, id, at, subjectId]);
       await sql
-        .prepare(`INSERT IGNORE INTO processed_text (source_id, text_id, processed_at, subject_id) VALUES ${values}`)
+        .prepare(
+          `INSERT INTO processed_text (source_id, text_id, processed_at, subject_id) VALUES ${values}
+           ON DUPLICATE KEY UPDATE subject_id = COALESCE(subject_id, VALUES(subject_id))`,
+        )
         .bindParams(...params)
         .execute();
     }
