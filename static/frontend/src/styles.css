@@ -277,6 +277,10 @@ body {
 
 .detail-actions {
   margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .detail-grid {
@@ -843,12 +847,22 @@ body {
   gap: 6px;
 }
 
-.basis-manual {
+.basis-mode {
   margin: 10px 0 0;
   padding: 8px 12px;
-  border-left: 3px solid #1d7afc;
-  background: #e9f2ff;
+  border-left: 3px solid #22a06b;
+  background: #dcfff1;
   border-radius: 3px;
+}
+
+.basis-mode-manual {
+  border-left-color: #1d7afc;
+  background: #e9f2ff;
+}
+
+/* Texts kept aside while the profile is manual: shown, but faded so they do not look in use. */
+.basis-paused {
+  opacity: 0.6;
 }
 
 .basis-bar {

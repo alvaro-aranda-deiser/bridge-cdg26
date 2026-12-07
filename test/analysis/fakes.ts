@@ -91,6 +91,7 @@ export class FakeAnalyzer implements TraitAnalyzerPort {
 export class InMemoryAnalysisState implements AnalysisStateRepository {
   readonly cursors = new Map<string, SourceCursor>();
   readonly processed = new Set<string>();
+  readonly processedBy = new Map<string, string>();
   runs: RunSummary[] = [];
 
   private key(subjectId: string, sourceId: string): string {
@@ -109,8 +110,20 @@ export class InMemoryAnalysisState implements AnalysisStateRepository {
     return textIds.filter((id) => !this.processed.has(`${sourceId}|${id}`));
   }
 
-  async markProcessed(sourceId: string, textIds: readonly string[]): Promise<void> {
-    for (const id of textIds) this.processed.add(`${sourceId}|${id}`);
+  async markProcessed(sourceId: string, textIds: readonly string[], _at: Date, subjectId: string): Promise<void> {
+    for (const id of textIds) {
+      this.processed.add(`${sourceId}|${id}`);
+      this.processedBy.set(`${sourceId}|${id}`, subjectId);
+    }
+  }
+
+  async forgetSubject(subjectId: string): Promise<void> {
+    for (const key of [...this.cursors.keys()]) if (key.startsWith(`${subjectId}|`)) this.cursors.delete(key);
+    for (const [key, owner] of [...this.processedBy]) {
+      if (owner !== subjectId) continue;
+      this.processed.delete(key);
+      this.processedBy.delete(key);
+    }
   }
 
   async recordRun(summary: RunSummary): Promise<void> {

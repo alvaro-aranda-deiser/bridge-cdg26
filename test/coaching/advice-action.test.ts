@@ -4,6 +4,7 @@ import { CoachingService } from '../../src/coaching/services/coaching.service';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { AccessDeniedError, ValidationError } from '../../src/shared/domain/errors';
 import { FakePersonDirectory, InMemoryProfileRepository } from '../profile/fakes';
+import { applyPreset } from '../profile/presets';
 
 function action() {
   const profiles = new ProfileService(
@@ -48,7 +49,7 @@ describe('advice action', () => {
 
   it('answers with the advice for the invoking user', async () => {
     const { run, profiles } = action();
-    await profiles.applyPreset('carlos', 'I', { type: 'user', accountId: 'someone' });
+    await applyPreset(profiles, 'carlos', 'I');
 
     const result = await run({ receiver: 'Carlos' }, { principal: { accountId: 'laura' } });
 

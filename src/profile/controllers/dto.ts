@@ -1,9 +1,9 @@
 import type {
-  ApplyPresetRequest,
   GetProfileRequest,
   ListPeopleRequest,
   PersonRowDto,
   ProfileDetailDto,
+  SetModeRequest,
   SetTraitRequest,
 } from '@contracts/profile/profile';
 import { ValidationError } from '../../shared/domain/errors';
@@ -56,10 +56,12 @@ export function parseSetTrait(payload: unknown): SetTraitRequest {
   return { accountId: requireAccountId(record), trait, value };
 }
 
-export function parseApplyPreset(payload: unknown): ApplyPresetRequest {
+export function parseSetMode(payload: unknown): SetModeRequest {
   const record = asRecord(payload);
-  if (!isColor(record.color)) throw new ValidationError('color must be one of D, I, S, C');
-  return { accountId: requireAccountId(record), color: record.color };
+  if (record.mode !== 'AUTOMATIC' && record.mode !== 'MANUAL') {
+    throw new ValidationError('mode must be AUTOMATIC or MANUAL');
+  }
+  return { accountId: requireAccountId(record), mode: record.mode };
 }
 
 export function toPersonRowDto(row: PersonRow): PersonRowDto {
@@ -72,7 +74,8 @@ export function toPersonRowDto(row: PersonRow): PersonRowDto {
     predominant: row.predominant,
     textsAnalysed: row.textsAnalysed,
     textsRead: row.textsRead,
-    manuallyAdjusted: row.manuallyAdjusted,
+    mode: row.mode,
+    automaticAvailable: row.automaticAvailable,
   };
 }
 
@@ -81,6 +84,7 @@ export function toProfileDetailDto(detail: ProfileDetail): ProfileDetailDto {
     ...toPersonRowDto(detail),
     traits: detail.traits,
     guidance: detail.guidance.map((entry) => ({ ...entry, dos: [...entry.dos], donts: [...entry.donts] })),
+    automaticKept: detail.automaticKept,
     sources: detail.sources.map((source) => ({ sourceId: source.sourceId, texts: source.texts, weight: source.weight })),
   };
 }

@@ -1,19 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COLORS, colorScores, isValidTraitValue, predominantColors } from '../../src/profile/services/domain/disc';
-import { GUIDANCE, guidanceFor, presetTraits } from '../../src/profile/services/domain/guidance';
-
-describe('presetTraits', () => {
-  it.each(COLORS)('gives valid trait values and makes %s the only predominant colour', (color) => {
-    const traits = presetTraits(color);
-
-    expect(Object.values(traits).every(isValidTraitValue)).toBe(true);
-    expect(predominantColors(colorScores(traits))).toEqual([color]);
-  });
-
-  it('returns a fresh object each time', () => {
-    expect(presetTraits('D')).not.toBe(presetTraits('D'));
-  });
-});
+import { COLORS } from '../../src/profile/services/domain/disc';
+import { GUIDANCE, guidanceFor } from '../../src/profile/services/domain/guidance';
 
 describe('guidanceFor', () => {
   it('is empty while there is no predominant colour', () => {

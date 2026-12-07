@@ -12,6 +12,8 @@ export interface ProfileRow {
   updated_at: string;
   /** Weighted count of texts. DECIMAL: the driver may return it as a string. */
   texts_weight: number | string;
+  /** JSON of the automatic traits kept aside while the profile is manual; `null` otherwise. */
+  ai_traits: string | null;
 }
 
 export interface ProfileChangeRow {
@@ -70,16 +72,20 @@ function serialiseTraits(traits: TraitScores): string {
 }
 
 /** Parameters in the column order used by the repository's INSERT. */
-export function profileToParams(profile: Profile): [string, string, string, number, number, string, number] {
+export function profileToParams(
+  profile: Profile,
+): [string, string, string, number, number, string, number, string | null] {
   return [
     storageKey(profile.kind, profile.subjectId),
     profile.kind,
     serialiseTraits(profile.traits),
-    profile.manuallyAdjusted ? 1 : 0,
+    // The column predates the modes: 1 is MANUAL, 0 is AUTOMATIC.
+    profile.mode === 'MANUAL' ? 1 : 0,
     // Kept as a whole number for the old column; `texts_weight` is the real, fractional count.
     Math.floor(profile.textsRead),
     formatSqlDate(profile.updatedAt),
     profile.textsRead,
+    profile.automaticTraits ? serialiseTraits(profile.automaticTraits) : null,
   ];
 }
 
@@ -88,8 +94,9 @@ export function rowToProfile(row: ProfileRow): Profile {
     subjectId: subjectIdOf(row.subject_id),
     kind: row.kind as SubjectKind,
     traits: parseTraits(row.traits),
-    manuallyAdjusted: row.manually_adjusted === 1,
+    mode: row.manually_adjusted === 1 ? 'MANUAL' : 'AUTOMATIC',
     textsRead: Number(row.texts_weight),
+    ...(row.ai_traits ? { automaticTraits: parseTraits(row.ai_traits) } : {}),
     updatedAt: parseSqlDate(row.updated_at),
   };
 }

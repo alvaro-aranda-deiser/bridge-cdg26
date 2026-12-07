@@ -97,8 +97,13 @@ function ProfileDialogContent({
         {load.status === 'ready' && (
           <>
             <p className="page-intro">
-              Adjust the traits by hand. Bridge uses them to tailor how others should write to this person; it never
-              ranks or scores people.
+              {load.profile.automaticAvailable ? (
+                <>
+                  <strong>This profile is in manual mode:</strong> automatic analysis is off for{' '}
+                  {load.profile.displayName}, so what you set here is not changed by the analysis.{' '}
+                </>
+              ) : null}
+              Bridge uses the traits to tailor how others should write to this person; it never ranks or scores people.
             </p>
             <ProfileBasis profile={load.profile} />
             {saveError && (

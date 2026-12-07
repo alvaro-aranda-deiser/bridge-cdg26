@@ -16,7 +16,7 @@ const PROFILE: Profile = {
   subjectId: 'marta',
   kind: 'user',
   traits: { ...emptyTraits(), patient: 9, precise: 7 },
-  manuallyAdjusted: true,
+  mode: 'MANUAL',
   textsRead: 12,
   updatedAt: new Date('2026-12-07T10:00:00.123Z'),
 };
@@ -60,7 +60,7 @@ describe('profile mapping', () => {
       manually_adjusted: manual,
       texts_read: texts,
       updated_at: updatedAt,
-      texts_weight: weight,
+      texts_weight: weight, ai_traits: null,
     });
 
     expect(restored).toEqual(PROFILE);
@@ -80,14 +80,14 @@ describe('profile mapping', () => {
         manually_adjusted: 1,
         texts_read: params[4],
         updated_at: params[5],
-        texts_weight: '3.75',
+        texts_weight: '3.75', ai_traits: null,
       }).textsRead,
     ).toBe(3.75);
   });
 
   it('stores the manual flag as 0 or 1', () => {
     expect(profileToParams(PROFILE)[3]).toBe(1);
-    expect(profileToParams({ ...PROFILE, manuallyAdjusted: false })[3]).toBe(0);
+    expect(profileToParams({ ...PROFILE, mode: 'AUTOMATIC' })[3]).toBe(0);
   });
 
   it('fills traits missing from stored JSON with zero, so new traits never break old rows', () => {
@@ -98,7 +98,7 @@ describe('profile mapping', () => {
       manually_adjusted: 1,
       texts_read: 0,
       updated_at: '2026-12-07 10:00:00.000',
-      texts_weight: 0,
+      texts_weight: 0, ai_traits: null,
     });
 
     expect(restored.traits).toEqual({ ...emptyTraits(), patient: 9 });
@@ -112,7 +112,7 @@ describe('profile mapping', () => {
       manually_adjusted: 0,
       texts_read: 0,
       updated_at: '2026-12-07 10:00:00.000',
-      texts_weight: 0,
+      texts_weight: 0, ai_traits: null,
     });
 
     expect(restored.traits).toEqual({ ...emptyTraits(), patient: 9 });
@@ -126,7 +126,7 @@ describe('profile mapping', () => {
       manually_adjusted: 0,
       texts_read: 0,
       updated_at: '2026-12-07 10:00:00.000',
-      texts_weight: 0,
+      texts_weight: 0, ai_traits: null,
     });
 
     expect(restored.traits).toEqual(emptyTraits());
@@ -181,7 +181,7 @@ describe('user and customer profiles of the same account', () => {
         manually_adjusted: params[3],
         texts_read: params[4],
         updated_at: '2026-12-07 10:00:00.123',
-        texts_weight: params[6],
+        texts_weight: params[6], ai_traits: null,
       }),
     ).toEqual(customer);
   });
@@ -199,5 +199,31 @@ describe('user and customer profiles of the same account', () => {
     expect(changeToParams('id', change, 'customer')[1]).toBe('customer:marta');
     expect(changeToParams('id', change)[1]).toBe('marta');
     expect(rowToChange(changeRow(changeToParams('id', change, 'customer')))).toEqual(change);
+  });
+
+  it('keeps the automatic traits set aside, and reads their absence as none', () => {
+    const profile = {
+      subjectId: 'ada',
+      kind: 'user' as const,
+      traits: emptyTraits(),
+      automaticTraits: { ...emptyTraits(), direct: 7 },
+      mode: 'MANUAL' as const,
+      textsRead: 3,
+      updatedAt: new Date('2026-12-07T10:00:00Z'),
+    };
+    const params = profileToParams(profile);
+    const row = {
+      subject_id: params[0],
+      kind: params[1],
+      traits: params[2],
+      manually_adjusted: params[3],
+      texts_read: params[4],
+      updated_at: params[5],
+      texts_weight: params[6],
+      ai_traits: params[7],
+    };
+
+    expect(rowToProfile(row).automaticTraits?.direct).toBe(7);
+    expect(rowToProfile({ ...row, ai_traits: null }).automaticTraits).toBeUndefined();
   });
 });

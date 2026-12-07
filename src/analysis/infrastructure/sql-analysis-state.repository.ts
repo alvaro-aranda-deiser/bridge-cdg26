@@ -76,15 +76,20 @@ export class SqlAnalysisStateRepository implements AnalysisStateRepository {
     return textIds.filter((id) => !seen.has(id));
   }
 
-  async markProcessed(sourceId: string, textIds: readonly string[], at: Date): Promise<void> {
+  async markProcessed(sourceId: string, textIds: readonly string[], at: Date, subjectId: string): Promise<void> {
     for (const ids of chunks(textIds)) {
-      const values = ids.map(() => '(?, ?, ?)').join(', ');
-      const params = ids.flatMap((id) => [sourceId, id, at]);
+      const values = ids.map(() => '(?, ?, ?, ?)').join(', ');
+      const params = ids.flatMap((id) => [sourceId, id, at, subjectId]);
       await sql
-        .prepare(`INSERT IGNORE INTO processed_text (source_id, text_id, processed_at) VALUES ${values}`)
+        .prepare(`INSERT IGNORE INTO processed_text (source_id, text_id, processed_at, subject_id) VALUES ${values}`)
         .bindParams(...params)
         .execute();
     }
+  }
+
+  async forgetSubject(subjectId: string): Promise<void> {
+    await sql.prepare('DELETE FROM analysis_cursor WHERE subject_id = ?').bindParams(subjectId).execute();
+    await sql.prepare('DELETE FROM processed_text WHERE subject_id = ?').bindParams(subjectId).execute();
   }
 
   async recordRun(summary: RunSummary): Promise<void> {

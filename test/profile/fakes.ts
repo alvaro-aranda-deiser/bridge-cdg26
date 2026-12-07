@@ -1,5 +1,6 @@
 import type { Profile, ProfileChange, SourceTexts } from '../../src/profile/services/domain/profile';
 import type { PersonDirectoryPort, Person } from '../../src/profile/services/ports/person-directory.port';
+import type { AnalysisResetPort } from '../../src/profile/services/ports/analysis-reset.port';
 import type { ProfileRepository } from '../../src/profile/services/ports/profile.repository';
 
 /** In-memory fake of the profile repository, used by service tests. */
@@ -31,6 +32,11 @@ export class InMemoryProfileRepository implements ProfileRepository {
     return this.changes.filter((c) => c.subjectId === subjectId).reverse();
   }
 
+  async remove(subjectId: string): Promise<void> {
+    this.profiles.delete(subjectId);
+    this.sourceTexts.delete(subjectId);
+  }
+
   async addSourceTexts(subjectId: string, sourceId: string, texts: number, weight: number): Promise<void> {
     const bySource = this.sourceTexts.get(subjectId) ?? new Map<string, SourceTexts>();
     const before = bySource.get(sourceId);
@@ -57,5 +63,14 @@ export class FakePersonDirectory implements PersonDirectoryPort {
 
   async getPerson(accountId: string): Promise<Person | undefined> {
     return this.people.find((p) => p.accountId === accountId);
+  }
+}
+
+/** Records which people had their analysis bookkeeping forgotten. */
+export class FakeAnalysisReset implements AnalysisResetPort {
+  readonly forgotten: string[] = [];
+
+  async forgetSubject(subjectId: string): Promise<void> {
+    this.forgotten.push(subjectId);
   }
 }

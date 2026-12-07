@@ -3,20 +3,48 @@ import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
 import { SOURCE_META, textsLabel } from './disc-meta';
 
-type Basis = Pick<ProfileDetailDto, 'manuallyAdjusted' | 'textsAnalysed' | 'sources'>;
+type Basis = Pick<ProfileDetailDto, 'mode' | 'automaticAvailable' | 'textsAnalysed' | 'sources'>;
 
 function metaOf(sourceId: string) {
   return SOURCE_META[sourceId] ?? { label: sourceId, singular: 'text', plural: 'texts', color: '#8590A2' };
 }
 
+/** Which mode the profile is in and what that means, then the texts the AI read as one bar split by source. */
+function ModeNote({ profile, total }: { profile: Basis; total: number }) {
+  if (profile.mode === 'AUTOMATIC') {
+    return (
+      <p className="basis-mode">
+        <strong>Automatic.</strong> The analysis builds and refines this profile from the texts below. To adjust the
+        traits by hand, switch to manual mode: the analysis then stops updating this profile.
+      </p>
+    );
+  }
+  if (!profile.automaticAvailable) {
+    return (
+      <p className="basis-mode">
+        <strong>Set by hand.</strong> Customers are not analysed yet, so their profile is whatever someone sets.
+      </p>
+    );
+  }
+  return (
+    <p className="basis-mode basis-mode-manual">
+      <strong>Manual.</strong> Someone set this profile by hand, so automatic analysis is off for it.{' '}
+      {total > 0
+        ? 'The texts analysed before are kept aside and not used. Switch to automatic to use them again.'
+        : 'No texts have been analysed for it.'}
+    </p>
+  );
+}
+
 /**
- * Why a profile looks the way it does: whether someone set it by hand and which texts the AI read, as one bar
- * split by source. Every text counts once here; the weights only matter for the confidence.
+ * Why a profile looks the way it does: its mode and which texts the AI read, as one bar split by source. Every
+ * text counts once here; the weights only matter for the confidence.
  */
 export function ProfileBasis({ profile }: { profile: Basis }) {
   const sources = profile.sources.filter((source) => source.texts > 0);
   const total = sources.reduce((sum, source) => sum + source.texts, 0);
   const share = (texts: number) => Math.round((texts / total) * 100);
+  const manual = profile.mode === 'MANUAL';
 
   return (
     <section className="card basis" aria-labelledby="basis-title">
@@ -25,22 +53,21 @@ export function ProfileBasis({ profile }: { profile: Basis }) {
           What this profile is based on
         </Heading>
         <span className="basis-badges">
-          {profile.manuallyAdjusted && <Lozenge appearance="inprogress">Set manually</Lozenge>}
-          {total > 0 && <Lozenge appearance="default">{textsLabel(total)} analysed</Lozenge>}
+          {profile.automaticAvailable && (
+            <Lozenge appearance={manual ? 'inprogress' : 'success'}>{manual ? 'Manual' : 'Automatic'}</Lozenge>
+          )}
+          {total > 0 && (
+            <Lozenge appearance="default">
+              {textsLabel(total)} {manual ? 'kept aside' : 'analysed'}
+            </Lozenge>
+          )}
         </span>
       </div>
 
-      {profile.manuallyAdjusted && (
-        <p className="basis-manual">
-          <strong>Set manually.</strong>{' '}
-          {total > 0
-            ? 'Someone adjusted this profile by hand, and the analysed texts below refine it without overwriting it.'
-            : 'Someone set this profile by hand. No texts have been analysed for it yet.'}
-        </p>
-      )}
+      <ModeNote profile={profile} total={total} />
 
-      {total > 0 ? (
-        <>
+      {total > 0 && (
+        <div className={manual ? 'basis-paused' : undefined}>
           <div
             className="basis-bar"
             role="img"
@@ -67,14 +94,9 @@ export function ProfileBasis({ profile }: { profile: Basis }) {
               );
             })}
           </ul>
-        </>
-      ) : (
-        !profile.manuallyAdjusted && (
-          <p className="muted">
-            No data yet. Set the traits by hand, or let the automatic analysis read some texts.
-          </p>
-        )
+        </div>
       )}
+      {total === 0 && !manual && <p className="muted">No texts analysed yet. The next analysis run will read some.</p>}
     </section>
   );
 }

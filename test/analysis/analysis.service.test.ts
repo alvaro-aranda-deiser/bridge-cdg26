@@ -49,7 +49,11 @@ async function setup({
   if (aiTuning !== 'unset') await settings.setAiTuning(aiTuning, 'admin');
 
   const profileRepository = new InMemoryProfileRepository();
-  const profiles = new ProfileService(profileRepository, new FakePersonDirectory([]), now);
+  const profiles = new ProfileService(
+    profileRepository,
+    new FakePersonDirectory(people.map((id) => ({ accountId: id, displayName: id }))),
+    now,
+  );
   const source = new FakeTextSource('jira-comments', pages);
   const others = Object.entries(extraSources).map(([id, sourcePages]) => new FakeTextSource(id, sourcePages));
   for (const id of connect) await settings.setSourceEnabled(id, true);
@@ -82,6 +86,7 @@ async function setup({
     state,
     lease,
     queue,
+    profiles,
     profileRepository,
     sleeps,
     advance: (ms: number) => {
@@ -169,7 +174,7 @@ describe('AnalysisService.run · reading and learning', () => {
     expect(result).toMatchObject({ status: 'completed', subjects: 2, textsRead: 3, failures: 0 });
     expect(new Set(source.contexts.map((context) => context.actingAs))).toEqual(new Set(['ada', 'bob']));
     expect(analyzer.calls).toHaveLength(2);
-    expect(profileRepository.profiles.get('ada')).toMatchObject({ textsRead: 2, manuallyAdjusted: false });
+    expect(profileRepository.profiles.get('ada')).toMatchObject({ textsRead: 2, mode: 'AUTOMATIC' });
     expect(profileRepository.profiles.get('ada')?.traits.direct).toBe(6);
     expect(profileRepository.profiles.get('bob')?.textsRead).toBe(1);
     expect(state.cursors.get('ada|jira-comments')).toEqual({
@@ -189,7 +194,7 @@ describe('AnalysisService.run · reading and learning', () => {
       subjectId: 'bob',
       kind: 'user',
       traits: profileRepository.profiles.get('bob')?.traits ?? ({} as never),
-      manuallyAdjusted: false,
+      mode: 'AUTOMATIC',
       textsRead: 40,
       updatedAt: new Date(START),
     });
@@ -198,6 +203,50 @@ describe('AnalysisService.run · reading and learning', () => {
 
     expect(result.subjects).toBe(1);
     expect(source.requests.map((request) => request.subjectId)).toEqual(['ada']);
+  });
+
+  it('does not read the texts of people in manual mode', async () => {
+    const { service, source, analyzer, profileRepository } = await setup({
+      pages: { ada: [[text('a1', 'ada')]], bob: [[text('b1', 'bob')]] },
+    });
+    await profileRepository.save({
+      subjectId: 'bob',
+      kind: 'user',
+      traits: { ...profileRepository.profiles.get('bob')?.traits } as never,
+      mode: 'MANUAL',
+      textsRead: 0,
+      updatedAt: new Date(START),
+    });
+
+    const result = await service.run();
+
+    expect(result.subjects).toBe(1);
+    expect(source.requests.map((request) => request.subjectId)).toEqual(['ada']);
+    expect(analyzer.calls).toHaveLength(1);
+    expect(profileRepository.profiles.get('bob')?.textsRead).toBe(0);
+  });
+
+  it('keeps what was analysed while a profile is manual and does not analyse those texts twice after switching back', async () => {
+    const { service, analyzer, profiles, profileRepository, advance } = await setup({
+      pages: { ada: [[text('a1', 'ada'), text('a2', 'ada')]] },
+      people: ['ada'],
+    });
+    await service.run();
+    const analysed = profileRepository.profiles.get('ada');
+    const actor = { type: 'user', accountId: 'admin' } as const;
+
+    await profiles.setMode('ada', 'MANUAL', actor);
+    advance(3_600_000);
+    await service.run();
+    expect(analyzer.calls).toHaveLength(1);
+
+    await profiles.setMode('ada', 'AUTOMATIC', actor);
+    advance(3_600_000);
+    await service.run();
+
+    expect(analyzer.calls).toHaveLength(1);
+    expect(profileRepository.profiles.get('ada')).toMatchObject({ mode: 'AUTOMATIC', textsRead: 2 });
+    expect(profileRepository.profiles.get('ada')?.traits).toEqual(analysed?.traits);
   });
 
   it('never counts the same text twice, and only asks for newer texts on the next walk', async () => {

@@ -50,4 +50,13 @@ export const ANALYSIS_MIGRATIONS: readonly Migration[] = [
     // Texts are weighted (a page counts less than a comment), so the run total can be fractional.
     sql: 'ALTER TABLE analysis_run ADD COLUMN texts_weight DECIMAL(10,2) NOT NULL DEFAULT 0',
   },
+  {
+    name: 'v016_analysis_processed_text_add_subject',
+    // Whose text it was, so one person can be forgotten and read again. Rows from before stay unattributed.
+    sql: 'ALTER TABLE processed_text ADD COLUMN IF NOT EXISTS subject_id VARCHAR(128) NULL',
+  },
+  {
+    name: 'v017_analysis_processed_text_index_subject',
+    sql: 'CREATE INDEX IF NOT EXISTS idx_processed_text_subject ON processed_text (subject_id)',
+  },
 ];

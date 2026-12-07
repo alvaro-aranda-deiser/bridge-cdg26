@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_TRAITS, emptyTraits, type TraitScores } from '../../src/profile/services/domain/disc';
-import { MANUAL_PRIOR_WEIGHT, blendTrait } from '../../src/profile/services/domain/blend';
+import { blendTrait } from '../../src/profile/services/domain/blend';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { FakePersonDirectory, InMemoryProfileRepository } from './fakes';
 
@@ -53,7 +53,7 @@ describe('ProfileService.applyAiObservation', () => {
     expect(result.state).toBe('LEARNING');
     const saved = repository.profiles.get('ada');
     expect(saved?.textsRead).toBe(5);
-    expect(saved?.manuallyAdjusted).toBe(false);
+    expect(saved?.mode).toBe('AUTOMATIC');
     expect(saved?.traits.direct).toBe(9);
   });
 
@@ -91,29 +91,24 @@ describe('ProfileService.applyAiObservation', () => {
 
   it('records no source texts for a STABLE profile, which ignores the observation', async () => {
     const { repository, service } = setup();
-    await repository.save({ subjectId: 'ada', kind: 'user', traits: traits(3), manuallyAdjusted: false, textsRead: 40, updatedAt: NOW });
+    await repository.save({ subjectId: 'ada', kind: 'user', traits: traits(3), mode: 'AUTOMATIC', textsRead: 40, updatedAt: NOW });
 
     await service.applyAiObservation('ada', { traits: traits(9), reasons: {} }, 5, EVIDENCE);
 
     expect((await repository.listSourceTexts(['ada'])).size).toBe(0);
   });
 
-  it('blends with a manual profile instead of overwriting it, and keeps the manual flag', async () => {
+  it('leaves a manual profile untouched and counts nothing', async () => {
     const { repository, service } = setup();
-    await repository.save({
-      subjectId: 'ada',
-      kind: 'user',
-      traits: traits(2),
-      manuallyAdjusted: true,
-      textsRead: 0,
-      updatedAt: NOW,
-    });
+    await repository.save({ subjectId: 'ada', kind: 'user', traits: traits(2), mode: 'MANUAL', textsRead: 4, updatedAt: NOW });
 
-    await service.applyAiObservation('ada', { traits: traits(8), reasons: {} }, MANUAL_PRIOR_WEIGHT, EVIDENCE);
+    const result = await service.applyAiObservation('ada', { traits: traits(8), reasons: {} }, 3, EVIDENCE);
 
-    const saved = repository.profiles.get('ada');
-    expect(saved?.manuallyAdjusted).toBe(true);
-    expect(saved?.traits.direct).toBe(5);
+    expect(result.applied).toBe(false);
+    expect(repository.profiles.get('ada')).toMatchObject({ mode: 'MANUAL', textsRead: 4 });
+    expect(repository.profiles.get('ada')?.traits.direct).toBe(2);
+    expect(repository.changes).toHaveLength(0);
+    expect((await repository.listSourceTexts(['ada'])).size).toBe(0);
   });
 
   it('leaves a STABLE profile untouched', async () => {
@@ -122,7 +117,7 @@ describe('ProfileService.applyAiObservation', () => {
       subjectId: 'ada',
       kind: 'user',
       traits: traits(3),
-      manuallyAdjusted: false,
+      mode: 'AUTOMATIC',
       textsRead: 40,
       updatedAt: NOW,
     });
@@ -145,11 +140,11 @@ describe('ProfileService.applyAiObservation', () => {
 
   it('reports the analysis state of many people at once', async () => {
     const { repository, service } = setup();
-    await repository.save({ subjectId: 'stable', kind: 'user', traits: traits(3), manuallyAdjusted: false, textsRead: 50, updatedAt: NOW });
+    await repository.save({ subjectId: 'stable', kind: 'user', traits: traits(3), mode: 'AUTOMATIC', textsRead: 50, updatedAt: NOW });
 
     const states = await service.analysisStates(['stable', 'new']);
 
-    expect(states.get('stable')).toEqual({ state: 'STABLE', textsRead: 50 });
-    expect(states.get('new')).toEqual({ state: 'NO_DATA', textsRead: 0 });
+    expect(states.get('stable')).toEqual({ state: 'STABLE', textsRead: 50, mode: 'AUTOMATIC' });
+    expect(states.get('new')).toEqual({ state: 'NO_DATA', textsRead: 0, mode: 'AUTOMATIC' });
   });
 });

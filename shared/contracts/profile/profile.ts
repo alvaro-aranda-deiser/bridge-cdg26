@@ -18,6 +18,8 @@ export type TraitKey =
 
 export type ProfileState = 'NO_DATA' | 'LEARNING' | 'STABLE';
 
+export type ProfileMode = 'AUTOMATIC' | 'MANUAL';
+
 export type ColorScoresDto = Record<DiscColor, number>;
 export type TraitScoresDto = Record<TraitKey, number>;
 
@@ -33,8 +35,10 @@ export interface PersonRowDto {
   readonly textsAnalysed: number;
   /** Texts counted for the confidence, weighted: a page counts for less than a comment. */
   readonly textsRead: number;
-  /** Someone set or adjusted this profile by hand. */
-  readonly manuallyAdjusted: boolean;
+  /** AUTOMATIC: the analysis builds the profile. MANUAL: it was set by hand and the analysis leaves it alone. */
+  readonly mode: ProfileMode;
+  /** Whether the analysis can build this kind of profile at all. Customers are manual only, for now. */
+  readonly automaticAvailable: boolean;
 }
 
 /** Texts of one source behind a profile. `sourceId` is a Settings source id. */
@@ -55,8 +59,10 @@ export interface ProfileDetailDto extends PersonRowDto {
   readonly traits: TraitScoresDto;
   /** How to write to this person, one entry per predominant colour. */
   readonly guidance: GuidanceDto[];
-  /** Where the analysed texts came from. */
+  /** Where the analysed texts came from. In manual mode they are kept aside, no longer in use. */
   readonly sources: ProfileSourceDto[];
+  /** In manual mode: what the analysis had calculated is kept aside, and switching to automatic restores it. */
+  readonly automaticKept: boolean;
 }
 
 export interface ListPeopleRequest {
@@ -74,7 +80,7 @@ export interface SetTraitRequest {
   readonly value: number;
 }
 
-export interface ApplyPresetRequest {
+export interface SetModeRequest {
   readonly accountId: string;
-  readonly color: DiscColor;
+  readonly mode: ProfileMode;
 }

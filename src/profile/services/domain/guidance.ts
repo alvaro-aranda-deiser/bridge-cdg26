@@ -1,4 +1,4 @@
-import { ALL_TRAITS, type DiscColor, TRAITS_BY_COLOR, type TraitKey, type TraitScores } from './disc';
+import type { DiscColor } from './disc';
 
 /** How to write to someone whose predominant colour is X. Advice, never a judgement of the person. */
 export interface ColorGuidance {
@@ -69,16 +69,3 @@ export interface GuidanceEntry extends ColorGuidance {
 export function guidanceFor(predominant: readonly DiscColor[]): GuidanceEntry[] {
   return predominant.map((color) => ({ color, ...GUIDANCE[color] }));
 }
-
-const PRESET_PRIMARY: readonly number[] = [9, 8, 9];
-const PRESET_OTHER = 3;
-
-/** Example profile that makes `color` clearly predominant: quick way to fill demo and test people. */
-export function presetTraits(color: DiscColor): TraitScores {
-  const traits = Object.fromEntries(ALL_TRAITS.map((trait) => [trait, PRESET_OTHER])) as TraitScores;
-  TRAITS_BY_COLOR[color].forEach((trait: TraitKey, index) => {
-    traits[trait] = PRESET_PRIMARY[index] ?? PRESET_OTHER;
-  });
-  return traits;
-}
-

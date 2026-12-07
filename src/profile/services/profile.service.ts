@@ -13,10 +13,11 @@ import {
   isValidTraitValue,
   predominantColors,
 } from './domain/disc';
-import { type AiObservation, MANUAL_PRIOR_WEIGHT, blendTrait } from './domain/blend';
-import { type GuidanceEntry, guidanceFor, presetTraits } from './domain/guidance';
-import type { ChangeAuthor, Profile, SourceTexts, SubjectKind } from './domain/profile';
+import { type AiObservation, blendTrait } from './domain/blend';
+import { type GuidanceEntry, guidanceFor } from './domain/guidance';
+import type { ChangeAuthor, Profile, ProfileMode, SourceTexts, SubjectKind } from './domain/profile';
 import { type ProfileState, deriveState } from './domain/profile-state';
+import type { AnalysisResetPort } from './ports/analysis-reset.port';
 import type { Person, PersonDirectoryPort } from './ports/person-directory.port';
 import type { ProfileRepository } from './ports/profile.repository';
 
@@ -32,15 +33,27 @@ export interface PersonRow {
   readonly textsAnalysed: number;
   /** Texts counted for the confidence: a page weighs less than a comment. */
   readonly textsRead: number;
-  readonly manuallyAdjusted: boolean;
+  /** AUTOMATIC: built by the analysis. MANUAL: set by hand, the analysis leaves it alone. */
+  readonly mode: ProfileMode;
+  /** Whether this kind of profile can be built by the analysis at all (not yet for customers). */
+  readonly automaticAvailable: boolean;
+}
+
+/** What the analysis needs to know about someone before reading their texts. */
+export interface AnalysisState {
+  readonly state: ProfileState;
+  readonly textsRead: number;
+  readonly mode: ProfileMode;
 }
 
 export interface ProfileDetail extends PersonRow {
   readonly traits: TraitScores;
   /** How to write to this person, one entry per predominant colour. Empty while there is no data. */
   readonly guidance: GuidanceEntry[];
-  /** Where the analysed texts came from. Empty when the profile was only set by hand. */
+  /** Where the analysed texts came from. In manual mode they are the ones kept aside, no longer in use. */
   readonly sources: SourceTexts[];
+  /** In manual mode: whether what the analysis had calculated is kept aside, so switching back restores it. */
+  readonly automaticKept: boolean;
 }
 
 export interface ListPeopleFilter {
@@ -55,6 +68,8 @@ export class ProfileService {
     private readonly now: () => Date,
     /** Whose profiles this instance manages: Jira users or JSM customers. */
     private readonly kind: SubjectKind = 'user',
+    /** Forgets what the analysis read about a person. Without one (customers) there is nothing to forget. */
+    private readonly analysis?: AnalysisResetPort,
   ) {}
 
   async listPeople(filter: ListPeopleFilter): Promise<PersonRow[]> {
@@ -79,23 +94,24 @@ export class ProfileService {
     return this.toDetail(person, profile);
   }
 
-  /** Manual adjustment of one trait. Always kept; it never lowers the state. */
+  /**
+   * Manual adjustment of one trait. Only a profile in manual mode can be edited: switching the mode is an explicit
+   * step, so nobody changes by hand a profile the analysis is still updating.
+   */
   async setTrait(accountId: string, trait: TraitKey, value: number, actor: ChangeAuthor): Promise<ProfileDetail> {
     if (!isTraitKey(trait)) throw new ValidationError(`Unknown trait: ${String(trait)}`);
     if (!isValidTraitValue(value)) throw new ValidationError('A trait value must be an integer from 0 to 10');
     const person = await this.requirePerson(accountId);
 
     const current = (await this.profiles.find(accountId)) ?? this.newProfile(accountId);
+    if (current.mode !== 'MANUAL') {
+      throw new ValidationError('Switch the profile to manual mode before adjusting its traits');
+    }
     const from = current.traits[trait];
 
     if (from !== value) {
       const at = this.now();
-      await this.profiles.save({
-        ...current,
-        traits: { ...current.traits, [trait]: value },
-        manuallyAdjusted: true,
-        updatedAt: at,
-      });
+      await this.profiles.save({ ...current, traits: { ...current.traits, [trait]: value }, updatedAt: at });
       await this.profiles.appendChange({ subjectId: accountId, trait, from, to: value, author: actor, at });
     }
 
@@ -103,48 +119,70 @@ export class ProfileService {
     return this.toDetail(person, saved);
   }
 
-  /** Fills every trait from the example profile of `color`; each trait that changes is recorded in the history. */
-  async applyPreset(accountId: string, color: DiscColor, actor: ChangeAuthor): Promise<ProfileDetail> {
-    if (!(COLORS as readonly string[]).includes(color)) throw new ValidationError(`Unknown colour: ${String(color)}`);
+  /**
+   * Moves a profile between automatic and manual mode.
+   *
+   * To MANUAL: the traits stay as they are, as a starting point for the hand edits, and whatever the analysis had
+   * calculated is kept aside unused, along with the counters of the texts behind it. The processed-text
+   * bookkeeping is untouched, so those texts are never analysed twice.
+   *
+   * To AUTOMATIC: the hand-set traits are replaced by the ones kept aside (each change is recorded). When none
+   * were kept (profiles that went manual before this was tracked) the profile is emptied and the analysis forgets
+   * the person, so the next run reads their texts from the start.
+   */
+  async setMode(accountId: string, mode: ProfileMode, actor: ChangeAuthor): Promise<ProfileDetail> {
+    if (mode !== 'AUTOMATIC' && mode !== 'MANUAL') throw new ValidationError(`Unknown mode: ${String(mode)}`);
     const person = await this.requirePerson(accountId);
-
-    const current = (await this.profiles.find(accountId)) ?? this.newProfile(accountId);
-    const target = presetTraits(color);
-    const changed = ALL_TRAITS.filter((trait) => current.traits[trait] !== target[trait]);
-
-    if (changed.length > 0) {
-      const at = this.now();
-      await this.profiles.save({ ...current, traits: target, manuallyAdjusted: true, updatedAt: at });
-      for (const trait of changed) {
-        await this.profiles.appendChange({
-          subjectId: accountId,
-          trait,
-          from: current.traits[trait],
-          to: target[trait],
-          author: actor,
-          at,
-        });
-      }
+    if (mode === 'AUTOMATIC' && !this.automaticAvailable) {
+      throw new ValidationError('Automatic analysis is not available for this kind of profile');
     }
 
-    const saved = await this.profiles.find(accountId);
-    return this.toDetail(person, saved);
+    const current = await this.profiles.find(accountId);
+    const base = current ?? this.newProfile(accountId);
+    if (base.mode === mode) return this.toDetail(person, current);
+
+    const at = this.now();
+    if (mode === 'MANUAL') {
+      const kept = base.textsRead > 0 ? { automaticTraits: base.traits } : {};
+      await this.profiles.save({ ...base, mode, ...kept, updatedAt: at });
+      return this.toDetail(person, await this.profiles.find(accountId));
+    }
+
+    const restored = base.automaticTraits;
+    if (!restored) {
+      // Nothing was kept: start over. The analysis is reset first, as it is safe to repeat if the delete fails.
+      if (base.textsRead > 0) await this.analysis?.forgetSubject(accountId);
+      await this.profiles.remove(accountId);
+      await this.recordChanges(accountId, base.traits, emptyTraits(), actor, at);
+      return this.toDetail(person, undefined);
+    }
+    await this.profiles.save(automaticProfile(base, restored, at));
+    await this.recordChanges(accountId, base.traits, restored, actor, at);
+    return this.toDetail(person, await this.profiles.find(accountId));
   }
 
   /** Where each person stands in the NO_DATA → LEARNING → STABLE life cycle. People without a profile are NO_DATA. */
-  async analysisStates(accountIds: readonly string[]): Promise<Map<string, { state: ProfileState; textsRead: number }>> {
+  async analysisStates(accountIds: readonly string[]): Promise<Map<string, AnalysisState>> {
     const stored = new Map((await this.profiles.findMany(accountIds)).map((profile) => [profile.subjectId, profile]));
     return new Map(
       accountIds.map((id) => {
         const profile = stored.get(id);
-        return [id, { state: profile ? deriveState(profile) : 'NO_DATA', textsRead: profile?.textsRead ?? 0 }] as const;
+        return [
+          id,
+          {
+            state: profile ? deriveState(profile) : 'NO_DATA',
+            textsRead: profile?.textsRead ?? 0,
+            mode: profile?.mode ?? this.defaultMode(),
+          },
+        ] as const;
       }),
     );
   }
 
   /**
-   * Folds what the AI read in `evidence.texts` texts of one source, worth `textCount` once weighted, into a profile. The texts themselves are never seen here.
-   * A STABLE profile is left alone. Manual adjustments are kept and weighed, never overwritten.
+   * Folds what the AI read in `evidence.texts` texts of one source, worth `textCount` once weighted, into a profile.
+   * The texts themselves are never seen here. Only automatic profiles learn: a manual one, and a STABLE one, are
+   * left alone and nothing is counted.
    */
   async applyAiObservation(
     accountId: string,
@@ -154,7 +192,7 @@ export class ProfileService {
   ): Promise<{ applied: boolean; state: ProfileState }> {
     const current = (await this.profiles.find(accountId)) ?? this.newProfile(accountId);
     const before = deriveState(current);
-    if (before === 'STABLE' || textCount <= 0) return { applied: false, state: before };
+    if (current.mode === 'MANUAL' || before === 'STABLE' || textCount <= 0) return { applied: false, state: before };
 
     for (const trait of ALL_TRAITS) {
       if (!isValidTraitValue(observation.traits[trait])) {
@@ -162,11 +200,10 @@ export class ProfileService {
       }
     }
 
-    const priorWeight = current.textsRead + (current.manuallyAdjusted ? MANUAL_PRIOR_WEIGHT : 0);
     const traits = { ...current.traits };
     const at = this.now();
     for (const trait of ALL_TRAITS) {
-      const next = blendTrait(current.traits[trait], priorWeight, observation.traits[trait], textCount);
+      const next = blendTrait(current.traits[trait], current.textsRead, observation.traits[trait], textCount);
       if (next === current.traits[trait]) continue;
       traits[trait] = next;
       const color = COLORS.find((candidate) => TRAITS_BY_COLOR[candidate].some((key) => key === trait));
@@ -182,7 +219,7 @@ export class ProfileService {
       });
     }
 
-    const updated: Profile = { ...current, traits, textsRead: current.textsRead + textCount, updatedAt: at };
+    const updated: Profile = { ...automaticProfile(current, traits, at), textsRead: current.textsRead + textCount };
     await this.profiles.save(updated);
     await this.profiles.addSourceTexts(accountId, evidence.sourceId, evidence.texts, textCount);
     return { applied: true, state: deriveState(updated) };
@@ -194,15 +231,46 @@ export class ProfileService {
     return person;
   }
 
+  /** Whether the analysis can build profiles of this kind: Jira users yes, JSM customers not yet. */
+  private get automaticAvailable(): boolean {
+    return this.kind === 'user';
+  }
+
+  private defaultMode(): ProfileMode {
+    return this.automaticAvailable ? 'AUTOMATIC' : 'MANUAL';
+  }
+
   private newProfile(accountId: string): Profile {
     return {
       subjectId: accountId,
       kind: this.kind,
       traits: emptyTraits(),
-      manuallyAdjusted: false,
+      mode: this.defaultMode(),
       textsRead: 0,
       updatedAt: this.now(),
     };
+  }
+
+  /** Records each trait that differs between two sets, with the reason a mode switch gives. */
+  private async recordChanges(
+    accountId: string,
+    from: TraitScores,
+    to: TraitScores,
+    actor: ChangeAuthor,
+    at: Date,
+  ): Promise<void> {
+    for (const trait of ALL_TRAITS) {
+      if (from[trait] === to[trait]) continue;
+      await this.profiles.appendChange({
+        subjectId: accountId,
+        trait,
+        from: from[trait],
+        to: to[trait],
+        author: actor,
+        reason: 'Switched to automatic mode',
+        at,
+      });
+    }
   }
 
   private toRow(person: Person, profile: Profile | undefined, sources: readonly SourceTexts[]): PersonRow {
@@ -217,13 +285,32 @@ export class ProfileService {
       predominant: scores ? predominantColors(scores) : [],
       textsAnalysed: sources.reduce((sum, source) => sum + source.texts, 0),
       textsRead: profile?.textsRead ?? 0,
-      manuallyAdjusted: profile?.manuallyAdjusted ?? false,
+      mode: profile?.mode ?? this.defaultMode(),
+      automaticAvailable: this.automaticAvailable,
     };
   }
 
   private async toDetail(person: Person, profile: Profile | undefined): Promise<ProfileDetail> {
     const sources = (await this.profiles.listSourceTexts([person.accountId])).get(person.accountId) ?? [];
     const row = this.toRow(person, profile, sources);
-    return { ...row, traits: profile?.traits ?? emptyTraits(), guidance: guidanceFor(row.predominant), sources };
+    return {
+      ...row,
+      traits: profile?.traits ?? emptyTraits(),
+      guidance: guidanceFor(row.predominant),
+      sources,
+      automaticKept: profile?.mode === 'MANUAL' && profile.automaticTraits !== undefined,
+    };
   }
+}
+
+/** The profile as an automatic one: the traits come from the analysis and nothing is kept aside. */
+function automaticProfile(profile: Profile, traits: TraitScores, at: Date): Profile {
+  return {
+    subjectId: profile.subjectId,
+    kind: profile.kind,
+    traits,
+    mode: 'AUTOMATIC',
+    textsRead: profile.textsRead,
+    updatedAt: at,
+  };
 }

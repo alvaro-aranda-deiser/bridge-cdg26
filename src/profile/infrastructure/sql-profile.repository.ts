@@ -17,7 +17,7 @@ import {
 const FIND_MANY_CHUNK = 200;
 const HISTORY_LIMIT = 100;
 
-const PROFILE_COLUMNS = 'subject_id, kind, traits, manually_adjusted, texts_read, updated_at, texts_weight';
+const PROFILE_COLUMNS = 'subject_id, kind, traits, manually_adjusted, texts_read, updated_at, texts_weight, ai_traits';
 const CHANGE_COLUMNS =
   'id, subject_id, trait, from_value, to_value, author_type, author_account_id, reason, changed_at';
 
@@ -52,10 +52,11 @@ export class SqlProfileRepository implements ProfileRepository {
   async save(profile: Profile): Promise<void> {
     await sql
       .prepare(
-        `INSERT INTO profile (${PROFILE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO profile (${PROFILE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE kind = VALUES(kind), traits = VALUES(traits),
            manually_adjusted = VALUES(manually_adjusted), texts_read = VALUES(texts_read),
-           updated_at = VALUES(updated_at), texts_weight = VALUES(texts_weight)`,
+           updated_at = VALUES(updated_at), texts_weight = VALUES(texts_weight),
+           ai_traits = VALUES(ai_traits)`,
       )
       .bindParams(...profileToParams(profile))
       .execute();
@@ -77,6 +78,12 @@ export class SqlProfileRepository implements ProfileRepository {
       .bindParams(storageKey(this.kind, subjectId))
       .execute();
     return result.rows.map(rowToChange);
+  }
+
+  async remove(subjectId: string): Promise<void> {
+    const key = storageKey(this.kind, subjectId);
+    await sql.prepare('DELETE FROM profile_source_text WHERE subject_id = ?').bindParams(key).execute();
+    await sql.prepare('DELETE FROM profile WHERE subject_id = ?').bindParams(key).execute();
   }
 
   async addSourceTexts(subjectId: string, sourceId: string, texts: number, weight: number): Promise<void> {

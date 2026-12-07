@@ -8,7 +8,7 @@ Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 
 ## What it does
 
-- **People.** Every teammate has a DISC profile (Dominance, Influence, Steadiness, Conscientiousness) made of 12 traits scored 0–10. Anyone can read it; a profile can be set by hand with sliders or from example profiles, and every change is kept in a history with its author and reason.
+- **People.** Every teammate has a DISC profile (Dominance, Influence, Steadiness, Conscientiousness) made of 12 traits scored 0–10. Anyone can read it; each profile is either **automatic** (built from what the person writes, the default) or **manual** (set by hand with sliders; the analysis then leaves it alone). Switching to manual is explicit, and switching back reuses the texts already analysed.
 - **Bridge Coach (Rovo agent).** Tell it who you are writing to and what you want to say. It explains how that person prefers to read, where your style may clash with theirs, and what to adjust. It never rewrites your message unless asked, and it makes no judgements about people.
 - **Customers.** Jira Service Management agents see the customers of the service desks they work in, with the same profile design.
 - **My progress.** Each person sees their own coaching usage: counters and trend only, never the text.
@@ -53,8 +53,8 @@ DISC is a model of how people prefer to communicate, not a scientific measure of
 2. **Reading.** A daily job (and the "Run now" button) walks each person's work items and Confluence pages through the Teamwork Graph. It reads as the person themself and, when the Graph does not allow that (customers, accounts outside the organization), as the admin who switched AI tuning on.
 3. **Weights.** A comment counts as one text. A Confluence page counts half when its creator is its only editor, and a quarter when others edited it too.
 4. **Analysis.** Forge LLM (Claude Haiku) scores the 12 traits from batches of texts. The text lives in memory only while it is analysed; Bridge stores traits, reasons, counters and the ids of what was read.
-5. **Blending.** The result is blended into the profile, weighted by how many texts stand behind it. A profile set by hand weighs as much as the texts needed to start learning, so the AI nudges it instead of overwriting it.
-6. **Confidence.** Low under 3 texts, Medium from 3 (or after a manual adjustment), High from 10, where the AI stops changing the profile. These thresholds are lowered for demos.
+5. **Blending.** The result is blended into the profile, weighted by how many texts stand behind it. Only automatic profiles are analysed: a manual profile is never read, and what was analysed before it went manual is kept aside and used again if it goes back to automatic. A text is never analysed twice.
+6. **Confidence.** Low under 3 texts, Medium from 3, High from 10, where the AI stops changing the profile. Manual profiles show "Manual" instead of a confidence. These thresholds are lowered for demos.
 
 The job is resumable: it stops by itself before the 15-minute function limit, saves where it was and queues the next step.
 

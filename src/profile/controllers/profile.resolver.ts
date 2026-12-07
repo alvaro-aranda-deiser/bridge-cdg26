@@ -3,15 +3,15 @@ import type Resolver from '@forge/resolver';
 import { type RequestContext, requireUser } from '../../shared/controllers/guards/require-user';
 import type { ProfileService } from '../services/profile.service';
 import {
-  parseApplyPreset,
   parseGetProfile,
   parseListPeople,
+  parseSetMode,
   parseSetTrait,
   toPersonRowDto,
   toProfileDetailDto,
 } from './dto';
 
-type ResolverName = 'listPeople' | 'getProfile' | 'setTrait' | 'applyPreset';
+type ResolverName = 'listPeople' | 'getProfile' | 'setTrait' | 'setMode';
 
 export interface ProfileResolverOptions {
   /** Decides whether the caller may use these resolvers and returns their accountId. Defaults to "any signed-in user". */
@@ -20,7 +20,7 @@ export interface ProfileResolverOptions {
   readonly names?: Partial<Record<ResolverName, string>>;
 }
 
-/** Inbound adapter: list, detail, manual trait adjustment and example profiles for one kind of subject. */
+/** Inbound adapter: list, detail, switching between automatic and manual mode, and manual adjustment of one kind of subject. */
 export function registerProfileResolvers(
   resolver: Resolver,
   service: ProfileService,
@@ -48,10 +48,10 @@ export function registerProfileResolvers(
     return toProfileDetailDto(detail);
   });
 
-  resolver.define(name('applyPreset'), async (request): Promise<ProfileDetailDto> => {
+  resolver.define(name('setMode'), async (request): Promise<ProfileDetailDto> => {
     const actorAccountId = await authorize(request.context);
-    const { accountId, color } = parseApplyPreset(request.payload);
-    const detail = await service.applyPreset(accountId, color, { type: 'user', accountId: actorAccountId });
+    const { accountId, mode } = parseSetMode(request.payload);
+    const detail = await service.setMode(accountId, mode, { type: 'user', accountId: actorAccountId });
     return toProfileDetailDto(detail);
   });
 }

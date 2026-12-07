@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  parseApplyPreset,
   parseGetProfile,
   parseListPeople,
+  parseSetMode,
   parseSetTrait,
   toPersonRowDto,
 } from '../../src/profile/controllers/dto';
@@ -56,15 +56,16 @@ describe('parseSetTrait', () => {
   });
 });
 
-describe('parseApplyPreset', () => {
-  it('accepts a colour and an account', () => {
-    expect(parseApplyPreset({ accountId: 'abc', color: 'I' })).toEqual({ accountId: 'abc', color: 'I' });
+describe('parseSetMode', () => {
+  it('accepts both modes', () => {
+    expect(parseSetMode({ accountId: 'abc', mode: 'MANUAL' })).toEqual({ accountId: 'abc', mode: 'MANUAL' });
+    expect(parseSetMode({ accountId: 'abc', mode: 'AUTOMATIC' })).toEqual({ accountId: 'abc', mode: 'AUTOMATIC' });
   });
 
-  it.each([[{ accountId: 'abc', color: 'Z' }], [{ accountId: 'abc' }], [{ color: 'D' }], [undefined]])(
+  it.each([[{ accountId: 'abc', mode: 'manual' }], [{ accountId: 'abc' }], [{ accountId: '', mode: 'MANUAL' }], [undefined]])(
     'rejects %j',
     (payload) => {
-      expect(() => parseApplyPreset(payload)).toThrow(ValidationError);
+      expect(() => parseSetMode(payload)).toThrow(ValidationError);
     },
   );
 });
@@ -79,7 +80,8 @@ describe('toPersonRowDto', () => {
       predominant: [],
       textsAnalysed: 0,
       textsRead: 0,
-      manuallyAdjusted: false,
+      mode: 'AUTOMATIC',
+      automaticAvailable: true,
     });
 
     expect('avatarUrl' in dto).toBe(false);

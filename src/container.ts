@@ -30,7 +30,14 @@ export function buildContainer() {
   const serviceDesks = new JsmServiceDeskAccessAdapter();
   const now = () => new Date();
 
-  const profile = new ProfileService(new SqlProfileRepository('user'), new JiraPersonDirectoryAdapter(), now);
+  const analysisState = new SqlAnalysisStateRepository();
+  const profile = new ProfileService(
+    new SqlProfileRepository('user'),
+    new JiraPersonDirectoryAdapter(),
+    now,
+    'user',
+    analysisState,
+  );
   const serviceProjects = new JsmServiceProjectsAdapter(now);
   const settings = new SettingsService(new SqlSettingsRepository(), now);
   return {
@@ -57,7 +64,7 @@ export function buildContainer() {
         new GraphConfluencePagesSource(now),
       ],
       analyzer: new ForgeLlmTraitAnalyzer(),
-      state: new SqlAnalysisStateRepository(),
+      state: analysisState,
       lease: new SqlRunLease(now),
       queue: new ForgeAnalysisQueue(),
       now,

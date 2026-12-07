@@ -3,6 +3,7 @@ import { CoachingService } from '../../src/coaching/services/coaching.service';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { ValidationError } from '../../src/shared/domain/errors';
 import { FakePersonDirectory, InMemoryProfileRepository } from '../profile/fakes';
+import { applyPreset } from '../profile/presets';
 
 const LAURA = { accountId: 'laura', displayName: 'Laura Gil' };
 const MARTA = { accountId: 'marta', displayName: 'Marta Ruiz' };
@@ -24,8 +25,8 @@ describe('CoachingService', () => {
   });
 
   it('advises on one suggestion per type plus the style tension when both profiles exist', async () => {
-    await profiles.applyPreset('laura', 'D', ACTOR);
-    await profiles.applyPreset('carlos', 'S', ACTOR);
+    await applyPreset(profiles, 'laura', 'D');
+    await applyPreset(profiles, 'carlos', 'S');
 
     const advice = await service.advise('laura', { receiver: 'Carlos' });
 
@@ -39,7 +40,7 @@ describe('CoachingService', () => {
   });
 
   it('still advises from the receiver alone when the author has no profile, and says so', async () => {
-    await profiles.applyPreset('carlos', 'C', ACTOR);
+    await applyPreset(profiles, 'carlos', 'C');
 
     const advice = await service.advise('laura', { receiver: 'Carlos' });
 
@@ -64,7 +65,7 @@ describe('CoachingService', () => {
   });
 
   it('prefers an exact name match over partial matches', async () => {
-    await profiles.applyPreset('marta', 'I', ACTOR);
+    await applyPreset(profiles, 'marta', 'I');
 
     const advice = await service.advise('laura', { receiver: 'marta ruiz' });
 
@@ -76,6 +77,7 @@ describe('CoachingService', () => {
   });
 
   it('mentions secondary colours instead of hiding them', async () => {
+    await profiles.setMode('carlos', 'MANUAL', ACTOR);
     await profiles.setTrait('carlos', 'direct', 8, ACTOR);
     await profiles.setTrait('carlos', 'decisive', 8, ACTOR);
     await profiles.setTrait('carlos', 'resultsOriented', 8, ACTOR);
@@ -117,7 +119,7 @@ describe('CoachingService', () => {
     });
 
     it('reads the style tension against the author profile', async () => {
-      await profiles.applyPreset('laura', 'D', ACTOR);
+      await applyPreset(profiles, 'laura', 'D');
 
       const advice = await service.advise('laura', { colors: ['S'] });
 
@@ -125,7 +127,7 @@ describe('CoachingService', () => {
     });
 
     it('wins over a receiver name when both are given', async () => {
-      await profiles.applyPreset('carlos', 'S', ACTOR);
+      await applyPreset(profiles, 'carlos', 'S');
 
       const advice = await service.advise('laura', { receiver: 'Carlos', colors: ['D'] });
 

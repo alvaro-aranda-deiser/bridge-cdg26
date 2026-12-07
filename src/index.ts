@@ -26,7 +26,7 @@ registerProfileResolvers(resolver, container.customerProfile, {
     listPeople: 'listCustomers',
     getProfile: 'getCustomer',
     setTrait: 'setCustomerTrait',
-    applyPreset: 'applyCustomerPreset',
+    setMode: 'setCustomerMode',
   },
   authorize: async (context) => {
     const accountId = requireUser(context);

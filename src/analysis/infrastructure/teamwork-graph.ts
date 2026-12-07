@@ -17,7 +17,7 @@ export interface GraphResponse {
   errors?: { message: string }[];
 }
 
-/** The Graph limits how fast one installation may ask. Reads are spaced out, and a refused one waits and tries again. */
+/** The Graph limits how fast one installation may ask and sometimes fails for a moment. Reads are spaced out, and a refused one waits and tries again. */
 const MIN_GAP_MS = 300;
 const RATE_LIMIT_RETRIES = 4;
 const RATE_LIMIT_BASE_WAIT_MS = 3_000;
@@ -25,6 +25,11 @@ let lastCallAt = 0;
 
 export function isRateLimit(message: string): boolean {
   return /rate limit|answered 429/i.test(message);
+}
+
+/** The Graph says "retry after a short delay" when its permission service blinks; the same wait fixes it. */
+export function isRetryable(message: string): boolean {
+  return isRateLimit(message) || /temporarily unavailable|retry after/i.test(message);
 }
 
 /** 3 s, 6 s, 12 s, 24 s: long enough for the Graph's window to clear, short enough for one run. */
@@ -50,7 +55,7 @@ export async function queryTeamworkGraph(
     try {
       return await callTeamworkGraph(context, query, variables);
     } catch (error) {
-      if (!(error instanceof Error) || !isRateLimit(error.message) || attempt >= RATE_LIMIT_RETRIES) throw error;
+      if (!(error instanceof Error) || !isRetryable(error.message) || attempt >= RATE_LIMIT_RETRIES) throw error;
       await pause(rateLimitWaitMs(attempt));
     }
   }

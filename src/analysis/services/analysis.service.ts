@@ -119,9 +119,10 @@ export class AnalysisService {
     const sources = this.deps.sources.filter((source) => enabledSources.includes(source.id));
     const ids = await this.deps.directory.listSubjectIds();
     const states = await this.deps.profiles.analysisStates(ids);
-    // People with the least data first: newcomers get a profile before veterans get a refresh.
+    // Manual profiles are left alone: nobody reads their texts. People with the least data go first: newcomers
+    // get a profile before veterans get a refresh.
     const subjects = ids
-      .filter((id) => states.get(id)?.state !== 'STABLE')
+      .filter((id) => states.get(id)?.mode !== 'MANUAL' && states.get(id)?.state !== 'STABLE')
       .sort((a, b) => (states.get(a)?.textsRead ?? 0) - (states.get(b)?.textsRead ?? 0) || a.localeCompare(b));
 
     let status: RunStatus = 'completed';
@@ -188,7 +189,7 @@ export class AnalysisService {
       const fresh = own.filter((item) => unseen.has(item.textId));
       const blank = fresh.filter((item) => item.text.trim() === '');
       if (blank.length > 0) {
-        await this.deps.state.markProcessed(source.id, blank.map((item) => item.textId), this.deps.now());
+        await this.deps.state.markProcessed(source.id, blank.map((item) => item.textId), this.deps.now(), subjectId);
       }
       const readable = fresh.filter((item) => item.text.trim() !== '');
 
@@ -244,9 +245,11 @@ export class AnalysisService {
         sourceId: source.id,
         texts: batch.length,
       });
-      await this.deps.state.markProcessed(source.id, batch.map((item) => item.textId), this.deps.now());
       run.progress.consecutiveFailures = 0;
+      // Not applied: the profile went manual or stable meanwhile. The texts stay unprocessed, so they are read
+      // later if the profile ever goes back to learning.
       if (!result.applied) return 'stable';
+      await this.deps.state.markProcessed(source.id, batch.map((item) => item.textId), this.deps.now(), subjectId);
       run.progress.texts += batch.length;
       run.progress.textsRead += weight;
       return result.state === 'STABLE' ? 'stable' : 'done';
@@ -278,7 +281,7 @@ export class AnalysisService {
       return 'done';
     }
     console.warn('The analyzer refused a text; it is skipped from now on.');
-    await this.deps.state.markProcessed(source.id, batch.map((item) => item.textId), this.deps.now());
+    await this.deps.state.markProcessed(source.id, batch.map((item) => item.textId), this.deps.now(), subjectId);
     return 'done';
   }
 

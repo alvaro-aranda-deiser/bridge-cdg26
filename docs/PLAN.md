@@ -34,7 +34,7 @@ There are **10 working days** until the 16th (3, 4, 7–11 and 14–16). Weekend
 
 Decision: **manual first, automation last.**
 
-1. **Manual profiles first.** Profiles are set by hand (with example presets). The coaching agent and the rest of the product work on those profiles.
+1. **Manual profiles first.** Profiles are set by hand (since D26, in an explicit manual mode). The coaching agent and the rest of the product work on those profiles.
 2. **Permissions next**, before any automated analysis.
 3. **Automated analysis with the Teamwork Graph last.**
 

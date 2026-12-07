@@ -54,4 +54,9 @@ export const PROFILE_MIGRATIONS: readonly Migration[] = [
       PRIMARY KEY (subject_id, source_id)
     )`,
   },
+  {
+    name: 'v015_profile_add_ai_traits',
+    // What the texts alone show, so Bridge can tell when a profile set by hand and the texts disagree.
+    sql: 'ALTER TABLE profile ADD COLUMN ai_traits TEXT NULL',
+  },
 ];

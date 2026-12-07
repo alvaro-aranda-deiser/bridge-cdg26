@@ -1,14 +1,24 @@
-import type { DiscColor, ProfileDetailDto } from '@contracts/profile/profile';
+import type { ProfileDetailDto, ProfileMode } from '@contracts/profile/profile';
 import Avatar from '@atlaskit/avatar';
 import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
+import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle } from '@atlaskit/modal-dialog';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { useCallback, useEffect, useState } from 'react';
 import type { ProfileApi } from '../api/profile-api';
 import { ConfidenceMeter } from './ConfidenceMeter';
-import { COLOR_META, COLOR_ORDER, COLOR_SOFT, TRAIT_LABEL, TRAITS_BY_COLOR, confidenceOf, basisLine } from './disc-meta';
+import {
+  COLOR_META,
+  COLOR_ORDER,
+  COLOR_SOFT,
+  TRAIT_LABEL,
+  TRAITS_BY_COLOR,
+  basisLine,
+  confidenceOf,
+  textsLabel,
+} from './disc-meta';
 import { DiscWheel } from './DiscWheel';
 import { ProfileBasis } from './ProfileBasis';
 import { ProfileDialog } from './ProfileDialog';
@@ -19,7 +29,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error';
 }
 
-/** Person detail: wheel, colour cards, traits, how to write to them, what it is based on, and quick example profiles. */
+/** Person detail: wheel, colour cards, traits, how to write to them, and what the profile is based on, with its mode. */
 export function ProfileView({
   api,
   accountId,
@@ -50,11 +60,11 @@ export function ProfileView({
     reload();
   }, [reload]);
 
-  const fill = (color: DiscColor) => {
+  const switchMode = (mode: ProfileMode) => {
     setBusy(true);
     setError(null);
     api
-      .applyPreset({ accountId, color })
+      .setMode(accountId, mode)
       .then((profile) => {
         setLoad({ status: 'ready', profile });
         onChanged();
@@ -86,8 +96,8 @@ export function ProfileView({
           profile={load.profile}
           error={error}
           busy={busy}
-          onFill={fill}
           onEdit={() => setEditing(true)}
+          onSwitchMode={switchMode}
         />
       )}
       {editing && (
@@ -101,15 +111,16 @@ function Ready({
   profile,
   error,
   busy,
-  onFill,
   onEdit,
+  onSwitchMode,
 }: {
   profile: ProfileDetailDto;
   error: string | null;
   busy: boolean;
-  onFill: (color: DiscColor) => void;
   onEdit: () => void;
+  onSwitchMode: (mode: ProfileMode) => void;
 }) {
+  const [switchingTo, setSwitchingTo] = useState<ProfileMode | null>(null);
   const confidence = confidenceOf(profile);
   return (
     <>
@@ -123,27 +134,57 @@ function Ready({
           </div>
         </div>
         <div className="detail-actions">
-          <Button appearance="primary" onClick={onEdit}>
-            Adjust traits
-          </Button>
+          {profile.mode === 'AUTOMATIC' ? (
+            <Button appearance="primary" isDisabled={busy} onClick={() => setSwitchingTo('MANUAL')}>
+              Switch to manual mode
+            </Button>
+          ) : (
+            <>
+              <Button appearance="primary" onClick={onEdit}>
+                Adjust traits
+              </Button>
+              {profile.automaticAvailable && (
+                <Button isDisabled={busy} onClick={() => setSwitchingTo('AUTOMATIC')}>
+                  Switch to automatic mode
+                </Button>
+              )}
+            </>
+          )}
         </div>
       </header>
 
       {error && (
         <div className="banner">
-          <SectionMessage appearance="error" title="Could not apply the example">
+          <SectionMessage appearance="error" title="Could not update the profile">
             <p>{error}</p>
           </SectionMessage>
         </div>
       )}
 
+      {switchingTo && (
+        <ModeDialog
+          profile={profile}
+          target={switchingTo}
+          onCancel={() => setSwitchingTo(null)}
+          onConfirm={() => {
+            const mode = switchingTo;
+            setSwitchingTo(null);
+            onSwitchMode(mode);
+          }}
+        />
+      )}
+
       {profile.state === 'NO_DATA' && (
         <div className="banner">
           <SectionMessage title="No profile yet">
-            <p>
-              Adjust the traits by hand, or start from an example profile below. Bridge only advises once a profile
-              exists.
-            </p>
+            {profile.mode === 'AUTOMATIC' ? (
+              <p>
+                In automatic mode Bridge builds the profile from what {profile.displayName} writes, when the analysis
+                runs. To set the traits yourself, switch to manual mode. Bridge only advises once a profile exists.
+              </p>
+            ) : (
+              <p>Use "Adjust traits" to set the profile by hand. Bridge only advises once a profile exists.</p>
+            )}
           </SectionMessage>
         </div>
       )}
@@ -229,21 +270,75 @@ function Ready({
               </div>
             ))}
           </section>
-
-          <section className="card">
-            <Heading size="small">Example profiles</Heading>
-            <p className="muted">Fill every trait from a typical profile of one colour. Existing values are replaced.</p>
-            <div className="toolbar">
-              {COLOR_ORDER.map((color) => (
-                <Button key={color} isDisabled={busy} onClick={() => onFill(color)}>
-                  {COLOR_META[color].name}
-                </Button>
-              ))}
-            </div>
-          </section>
-
         </div>
       </div>
     </>
+  );
+}
+
+/** Asks before a profile changes mode, saying plainly what stops and what is kept. */
+function ModeDialog({
+  profile,
+  target,
+  onCancel,
+  onConfirm,
+}: {
+  profile: ProfileDetailDto;
+  target: ProfileMode;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const manual = target === 'MANUAL';
+  const texts = textsLabel(profile.textsAnalysed);
+  return (
+    <Modal onClose={onCancel} width="medium" label={manual ? 'Switch to manual mode' : 'Switch to automatic mode'}>
+      <ModalHeader>
+        <ModalTitle>{manual ? 'Switch to manual mode?' : 'Switch to automatic mode?'}</ModalTitle>
+      </ModalHeader>
+      <ModalBody>
+        {manual ? (
+          <>
+            <p>
+              <strong>Automatic analysis will be turned off for {profile.displayName}.</strong> Bridge stops reading
+              their texts and never changes their profile on its own: you set the traits by hand.
+            </p>
+            {profile.textsAnalysed > 0 && (
+              <p>
+                The {texts} analysed so far are kept aside, not used. If you switch back to automatic they count again
+                and are not analysed twice.
+              </p>
+            )}
+            {profile.state !== 'NO_DATA' && <p>The current traits stay as the starting point for your adjustments.</p>}
+          </>
+        ) : (
+          <>
+            <p>
+              <strong>Automatic analysis will be turned on again for {profile.displayName}.</strong> The traits set by
+              hand are replaced by what the analysis shows.
+            </p>
+            {profile.automaticKept ? (
+              <p>
+                The {texts} analysed before are used again, and only texts not analysed yet are read in the next run.
+              </p>
+            ) : (
+              <p>
+                {profile.textsAnalysed > 0
+                  ? 'The earlier analysis of this profile was not kept, so it starts empty and their texts are read again in the next run.'
+                  : 'Their texts are read in the next analysis run.'}
+              </p>
+            )}
+          </>
+        )}
+        <p className="muted small">The change is recorded in the history with your name.</p>
+      </ModalBody>
+      <ModalFooter>
+        <Button appearance="subtle" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button appearance="primary" onClick={onConfirm}>
+          {manual ? 'Switch to manual mode' : 'Switch to automatic mode'}
+        </Button>
+      </ModalFooter>
+    </Modal>
   );
 }

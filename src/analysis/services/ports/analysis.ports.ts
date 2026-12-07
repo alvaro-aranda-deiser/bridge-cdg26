@@ -21,7 +21,9 @@ export interface AnalysisStateRepository {
   /** Of these text ids, the ones not analysed before. */
   filterUnprocessed(sourceId: string, textIds: readonly string[]): Promise<string[]>;
   /** Remembers only source and text identifiers and the date, so a text is never counted twice. */
-  markProcessed(sourceId: string, textIds: readonly string[], at: Date): Promise<void>;
+  markProcessed(sourceId: string, textIds: readonly string[], at: Date, subjectId: string): Promise<void>;
+  /** Forgets one person's cursors and processed texts, so the next run reads their texts again. */
+  forgetSubject(subjectId: string): Promise<void>;
   recordRun(summary: RunSummary): Promise<void>;
   lastRun(): Promise<RunSummary | undefined>;
 }

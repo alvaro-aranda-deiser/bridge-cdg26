@@ -56,6 +56,8 @@ export const COLOR_SOFT: Record<DiscColor, { bar: string; bg: string; fg: string
 export interface Confidence {
   readonly level: 0 | 1 | 2 | 3;
   readonly label: string;
+  /** A profile set by hand has no confidence to measure: it shows its mode instead of the meter. */
+  readonly manual?: boolean;
 }
 
 /** "1 text" or "5 texts". Every analysed text counts once here, whatever weight it has in the confidence. */
@@ -70,17 +72,23 @@ export const SOURCE_META: Record<string, { label: string; singular: string; plur
   'confluence-pages': { label: 'Confluence pages', singular: 'Confluence page', plural: 'Confluence pages', color: '#CD519D' },
 };
 
-/** How much Bridge trusts a profile: none, low (some texts, no profile yet), medium (learning) or high (stable). */
-export function confidenceOf(person: Pick<PersonRowDto, 'state' | 'textsRead'>): Confidence {
+/**
+ * How much Bridge trusts an automatic profile: none, low (some texts, no profile yet), medium (learning) or high
+ * (stable). A manual profile is not measured: it is as good as what someone set.
+ */
+export function confidenceOf(person: Pick<PersonRowDto, 'state' | 'textsRead' | 'mode'>): Confidence {
+  if (person.mode === 'MANUAL') {
+    return person.state === 'NO_DATA' ? { level: 0, label: 'No data' } : { level: 0, label: 'Manual', manual: true };
+  }
   if (person.state === 'STABLE') return { level: 3, label: 'High' };
   if (person.state === 'LEARNING') return { level: 2, label: 'Medium' };
   return person.textsRead > 0 ? { level: 1, label: 'Low' } : { level: 0, label: 'No data' };
 }
 
 /** One line on what a profile rests on, for the table and the profile header. */
-export function basisLine(person: Pick<PersonRowDto, 'manuallyAdjusted' | 'textsAnalysed'>): string {
-  const parts: string[] = [];
-  if (person.manuallyAdjusted) parts.push('Set manually');
-  if (person.textsAnalysed > 0) parts.push(`${textsLabel(person.textsAnalysed)} analysed`);
-  return parts.length > 0 ? parts.join(' · ') : 'Nothing yet';
+export function basisLine(person: Pick<PersonRowDto, 'mode' | 'textsAnalysed'>): string {
+  if (person.mode === 'MANUAL') {
+    return person.textsAnalysed > 0 ? `Manual · ${textsLabel(person.textsAnalysed)} kept aside` : 'Manual';
+  }
+  return person.textsAnalysed > 0 ? `${textsLabel(person.textsAnalysed)} analysed` : 'Nothing yet';
 }

@@ -28,9 +28,9 @@ describe('profile resolvers authorization', () => {
   it('denies every resolver when the authorizer denies, whatever the payload', async () => {
     const { handlers } = register(deny);
 
-    expect([...handlers.keys()].sort()).toEqual(['applyPreset', 'getProfile', 'listPeople', 'setTrait']);
+    expect([...handlers.keys()].sort()).toEqual(['getProfile', 'listPeople', 'setMode', 'setTrait']);
     for (const handler of handlers.values()) {
-      await expect(handler({ payload: { accountId: 'marta', color: 'D', trait: 'direct', value: 5 }, context: {} })).rejects.toBeInstanceOf(
+      await expect(handler({ payload: { accountId: 'marta', mode: 'MANUAL', trait: 'direct', value: 5 }, context: {} })).rejects.toBeInstanceOf(
         AccessDeniedError,
       );
     }
@@ -41,16 +41,17 @@ describe('profile resolvers authorization', () => {
       listPeople: 'listCustomers',
       getProfile: 'getCustomer',
       setTrait: 'setCustomerTrait',
-      applyPreset: 'applyCustomerPreset',
+      setMode: 'setCustomerMode',
     });
 
-    expect([...handlers.keys()].sort()).toEqual(['applyCustomerPreset', 'getCustomer', 'listCustomers', 'setCustomerTrait']);
+    expect([...handlers.keys()].sort()).toEqual(['getCustomer', 'listCustomers', 'setCustomerMode', 'setCustomerTrait']);
     expect(await handlers.get('listCustomers')?.({ payload: {}, context: {} })).toHaveLength(1);
   });
 
   it('records the authorized caller as the author of a change', async () => {
     const { handlers, repository } = register(async () => 'agent-1');
 
+    await handlers.get('setMode')?.({ payload: { accountId: 'marta', mode: 'MANUAL' }, context: {} });
     await handlers.get('setTrait')?.({ payload: { accountId: 'marta', trait: 'direct', value: 7 }, context: {} });
 
     // The history is still stored, though no screen shows it.
