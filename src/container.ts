@@ -28,10 +28,9 @@ import { WhoAmIService } from './user/services/who-am-i.service';
 export function buildContainer() {
   const currentUser = new JiraCurrentUserAdapter();
   const serviceDesks = new JsmServiceDeskAccessAdapter();
-  const profiles = new SqlProfileRepository();
   const now = () => new Date();
 
-  const profile = new ProfileService(profiles, new JiraPersonDirectoryAdapter(), now);
+  const profile = new ProfileService(new SqlProfileRepository('user'), new JiraPersonDirectoryAdapter(), now);
   const serviceProjects = new JsmServiceProjectsAdapter(now);
   const settings = new SettingsService(new SqlSettingsRepository(), now);
   return {
@@ -39,7 +38,12 @@ export function buildContainer() {
     access: new AccessService(new JiraSiteAdminAdapter(), serviceDesks),
     profile,
     /** Same profile logic, but over JSM customers limited to the desks where the caller is an agent. */
-    customerProfile: new ProfileService(profiles, new JsmCustomerDirectoryAdapter(serviceDesks), now, 'customer'),
+    customerProfile: new ProfileService(
+      new SqlProfileRepository('customer'),
+      new JsmCustomerDirectoryAdapter(serviceDesks),
+      now,
+      'customer',
+    ),
     coaching: new CoachingService(profile),
     progress: new ProgressService(new SqlConsultationRepository(), new JiraReceiverNamesAdapter(), now),
     settings,

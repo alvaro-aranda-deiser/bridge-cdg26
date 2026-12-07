@@ -26,6 +26,20 @@ export interface ProfileChangeRow {
   changed_at: string;
 }
 
+/**
+ * Profiles are stored by `subject_id` alone, but one account can be a Jira user and a JSM customer at once and the
+ * two must not share a profile. Customers get a prefix; users keep the bare account id, so existing rows stay valid.
+ */
+const CUSTOMER_PREFIX = 'customer:';
+
+export function storageKey(kind: SubjectKind, subjectId: string): string {
+  return kind === 'customer' ? `${CUSTOMER_PREFIX}${subjectId}` : subjectId;
+}
+
+export function subjectIdOf(storedKey: string): string {
+  return storedKey.startsWith(CUSTOMER_PREFIX) ? storedKey.slice(CUSTOMER_PREFIX.length) : storedKey;
+}
+
 /** `YYYY-MM-DD HH:MM:SS.mmm` in UTC, the DATETIME(3) format. */
 export function formatSqlDate(date: Date): string {
   return date.toISOString().replace('T', ' ').replace('Z', '');
@@ -58,7 +72,7 @@ function serialiseTraits(traits: TraitScores): string {
 /** Parameters in the column order used by the repository's INSERT. */
 export function profileToParams(profile: Profile): [string, string, string, number, number, string, number] {
   return [
-    profile.subjectId,
+    storageKey(profile.kind, profile.subjectId),
     profile.kind,
     serialiseTraits(profile.traits),
     profile.manuallyAdjusted ? 1 : 0,
@@ -71,7 +85,7 @@ export function profileToParams(profile: Profile): [string, string, string, numb
 
 export function rowToProfile(row: ProfileRow): Profile {
   return {
-    subjectId: row.subject_id,
+    subjectId: subjectIdOf(row.subject_id),
     kind: row.kind as SubjectKind,
     traits: parseTraits(row.traits),
     manuallyAdjusted: row.manually_adjusted === 1,
@@ -84,10 +98,11 @@ export function rowToProfile(row: ProfileRow): Profile {
 export function changeToParams(
   id: string,
   change: ProfileChange,
+  kind: SubjectKind = 'user',
 ): [string, string, string, number, number, string, string | null, string | null, string] {
   return [
     id,
-    change.subjectId,
+    storageKey(kind, change.subjectId),
     change.trait,
     change.from,
     change.to,
@@ -104,7 +119,7 @@ export function rowToChange(row: ProfileChangeRow): ProfileChange {
       ? { type: 'user', accountId: row.author_account_id }
       : { type: 'ai' };
   return {
-    subjectId: row.subject_id,
+    subjectId: subjectIdOf(row.subject_id),
     trait: row.trait as TraitKey,
     from: row.from_value,
     to: row.to_value,

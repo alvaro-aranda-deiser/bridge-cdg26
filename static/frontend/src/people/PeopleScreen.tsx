@@ -2,6 +2,7 @@ import type { DiscColor, PersonRowDto } from '@contracts/profile/profile';
 import Button from '@atlaskit/button/new';
 import SectionMessage from '@atlaskit/section-message';
 import Textfield from '@atlaskit/textfield';
+import Toggle from '@atlaskit/toggle';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ProfileApi } from '../api/profile-api';
 import { COLOR_META, COLOR_ORDER } from './disc-meta';
@@ -28,6 +29,7 @@ export function PeopleScreen({
   const [query, setQuery] = useState('');
   const [color, setColor] = useState<DiscColor | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [onlyProfiled, setOnlyProfiled] = useState(false);
 
   const refresh = useCallback(() => {
     api
@@ -47,9 +49,10 @@ export function PeopleScreen({
     return people.filter(
       (person) =>
         (needle === '' || person.displayName.toLowerCase().includes(needle)) &&
-        (color === null || person.predominant.includes(color)),
+        (color === null || person.predominant.includes(color)) &&
+        (!onlyProfiled || person.state !== 'NO_DATA' || person.textsAnalysed > 0),
     );
-  }, [people, query, color]);
+  }, [people, query, color, onlyProfiled]);
 
   if (selected !== null) {
     return (
@@ -98,6 +101,14 @@ export function PeopleScreen({
             </Button>
           ))}
         </div>
+        <label className="only-profiled" htmlFor="only-profiled">
+          <Toggle
+            id="only-profiled"
+            isChecked={onlyProfiled}
+            onChange={(event) => setOnlyProfiled(event.currentTarget.checked)}
+          />
+          <span className="muted small">Only people with a profile</span>
+        </label>
       </div>
       <div className="table-card">
         <PeopleTable people={visible} isLoading={isLoading} emptyHint={emptyHint} onSelect={setSelected} />

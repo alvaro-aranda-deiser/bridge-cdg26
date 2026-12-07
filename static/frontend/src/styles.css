@@ -41,6 +41,7 @@ body {
 
 .brand {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
@@ -87,6 +88,13 @@ body {
   border-radius: 8px;
   padding: 8px 12px 12px;
   overflow-x: auto;
+  /* Shadows on the edges that have more table behind them, so a cut-off column is not a surprise */
+  background:
+    linear-gradient(to right, var(--ds-surface-raised, #fff) 30%, rgba(255, 255, 255, 0)) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--ds-surface-raised, #fff) 30%, rgba(255, 255, 255, 0)) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(9, 30, 66, 0.22), rgba(9, 30, 66, 0)) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(9, 30, 66, 0.22), rgba(9, 30, 66, 0)) right center / 14px 100% no-repeat scroll,
+    var(--ds-surface-raised, #fff);
 }
 
 .footnote {
@@ -883,4 +891,35 @@ body {
 
 .basis-share {
   text-align: right;
+}
+
+/* Narrow screens: the tagline goes, and the header actions drop under the name instead of squeezing it */
+@media (max-width: 640px) {
+  .brand-tagline {
+    display: none;
+  }
+
+  .brand-actions {
+    flex-basis: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+}
+
+.only-profiled {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.dialog-loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+.traits-card .trait-group:first-of-type {
+  margin-top: 14px;
 }

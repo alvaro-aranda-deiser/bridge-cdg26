@@ -82,12 +82,26 @@ function ByColor({ progress }: { progress: ProgressDto }) {
                 {COLOR_META[color].name}
               </span>
               <span className="muted">
-                Before {format(entry?.before ?? null)} · Now <strong>{format(entry?.after ?? null)}</strong>
+                {entry?.before == null ? (
+                  entry?.after == null ? (
+                    'No suggestions yet'
+                  ) : (
+                    <>
+                      Now <strong>{format(entry.after)}</strong> · nothing to compare with yet
+                    </>
+                  )
+                ) : (
+                  <>
+                    Before {format(entry.before)} · Now <strong>{format(entry.after ?? null)}</strong>
+                  </>
+                )}
               </span>
             </div>
-            <div className="mini-track">
-              <div className="mini-fill mini-before" style={{ width: width(entry?.before ?? null) }} />
-            </div>
+            {entry?.before != null && (
+              <div className="mini-track">
+                <div className="mini-fill mini-before" style={{ width: width(entry.before) }} />
+              </div>
+            )}
             <div className="mini-track">
               <div className="mini-fill mini-after" style={{ width: width(entry?.after ?? null) }} />
             </div>

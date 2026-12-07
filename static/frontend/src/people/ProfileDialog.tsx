@@ -84,7 +84,11 @@ function ProfileDialogContent({
         <ModalTitle>{load.status === 'ready' ? load.profile.displayName : 'DISC profile'}</ModalTitle>
       </ModalHeader>
       <ModalBody>
-        {load.status === 'loading' && <Spinner label="Loading profile" />}
+        {load.status === 'loading' && (
+          <div className="dialog-loading">
+            <Spinner size="large" label="Loading profile" />
+          </div>
+        )}
         {load.status === 'error' && (
           <SectionMessage appearance="error" title="Could not load the profile">
             <p>{load.message}</p>

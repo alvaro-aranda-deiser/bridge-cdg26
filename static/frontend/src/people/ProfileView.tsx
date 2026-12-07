@@ -210,7 +210,7 @@ function Ready({
             )}
           </section>
 
-          <section className="card">
+          <section className="card traits-card">
             <Heading size="small">Traits</Heading>
             {COLOR_ORDER.map((color) => (
               <div key={color} className="trait-group">

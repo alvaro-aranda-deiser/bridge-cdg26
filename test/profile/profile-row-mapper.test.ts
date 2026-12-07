@@ -8,6 +8,8 @@ import {
   profileToParams,
   rowToChange,
   rowToProfile,
+  storageKey,
+  subjectIdOf,
 } from '../../src/profile/infrastructure/profile-row-mapper';
 
 const PROFILE: Profile = {
@@ -151,5 +153,51 @@ describe('change mapping', () => {
 
     expect(params[6]).toBeNull();
     expect(rowToChange(changeRow(params))).toEqual(aiChange);
+  });
+});
+
+describe('user and customer profiles of the same account', () => {
+  it('are stored under different keys, so they never share a row', () => {
+    expect(storageKey('user', 'abc')).toBe('abc');
+    expect(storageKey('customer', 'abc')).toBe('customer:abc');
+    expect(storageKey('user', 'abc')).not.toBe(storageKey('customer', 'abc'));
+  });
+
+  it('give back the plain account id whichever key was stored', () => {
+    expect(subjectIdOf(storageKey('user', 'abc'))).toBe('abc');
+    expect(subjectIdOf(storageKey('customer', 'abc'))).toBe('abc');
+  });
+
+  it('round-trip a customer profile with its own account id', () => {
+    const customer: Profile = { ...PROFILE, kind: 'customer' };
+    const params = profileToParams(customer);
+
+    expect(params[0]).toBe('customer:marta');
+    expect(
+      rowToProfile({
+        subject_id: params[0],
+        kind: params[1],
+        traits: params[2],
+        manually_adjusted: params[3],
+        texts_read: params[4],
+        updated_at: '2026-12-07 10:00:00.123',
+        texts_weight: params[6],
+      }),
+    ).toEqual(customer);
+  });
+
+  it('keys a change by the kind of the profile it belongs to', () => {
+    const change: ProfileChange = {
+      subjectId: 'marta',
+      trait: 'patient',
+      from: 0,
+      to: 9,
+      author: { type: 'ai' },
+      at: new Date('2026-12-07T10:00:00.000Z'),
+    };
+
+    expect(changeToParams('id', change, 'customer')[1]).toBe('customer:marta');
+    expect(changeToParams('id', change)[1]).toBe('marta');
+    expect(rowToChange(changeRow(changeToParams('id', change, 'customer')))).toEqual(change);
   });
 });

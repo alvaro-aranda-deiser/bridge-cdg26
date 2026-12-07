@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import sql from '@forge/sql';
-import type { Profile, ProfileChange, SourceTexts } from '../services/domain/profile';
+import type { Profile, ProfileChange, SourceTexts, SubjectKind } from '../services/domain/profile';
 import type { ProfileRepository } from '../services/ports/profile.repository';
 import {
   type ProfileChangeRow,
@@ -9,6 +9,8 @@ import {
   profileToParams,
   rowToChange,
   rowToProfile,
+  storageKey,
+  subjectIdOf,
 } from './profile-row-mapper';
 
 /** Keeps each IN (...) list, and so each request, small. */
@@ -19,12 +21,14 @@ const PROFILE_COLUMNS = 'subject_id, kind, traits, manually_adjusted, texts_read
 const CHANGE_COLUMNS =
   'id, subject_id, trait, from_value, to_value, author_type, author_account_id, reason, changed_at';
 
-/** Adapter: profiles and their history in Forge SQL. */
+/** Adapter: profiles and their history in Forge SQL, for one kind of subject (Jira users or JSM customers). */
 export class SqlProfileRepository implements ProfileRepository {
+  constructor(private readonly kind: SubjectKind = 'user') {}
+
   async find(subjectId: string): Promise<Profile | undefined> {
     const result = await sql
       .prepare<ProfileRow>(`SELECT ${PROFILE_COLUMNS} FROM profile WHERE subject_id = ?`)
-      .bindParams(subjectId)
+      .bindParams(storageKey(this.kind, subjectId))
       .execute();
     const row = result.rows[0];
     return row ? rowToProfile(row) : undefined;
@@ -33,7 +37,7 @@ export class SqlProfileRepository implements ProfileRepository {
   async findMany(subjectIds: readonly string[]): Promise<Profile[]> {
     const profiles: Profile[] = [];
     for (let start = 0; start < subjectIds.length; start += FIND_MANY_CHUNK) {
-      const chunk = subjectIds.slice(start, start + FIND_MANY_CHUNK);
+      const chunk = subjectIds.slice(start, start + FIND_MANY_CHUNK).map((id) => storageKey(this.kind, id));
       const placeholders = chunk.map(() => '?').join(', ');
       const result = await sql
         .prepare<ProfileRow>(`SELECT ${PROFILE_COLUMNS} FROM profile WHERE subject_id IN (${placeholders})`)
@@ -60,7 +64,7 @@ export class SqlProfileRepository implements ProfileRepository {
   async appendChange(change: ProfileChange): Promise<void> {
     await sql
       .prepare(`INSERT INTO profile_change (${CHANGE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bindParams(...changeToParams(randomUUID(), change))
+      .bindParams(...changeToParams(randomUUID(), change, this.kind))
       .execute();
   }
 
@@ -70,7 +74,7 @@ export class SqlProfileRepository implements ProfileRepository {
         `SELECT ${CHANGE_COLUMNS} FROM profile_change WHERE subject_id = ?
          ORDER BY changed_at DESC LIMIT ${HISTORY_LIMIT}`,
       )
-      .bindParams(subjectId)
+      .bindParams(storageKey(this.kind, subjectId))
       .execute();
     return result.rows.map(rowToChange);
   }
@@ -81,14 +85,14 @@ export class SqlProfileRepository implements ProfileRepository {
         `INSERT INTO profile_source_text (subject_id, source_id, texts, weight) VALUES (?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE texts = texts + VALUES(texts), weight = weight + VALUES(weight)`,
       )
-      .bindParams(subjectId, sourceId, texts, weight)
+      .bindParams(storageKey(this.kind, subjectId), sourceId, texts, weight)
       .execute();
   }
 
   async listSourceTexts(subjectIds: readonly string[]): Promise<Map<string, SourceTexts[]>> {
     const bySubject = new Map<string, SourceTexts[]>();
     for (let start = 0; start < subjectIds.length; start += FIND_MANY_CHUNK) {
-      const chunk = subjectIds.slice(start, start + FIND_MANY_CHUNK);
+      const chunk = subjectIds.slice(start, start + FIND_MANY_CHUNK).map((id) => storageKey(this.kind, id));
       const placeholders = chunk.map(() => '?').join(', ');
       const result = await sql
         .prepare<SourceTextsRow>(
@@ -98,9 +102,10 @@ export class SqlProfileRepository implements ProfileRepository {
         .bindParams(...chunk)
         .execute();
       for (const row of result.rows) {
-        const list = bySubject.get(row.subject_id) ?? [];
+        const subjectId = subjectIdOf(row.subject_id);
+        const list = bySubject.get(subjectId) ?? [];
         list.push({ sourceId: row.source_id, texts: Number(row.texts), weight: Number(row.weight) });
-        bySubject.set(row.subject_id, list);
+        bySubject.set(subjectId, list);
       }
     }
     return bySubject;
