@@ -187,3 +187,7 @@ Supersedes the scoring of D14. Bridge measures behaviour, not capability, so nob
 ## D30 · 2026-12-07 · Predominant keeps the 10-point margin, only over the average; above average only in the profile
 
 **Decision.** Predominant = the highest colour plus any other colour that is over the average (50) and less than 10 points below the highest, so a person can have several. No colour over the average means no predominant (balanced profile). `PREDOMINANT_MARGIN` is back. The tables (People, Customers) list every predominant colour and nothing else; *above average* (over 50 but not predominant) is shown only in the profile, so the Predominant column does not get confusing.
+
+## D31 · 2026-12-07 · Wording: communicate, not write/read
+
+**Decision.** The product language moves from "write to people the way they read" to **"communicate with people the way they expect"**: tagline, screen intros, "How to communicate with X", the DISC guide, the README, the Rovo agent (description, starters, prompt, action descriptions) and error messages. What stays: texts about the analysis (it reads written text from the Teamwork Graph) and the coaching advice itself, which still reviews written drafts ("message", "draft"). The internal name `WRITING_TIP` became `COMMUNICATION_TIP`.

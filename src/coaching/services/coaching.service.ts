@@ -53,7 +53,7 @@ export interface AdviceTarget {
   readonly colors?: readonly DiscColor[] | undefined;
 }
 
-/** Turns the receiver's and the author's profiles into advice about how to write a message. It never sees the draft. */
+/** Turns the receiver's and the author's profiles into advice about how to communicate with someone. It never sees the draft. */
 export class CoachingService {
   constructor(private readonly profiles: ProfileService) {}
 
@@ -75,7 +75,7 @@ export class CoachingService {
   private async adviseForPerson(authorAccountId: string, receiverQuery: string): Promise<CoachingAdvice> {
     const query = receiverQuery.trim();
     if (query.length === 0 || query.length > MAX_QUERY_LENGTH) {
-      throw new ValidationError('Say who you are writing to (up to 200 characters) or which colours predominate in them');
+      throw new ValidationError('Say who you are communicating with (up to 200 characters) or which colours predominate in them');
     }
 
     const matches = await this.profiles.listPeople({ query });

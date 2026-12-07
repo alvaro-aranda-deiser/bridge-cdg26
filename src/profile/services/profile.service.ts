@@ -55,7 +55,7 @@ export interface AnalysisState {
 
 export interface ProfileDetail extends PersonRow {
   readonly traits: TraitScores;
-  /** How to write to this person, one entry per predominant colour. Empty while there is no data. */
+  /** How to communicate with this person, one entry per predominant colour. Empty while there is no data. */
   readonly guidance: GuidanceEntry[];
   /** Where the analysed texts came from. In manual mode they are the ones kept aside, no longer in use. */
   readonly sources: SourceTexts[];

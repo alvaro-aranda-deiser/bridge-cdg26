@@ -1,6 +1,6 @@
 import type { DiscColor } from './disc';
 
-/** How to write to someone whose predominant colour is X. Advice, never a judgement of the person. */
+/** How to communicate with someone whose predominant colour is X. Advice, never a judgement of the person. */
 export interface ColorGuidance {
   readonly summary: string;
   readonly dos: readonly string[];

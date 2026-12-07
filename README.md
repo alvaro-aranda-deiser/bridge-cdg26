@@ -9,17 +9,17 @@ Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 ## What it does
 
 - **People.** Every teammate has a DISC profile (Dominance, Influence, Steadiness, Conscientiousness) made of 12 traits. Everybody shares the same 200 points among them (1 to 33 per trait), because Bridge describes how people behave, not how capable they are. Anyone can read it; each profile is either **automatic** (built from what the person writes, the default) or **manual** (set by hand with sliders; the analysis then leaves it alone). Switching to manual is explicit, and switching back reuses the texts already analysed.
-- **Bridge Coach (Rovo agent).** Tell it who you are writing to and what you want to say. It explains how that person prefers to read, where your style may clash with theirs, and what to adjust. It never rewrites your message unless asked, and it makes no judgements about people.
+- **Bridge Coach (Rovo agent).** Tell it who you want to communicate with and what you want to say. It explains how that person expects to be communicated with, where your style may clash with theirs, and what to adjust. It never rewrites your message unless asked, and it makes no judgements about people.
 - **Customers.** Jira Service Management agents see the customers of the service desks they work in, with the same profile design.
 - **My progress.** Each person sees their own coaching usage: counters and trend only, never the text.
 - **Automatic analysis.** An optional AI step refines profiles from what people write, read through the Teamwork Graph. See below.
 - **Settings.** Jira site admins switch AI tuning on or off, choose which sources are read, and can run the analysis on demand.
 
-Bridge advises how to word a message. It does not rank, score or compare people.
+Bridge advises how to communicate with people. It does not rank, score or compare people.
 
 ## DISC in one minute
 
-DISC is a simple, widely used model of **communication style**. It describes how someone tends to work and to prefer being written to, along two axes: how outgoing and fast-paced they are, and whether they focus more on tasks or on people. That gives four styles:
+DISC is a simple, widely used model of **communication style**. It describes how someone tends to work and to expect to be communicated with, along two axes: how outgoing and fast-paced they are, and whether they focus more on tasks or on people. That gives four styles:
 
 ```mermaid
 quadrantChart
@@ -36,7 +36,7 @@ quadrantChart
     "I": [0.80, 0.20] radius: 16, color: #E2B203
 ```
 
-| | Style | Sounds like | What helps when writing to them |
+| | Style | Sounds like | What helps when communicating with them |
 |---|---|---|---|
 | 🟥 **D** | Dominance | Direct, decisive, results-driven | Lead with the decision you need, keep it short, say by when |
 | 🟨 **I** | Influence | Enthusiastic, sociable, persuasive | Open warmly, share the big picture first, acknowledge their ideas |

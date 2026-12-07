@@ -59,7 +59,7 @@ export interface GuidanceDto {
 
 export interface ProfileDetailDto extends PersonRowDto {
   readonly traits: TraitScoresDto;
-  /** How to write to this person, one entry per predominant colour. */
+  /** How to communicate with this person, one entry per predominant colour. */
   readonly guidance: GuidanceDto[];
   /** Where the analysed texts came from. In manual mode they are kept aside, no longer in use. */
   readonly sources: ProfileSourceDto[];

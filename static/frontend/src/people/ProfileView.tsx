@@ -30,7 +30,7 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error';
 }
 
-/** Person detail: wheel, colour cards, traits, how to write to them, and what the profile is based on, with its mode. */
+/** Person detail: wheel, colour cards, traits, how to communicate with them, and what the profile is based on, with its mode. */
 export function ProfileView({
   api,
   accountId,
@@ -219,7 +219,7 @@ function Ready({
           <ProfileBasis profile={profile} />
 
           <section className="card">
-            <Heading size="small">How to write to {profile.displayName}</Heading>
+            <Heading size="small">How to communicate with {profile.displayName}</Heading>
             {profile.guidance.length === 0 ? (
               <p className="muted">
                 {profile.scores

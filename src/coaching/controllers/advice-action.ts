@@ -29,7 +29,7 @@ export function parseAdviceInput(payload: unknown): AdviceInput {
   if (colors !== undefined && typeof colors !== 'string') throw new ValidationError('colors must be text such as "D, I"');
   const hasReceiver = typeof receiver === 'string' && receiver.trim().length > 0;
   if (!hasReceiver && colors === undefined) {
-    throw new ValidationError('Say who you are writing to, or which colours predominate in them');
+    throw new ValidationError('Say who you are communicating with, or which colours predominate in them');
   }
   return {
     ...(hasReceiver ? { receiver } : {}),

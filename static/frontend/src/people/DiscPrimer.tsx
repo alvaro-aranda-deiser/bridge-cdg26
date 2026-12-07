@@ -3,7 +3,7 @@ import * as questionCircle from '@atlaskit/icon/core/question-circle';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle } from '@atlaskit/modal-dialog';
 import { useState } from 'react';
 import type { DiscColor } from '@contracts/profile/profile';
-import { COLOR_META, COLOR_SOFT, WRITING_TIP } from './disc-meta';
+import { COLOR_META, COLOR_SOFT, COMMUNICATION_TIP } from './disc-meta';
 
 /**
  * The icon file is CommonJS: depending on the bundler its default import is the component or the module object,
@@ -41,7 +41,7 @@ function Tile({ color, column, row }: { color: DiscColor; column: number; row: n
       </div>
       <p className="disc-tile-text">{meta.summary}</p>
       <p className="disc-tile-tip">
-        <span className="disc-tile-tip-label">When writing to them:</span> {WRITING_TIP[color]}
+        <span className="disc-tile-tip-label">When communicating with them:</span> {COMMUNICATION_TIP[color]}
       </p>
     </div>
   );

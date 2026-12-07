@@ -24,7 +24,7 @@ const CUSTOMERS = (
   <PeopleScreen
     api={customersApi}
     title="Customers"
-    intro="Customers of the service desks where you are an agent, with the DISC profile to use when you write to them."
+    intro="Customers of the service desks where you are an agent, with the DISC profile to use when you communicate with them."
     emptyHint="No customers match your filters."
     backLabel="Customers"
   />
@@ -68,7 +68,7 @@ export function App() {
           <line x1="3" y1="20" x2="25" y2="20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
         <span className="brand-name">Bridge</span>
-        <span className="brand-tagline">Write to people the way they read.</span>
+        <span className="brand-tagline">Communicate with people the way they expect.</span>
         <div className="brand-actions">
           <DiscGuideButton />
           {settings && (

@@ -9,11 +9,11 @@ modules:
   rovo:agent:
     - key: bridge-coach
       name: Bridge Coach
-      description: Helps you word a message for the person who will read it, based on their DISC profile.
+      description: Helps you communicate with someone the way they expect, based on their DISC profile.
       prompt: resource:agent-resource;prompts/bridge-coach.txt
       conversationStarters:
-        - I am going to write to Marta about a delayed release
-        - How should I word a request for someone who prefers details?
+        - I need to tell Marta about a delayed release
+        - How should I ask for something from someone who prefers details?
         - Where might my style clash with Carlos?
       actions:
         - get-communication-advice
@@ -23,7 +23,7 @@ modules:
       name: Get communication advice
       function: getCommunicationAdvice
       actionVerb: GET
-      description: Returns advice on how to word a message for a reader, from their DISC profile or the colours given, and where the user's style may clash with theirs. Needs the reader's name or colours.
+      description: Returns advice on how to communicate with someone, from their DISC profile or the colours given, and where the user's style may clash with theirs. Needs the person's name or colours.
       inputs:
         receiver:
           title: Receiver
@@ -34,7 +34,7 @@ modules:
           title: Colors
           type: string
           required: false
-          description: DISC colours that predominate in the reader, main one first, for example "D" or "D, I". Use letters D, I, S, C. If given, they are used instead of the stored profile.
+          description: DISC colours that predominate in the person, main one first, for example "D" or "D, I". Use letters D, I, S, C. If given, they are used instead of the stored profile.
     - key: log-consultation
       name: Log coaching consultation
       function: logConsultation
