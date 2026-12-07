@@ -1,5 +1,6 @@
 import type { AccessResponse } from '@contracts/user/access';
 import type { SettingsDto } from '@contracts/settings/settings';
+import EmptyState from '@atlaskit/empty-state';
 import Spinner from '@atlaskit/spinner';
 import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -10,16 +11,6 @@ import { PeopleScreen } from './people/PeopleScreen';
 import { ProgressScreen } from './progress/ProgressScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 
-const PEOPLE = (
-  <PeopleScreen
-    api={peopleApi}
-    title="People"
-    intro="Your teammates and their communication styles."
-    emptyHint="No people match your filters."
-    backLabel="People"
-  />
-);
-
 const CUSTOMERS = (
   <PeopleScreen
     api={customersApi}
@@ -27,6 +18,7 @@ const CUSTOMERS = (
     intro="Customers of the service desks where you are an agent, with the DISC profile to use when you communicate with them."
     emptyHint="No customers match your filters."
     backLabel="Customers"
+    canEdit={() => true}
   />
 );
 
@@ -45,19 +37,44 @@ export function App() {
 
   useEffect(() => {
     getAccess()
-      .then(setAccess)
-      // Without an answer, show only what every user can see.
+      .then((answer) => {
+        setAccess(answer);
+        // Someone with no access gets nothing else: the backend would refuse it anyway.
+        if (answer.role !== 'NONE') {
+          getSettings()
+            .then(setSettings)
+            .catch(() => setSettings(null));
+        }
+      })
+      // Without an answer, show nothing that needs a permission.
       .catch(() => setAccess(null));
-    getSettings()
-      .then(setSettings)
-      .catch(() => setSettings(null));
   }, []);
 
-  const sections: Section[] = [{ label: 'People', content: PEOPLE }];
-  if (access !== 'loading' && access?.isJsmAgent) sections.push({ label: 'Customers', content: CUSTOMERS });
-  sections.push({ label: 'My progress', content: <ProgressScreen /> });
-  if (access !== 'loading' && access?.isBridgeAdmin && settings) {
-    sections.push({ label: 'Settings', content: <SettingsScreen settings={settings} onChanged={setSettings} /> });
+  const role = access === 'loading' || access === null ? 'NONE' : access.role;
+  const isAdmin = role === 'ADMIN';
+  // Admins change anyone; users only themself. The backend checks again on every change.
+  const canEditPerson = (accountId: string) => isAdmin || (access !== 'loading' && access?.accountId === accountId);
+
+  const sections: Section[] = [];
+  if (role !== 'NONE') {
+    sections.push({
+      label: 'People',
+      content: (
+        <PeopleScreen
+          api={peopleApi}
+          title="People"
+          intro="Your teammates and their communication styles."
+          emptyHint="No people match your filters."
+          backLabel="People"
+          canEdit={canEditPerson}
+        />
+      ),
+    });
+    if (access !== 'loading' && access?.isJsmAgent) sections.push({ label: 'Customers', content: CUSTOMERS });
+    sections.push({ label: 'My progress', content: <ProgressScreen /> });
+    if (isAdmin && settings) {
+      sections.push({ label: 'Settings', content: <SettingsScreen settings={settings} onChanged={setSettings} /> });
+    }
   }
 
   return (
@@ -71,7 +88,7 @@ export function App() {
         <span className="brand-tagline">Communicate with people the way they expect.</span>
         <div className="brand-actions">
           <DiscGuideButton />
-          {settings && (
+          {role !== 'NONE' && settings && (
             <span className="status-pill">
               <span className={settings.aiTuningEnabled ? 'status-dot status-dot-on' : 'status-dot'} />
               {settings.aiTuningEnabled ? 'AI tuning on for everyone' : 'AI tuning off'}
@@ -80,7 +97,13 @@ export function App() {
         </div>
       </header>
       {access === 'loading' && <Spinner label="Loading" />}
-      {access !== 'loading' && (
+      {access !== 'loading' && role === 'NONE' && (
+        <EmptyState
+          header="You do not have access to Bridge"
+          description="Ask a Bridge admin to add one of your Jira groups to Bridge, then reload this page."
+        />
+      )}
+      {access !== 'loading' && role !== 'NONE' && (
         <Tabs id="bridge-tabs">
           <TabList>
             {sections.map((section) => (

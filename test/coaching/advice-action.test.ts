@@ -67,4 +67,19 @@ describe('advice action', () => {
 
     expect(result).toMatchObject({ kind: 'ADVICE', predominant: ['C'] });
   });
+
+  it('tells the agent, instead of failing, when the invoking user has no access to Bridge', async () => {
+    const profiles = new ProfileService(
+      new InMemoryProfileRepository(),
+      new FakePersonDirectory([{ accountId: 'carlos', displayName: 'Carlos Vega' }]),
+      () => new Date('2026-12-09T10:00:00Z'),
+    );
+    const run = createAdviceAction(new CoachingService(profiles), async () => {
+      throw new AccessDeniedError('You do not have access to Bridge');
+    });
+
+    expect(await run({ receiver: 'Carlos' }, { principal: { accountId: 'laura' } })).toEqual({
+      error: 'You do not have access to Bridge',
+    });
+  });
 });

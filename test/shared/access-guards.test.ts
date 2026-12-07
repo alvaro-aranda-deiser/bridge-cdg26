@@ -1,30 +1,74 @@
 import { describe, expect, it } from 'vitest';
 import type { Access } from '../../src/shared/domain/access';
-import { requireBridgeAdmin, requireJsmAgent } from '../../src/shared/controllers/guards/access-guards';
+import {
+  requireBridgeAdmin,
+  requireBridgeUser,
+  requireJsmAgent,
+  requireSelfOrBridgeAdmin,
+  requireSiteAdmin,
+} from '../../src/shared/controllers/guards/access-guards';
 import { AccessDeniedError } from '../../src/shared/domain/errors';
 
 const provider = (access: Access) => ({ getAccess: async () => access });
+const as = (role: Access['role'], agentServiceDeskIds: string[] = []) =>
+  provider({ role, isSiteAdmin: false, agentServiceDeskIds });
+const siteAdmin = () => provider({ role: 'ADMIN', isSiteAdmin: true, agentServiceDeskIds: [] });
+
+describe('requireBridgeUser', () => {
+  it('lets admins and users through', async () => {
+    await expect(requireBridgeUser(as('ADMIN'))).resolves.toBeUndefined();
+    await expect(requireBridgeUser(as('USER'))).resolves.toBeUndefined();
+  });
+
+  it('denies someone with no access, even a JSM agent', async () => {
+    await expect(requireBridgeUser(as('NONE', ['1']))).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
 
 describe('requireBridgeAdmin', () => {
-  it('lets a site admin through', async () => {
-    await expect(requireBridgeAdmin(provider({ isBridgeAdmin: true, agentServiceDeskIds: [] }))).resolves.toBeUndefined();
+  it('lets a Bridge admin through', async () => {
+    await expect(requireBridgeAdmin(as('ADMIN'))).resolves.toBeUndefined();
   });
 
   it('denies everyone else, even a JSM agent', async () => {
-    await expect(requireBridgeAdmin(provider({ isBridgeAdmin: false, agentServiceDeskIds: ['1'] }))).rejects.toBeInstanceOf(
-      AccessDeniedError,
-    );
+    await expect(requireBridgeAdmin(as('USER', ['1']))).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(requireBridgeAdmin(as('NONE'))).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe('requireSiteAdmin', () => {
+  it('lets a Jira site admin through', async () => {
+    await expect(requireSiteAdmin(siteAdmin())).resolves.toBeUndefined();
+  });
+
+  it('denies a Bridge admin who got there through a group, and everyone else', async () => {
+    for (const role of ['ADMIN', 'USER', 'NONE'] as const) {
+      await expect(requireSiteAdmin(as(role, ['1']))).rejects.toBeInstanceOf(AccessDeniedError);
+    }
+  });
+});
+
+describe('requireSelfOrBridgeAdmin', () => {
+  it('lets an admin change anyone', async () => {
+    await expect(requireSelfOrBridgeAdmin(as('ADMIN'), 'a', 'b')).resolves.toBeUndefined();
+  });
+
+  it('lets a user change only themself', async () => {
+    await expect(requireSelfOrBridgeAdmin(as('USER'), 'a', 'a')).resolves.toBeUndefined();
+    await expect(requireSelfOrBridgeAdmin(as('USER'), 'a', 'b')).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  it('denies someone with no access, even on their own profile', async () => {
+    await expect(requireSelfOrBridgeAdmin(as('NONE'), 'a', 'a')).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });
 
 describe('requireJsmAgent', () => {
   it('lets an agent of at least one service desk through', async () => {
-    await expect(requireJsmAgent(provider({ isBridgeAdmin: false, agentServiceDeskIds: ['1'] }))).resolves.toBeUndefined();
+    await expect(requireJsmAgent(as('USER', ['1']))).resolves.toBeUndefined();
   });
 
-  it('denies a site admin who is not an agent: Bridge admin does not grant customer access', async () => {
-    await expect(requireJsmAgent(provider({ isBridgeAdmin: true, agentServiceDeskIds: [] }))).rejects.toBeInstanceOf(
-      AccessDeniedError,
-    );
+  it('denies a Bridge admin who is not an agent: Bridge admin does not grant customer access', async () => {
+    await expect(requireJsmAgent(as('ADMIN'))).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });

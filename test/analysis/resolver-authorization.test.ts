@@ -34,9 +34,9 @@ function register(access: Access) {
   return { handlers, queue };
 }
 
-const ADMIN: Access = { isBridgeAdmin: true, agentServiceDeskIds: [] };
-const AGENT: Access = { isBridgeAdmin: false, agentServiceDeskIds: ['1'] };
-const USER: Access = { isBridgeAdmin: false, agentServiceDeskIds: [] };
+const ADMIN: Access = { role: 'ADMIN', isSiteAdmin: false, agentServiceDeskIds: [] };
+const AGENT: Access = { role: 'USER', isSiteAdmin: false, agentServiceDeskIds: ['1'] };
+const USER: Access = { role: 'USER', isSiteAdmin: false, agentServiceDeskIds: [] };
 
 describe('analysis resolvers authorization', () => {
   for (const name of ['getAnalysisStatus', 'runAnalysisNow']) {

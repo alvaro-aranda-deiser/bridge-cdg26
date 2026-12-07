@@ -16,9 +16,10 @@ function register(access: Access) {
   return handlers;
 }
 
-const ADMIN: Access = { isBridgeAdmin: true, agentServiceDeskIds: [] };
-const AGENT: Access = { isBridgeAdmin: false, agentServiceDeskIds: ['1'] };
-const USER: Access = { isBridgeAdmin: false, agentServiceDeskIds: [] };
+const ADMIN: Access = { role: 'ADMIN', isSiteAdmin: false, agentServiceDeskIds: [] };
+const AGENT: Access = { role: 'USER', isSiteAdmin: false, agentServiceDeskIds: ['1'] };
+const USER: Access = { role: 'USER', isSiteAdmin: false, agentServiceDeskIds: [] };
+const NOBODY: Access = { role: 'NONE', isSiteAdmin: false, agentServiceDeskIds: [] };
 
 describe('settings resolvers authorization', () => {
   it('requires an authenticated user to read settings', async () => {
@@ -27,7 +28,15 @@ describe('settings resolvers authorization', () => {
     await expect(handlers.get('getSettings')?.({ payload: {}, context: {} })).rejects.toBeInstanceOf(AccessDeniedError);
   });
 
-  it('lets any authenticated user read settings, for the header badge', async () => {
+  it('denies reading settings to anyone without access to Bridge', async () => {
+    const handlers = register(NOBODY);
+
+    await expect(handlers.get('getSettings')?.({ payload: {}, context: { accountId: 'u' } })).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+  });
+
+  it('lets any Bridge user read settings, for the header badge', async () => {
     for (const access of [ADMIN, AGENT, USER]) {
       const handlers = register(access);
 

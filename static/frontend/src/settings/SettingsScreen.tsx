@@ -62,7 +62,7 @@ export function SettingsScreen({
     <>
       <div className="page-head">
         <h2 className="page-title">Settings</h2>
-        <p className="page-intro">Only Jira site admins can change these settings. They apply to everyone in Bridge.</p>
+        <p className="page-intro">Only Bridge admins can change these settings. They apply to everyone in Bridge.</p>
       </div>
       {error && (
         <div className="banner">

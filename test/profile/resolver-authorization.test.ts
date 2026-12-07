@@ -8,7 +8,11 @@ import { presetPoints } from './presets';
 
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
 
-function register(authorize: (context: RequestContext | undefined) => Promise<string>, names?: Record<string, string>) {
+function register(
+  authorize: (context: RequestContext | undefined) => Promise<string>,
+  names?: Record<string, string>,
+  authorizeEdit?: (actor: string, target: string) => Promise<void>,
+) {
   const repository = new InMemoryProfileRepository();
   const handlers = new Map<string, Handler>();
   const resolver = { define: (name: string, handler: Handler) => handlers.set(name, handler) };
@@ -17,7 +21,11 @@ function register(authorize: (context: RequestContext | undefined) => Promise<st
     new FakePersonDirectory([{ accountId: 'marta', displayName: 'Marta Ruiz' }]),
     () => new Date('2026-12-10T10:00:00Z'),
   );
-  registerProfileResolvers(resolver as never, service, { authorize, ...(names ? { names } : {}) });
+  registerProfileResolvers(resolver as never, service, {
+    authorize,
+    ...(names ? { names } : {}),
+    ...(authorizeEdit ? { authorizeEdit } : {}),
+  });
   return { handlers, repository };
 }
 
@@ -57,5 +65,28 @@ describe('profile resolvers authorization', () => {
 
     // The history is still stored, though no screen shows it.
     expect((await repository.listChanges('marta'))[0]?.author).toEqual({ type: 'user', accountId: 'agent-1' });
+  });
+
+  it('asks who may change a particular person after the caller is accepted, and only for changes', async () => {
+    const asked: [string, string][] = [];
+    const { handlers, repository } = register(async () => 'user-1', undefined, async (actor, target) => {
+      asked.push([actor, target]);
+      if (actor !== target) throw new AccessDeniedError('only yourself');
+    });
+
+    await expect(handlers.get('setMode')?.({ payload: { accountId: 'marta', mode: 'MANUAL' }, context: {} })).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+    await expect(
+      handlers.get('setTraits')?.({ payload: { accountId: 'marta', traits: presetPoints('D') }, context: {} }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(asked).toEqual([
+      ['user-1', 'marta'],
+      ['user-1', 'marta'],
+    ]);
+    expect(await repository.listChanges('marta')).toEqual([]);
+    // Reading is not a change.
+    expect(await handlers.get('getProfile')?.({ payload: { accountId: 'marta' }, context: {} })).toBeDefined();
+    expect(asked).toHaveLength(2);
   });
 });

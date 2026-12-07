@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { JiraGroupDirectoryAdapter } from './access/infrastructure/jira-group-directory.adapter';
+import { SqlAccessPolicyRepository } from './access/infrastructure/sql-access-policy.repository';
+import { AccessPolicyService } from './access/services/access-policy.service';
 import { ForgeAnalysisQueue } from './analysis/infrastructure/forge-analysis-queue.adapter';
 import { ForgeLlmTraitAnalyzer } from './analysis/infrastructure/forge-llm-trait-analyzer';
 import { GraphConfluencePagesSource } from './analysis/infrastructure/graph-confluence-pages.source';
@@ -40,9 +43,11 @@ export function buildContainer() {
   );
   const serviceProjects = new JsmServiceProjectsAdapter(now);
   const settings = new SettingsService(new SqlSettingsRepository(), now);
+  const accessPolicy = new AccessPolicyService(new SqlAccessPolicyRepository(), new JiraGroupDirectoryAdapter(), now);
   return {
     whoAmI: new WhoAmIService(currentUser),
-    access: new AccessService(new JiraSiteAdminAdapter(), serviceDesks),
+    accessPolicy,
+    access: new AccessService(new JiraSiteAdminAdapter(), serviceDesks, accessPolicy),
     profile,
     /** Same profile logic, but over JSM customers limited to the desks where the caller is an agent. */
     customerProfile: new ProfileService(

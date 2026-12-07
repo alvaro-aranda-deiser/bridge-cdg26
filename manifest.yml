@@ -6,6 +6,12 @@ modules:
         function: resolver
       title: Bridge
       layout: blank
+  jira:adminPage:
+    - key: bridge-access-admin-page
+      resource: main
+      resolver:
+        function: resolver
+      title: Bridge access
   rovo:agent:
     - key: bridge-coach
       name: Bridge Coach

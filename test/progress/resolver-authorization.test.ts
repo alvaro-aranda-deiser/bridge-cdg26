@@ -6,7 +6,7 @@ import { FakeReceiverNames, InMemoryConsultationRepository } from './fakes';
 
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
 
-function register() {
+function register(role: 'ADMIN' | 'USER' | 'NONE' = 'USER') {
   const handlers = new Map<string, Handler>();
   const resolver = { define: (name: string, handler: Handler) => handlers.set(name, handler) };
   const service = new ProgressService(
@@ -14,7 +14,7 @@ function register() {
     new FakeReceiverNames(),
     () => new Date('2026-12-15T12:00:00Z'),
   );
-  registerProgressResolvers(resolver as never, service);
+  registerProgressResolvers(resolver as never, service, { getAccess: async () => ({ role, isSiteAdmin: false, agentServiceDeskIds: [] }) });
   return { handlers, service };
 }
 
@@ -23,6 +23,14 @@ describe('progress resolvers', () => {
     const { handlers } = register();
 
     await expect(handlers.get('getMyProgress')?.({ payload: {}, context: {} })).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  it('denies callers without access to Bridge', async () => {
+    const { handlers } = register('NONE');
+
+    await expect(handlers.get('getMyProgress')?.({ payload: {}, context: { accountId: 'alice' } })).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
   });
 
   it('only returns the caller own progress, whatever the payload says', async () => {

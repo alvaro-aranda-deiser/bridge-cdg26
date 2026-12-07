@@ -16,12 +16,15 @@ export function PeopleScreen({
   intro,
   emptyHint,
   backLabel,
+  canEdit,
 }: {
   api: ProfileApi;
   title: string;
   intro: string;
   emptyHint: string;
   backLabel: string;
+  /** Whether the caller may change this person's profile. The backend decides again on every change. */
+  canEdit: (accountId: string) => boolean;
 }) {
   const [people, setPeople] = useState<PersonRowDto[]>([]);
   const [isLoading, setLoading] = useState(true);
@@ -56,7 +59,14 @@ export function PeopleScreen({
 
   if (selected !== null) {
     return (
-      <ProfileView api={api} accountId={selected} backLabel={backLabel} onBack={() => setSelected(null)} onChanged={refresh} />
+      <ProfileView
+        api={api}
+        accountId={selected}
+        backLabel={backLabel}
+        canEdit={canEdit(selected)}
+        onBack={() => setSelected(null)}
+        onChanged={refresh}
+      />
     );
   }
 

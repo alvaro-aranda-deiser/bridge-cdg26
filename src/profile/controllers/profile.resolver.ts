@@ -16,6 +16,11 @@ type ResolverName = 'listPeople' | 'getProfile' | 'setTraits' | 'setMode';
 export interface ProfileResolverOptions {
   /** Decides whether the caller may use these resolvers and returns their accountId. Defaults to "any signed-in user". */
   readonly authorize?: (context: RequestContext | undefined) => Promise<string>;
+  /**
+   * Decides whether the caller may change this particular subject, after `authorize` accepted them. Defaults to
+   * "whoever `authorize` accepted".
+   */
+  readonly authorizeEdit?: (actorAccountId: string, targetAccountId: string) => Promise<void>;
   /** Registers the resolvers under other names, so the same code can serve another kind of subject (customers). */
   readonly names?: Partial<Record<ResolverName, string>>;
 }
@@ -44,6 +49,7 @@ export function registerProfileResolvers(
   resolver.define(name('setTraits'), async (request): Promise<ProfileDetailDto> => {
     const actorAccountId = await authorize(request.context);
     const { accountId, traits } = parseSetTraits(request.payload);
+    await options.authorizeEdit?.(actorAccountId, accountId);
     const detail = await service.setTraits(accountId, traits, { type: 'user', accountId: actorAccountId });
     return toProfileDetailDto(detail);
   });
@@ -51,6 +57,7 @@ export function registerProfileResolvers(
   resolver.define(name('setMode'), async (request): Promise<ProfileDetailDto> => {
     const actorAccountId = await authorize(request.context);
     const { accountId, mode } = parseSetMode(request.payload);
+    await options.authorizeEdit?.(actorAccountId, accountId);
     const detail = await service.setMode(accountId, mode, { type: 'user', accountId: actorAccountId });
     return toProfileDetailDto(detail);
   });

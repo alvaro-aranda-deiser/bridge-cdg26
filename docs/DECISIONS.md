@@ -191,3 +191,34 @@ Supersedes the scoring of D14. Bridge measures behaviour, not capability, so nob
 ## D31 · 2026-12-07 · Wording: communicate, not write/read
 
 **Decision.** The product language moves from "write to people the way they read" to **"communicate with people the way they expect"**: tagline, screen intros, "How to communicate with X", the DISC guide, the README, the Rovo agent (description, starters, prompt, action descriptions) and error messages. What stays: texts about the analysis (it reads written text from the Teamwork Graph) and the coaching advice itself, which still reviews written drafts ("message", "draft"). The internal name `WRITING_TIP` became `COMMUNICATION_TIP`.
+
+## D32 · 2026-12-07 · Bridge access by Jira group: admins and users
+
+**Context.** Until now anyone signed in could use Bridge and edit any profile; only Settings was limited (to Jira site admins).
+
+**Decision.** Three roles, decided in the backend (`AccessService`): **admin** (opens Bridge, edits any profile, changes Settings and Access), **user** (opens Bridge, sees everyone, changes only their own profile, reads but never changes Settings) and **none** (cannot use Bridge; the UI shows an empty state and the backend refuses every call, including the Rovo actions, which answer the agent with an error instead of failing). Which Jira groups are admins and which are users is set on a new **Access** screen for admins and stored in the single-row `access_policy` table (groups kept by id, with the name they had when chosen). Rules:
+- **Jira site admins are always Bridge admins**, so a site cannot lock itself out.
+- **Nothing configured means nobody but site admins gets in** (fail closed). The Access screen says so.
+- A member of both an admin and a user group is an admin.
+- A failing group lookup grants nothing through groups (a site admin keeps their role).
+- Users edit their **own** profile (manual traits, automatic/manual mode), never other people's: guard `requireSelfOrBridgeAdmin`, applied after the payload names the target. The UI hides the edit buttons when the caller cannot edit.
+- Customers still needs a JSM agent, now on top of being a Bridge user.
+- Group names shown on the screen are not refreshed when a group is renamed in Jira; the id is what grants access.
+
+New entity `access` (policy, group search, caller groups); `user/AccessService` combines site admin, groups and desks. No new scope: `read:jira-user` already covers `groups/picker` and `user/groups` **[VERIFY live]**.
+
+## D33 · 2026-12-07 · Access is a Jira admin page, only for Jira administrators
+
+**Context.** In D32 any Bridge admin could open the Access tab, so one delegated through a group could add groups as admins (privilege escalation).
+
+**Decision.** The Access screen moves out of the app to a `jira:adminPage` module (Jira settings > Apps > Bridge access), which Jira shows only to Jira administrators. The same Custom UI bundle serves it: `main.tsx` picks the screen from `view.getContext().extension.type`. In the backend, `getAccessPolicy`, `setAccessPolicy` and `searchGroups` now need `requireSiteAdmin` (the "Administer Jira" permission, `Access.isSiteAdmin`), not just a Bridge admin role. Jira administrators are always Bridge admins, shown as a fixed line on the page instead of a stored group (the permission is more robust than the name of `jira-administrators`). Bridge admins through a group still edit any profile and use Settings, which stays in the app.
+
+## D34 · 2026-12-07 · Plug and play: the access policy starts with default Jira groups
+
+**Context.** D32 failed closed: with no groups configured only Jira administrators could use Bridge, so a fresh install needed setup before anyone else could try it.
+
+**Decision.** The first time the policy is read and none was ever saved, Bridge seeds it with the Jira administrators group (`jira-admins*`, `jira-administrators` or `administrators`) as Bridge admins and the group of all Jira users (`jira-users*`) as Bridge users, found with the group picker as the app (`pickDefaultGroups`, pure and tested). They are saved, shown on the Access page as ordinary groups an admin can change or remove, and never seeded again once an admin saved a policy, even an empty one. If no group looks like the defaults, or the lookup fails, nothing is stored and Bridge falls back to the D32 rule (only Jira administrators) until the next read. The fixed "Jira administrators are always admins" rule of D33 stays. Consequence: every member of the all-users group can see everyone's DISC profile by default; narrow it on the Access page.
+
+## D35 · 2026-12-07 · Jira administrators are no longer always Bridge admins
+
+**Decision.** The fixed rule of D32/D33 ("Jira administrators are always Bridge admins") is gone, in the text of the Access page and in the backend: the Bridge role (`ADMIN`, `USER`, `NONE`) comes only from the Jira groups in the policy. A Jira administrator who is in no listed group cannot open Bridge, but still reaches the Access page (it is a Jira admin page guarded by `requireSiteAdmin`), so the policy can always be fixed and nobody can lock the site out. In practice the default admin group (D34) holds the Jira administrators, so out of the box nothing changes for them. A failing group lookup now grants no role to anyone, site admins included.

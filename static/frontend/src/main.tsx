@@ -2,6 +2,7 @@ import { setGlobalTheme } from '@atlaskit/tokens/set-global-theme';
 import { view } from '@forge/bridge';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { AccessAdminPage } from './access/AccessAdminPage';
 import { App } from './App';
 import { ErrorBoundary } from './ErrorBoundary';
 import './styles.css';
@@ -22,10 +23,13 @@ if (!container) {
   throw new Error('Root element not found');
 }
 
-createRoot(container).render(
-  <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
-);
+// The same bundle serves two modules: the global page (the app) and the Jira admin page (Access).
+const root = createRoot(container);
+void view.getContext().then((context) => {
+  const isAdminPage = context.extension?.type === 'jira:adminPage';
+  root.render(
+    <StrictMode>
+      <ErrorBoundary>{isAdminPage ? <AccessAdminPage /> : <App />}</ErrorBoundary>
+    </StrictMode>,
+  );
+});

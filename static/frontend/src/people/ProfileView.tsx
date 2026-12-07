@@ -35,12 +35,14 @@ export function ProfileView({
   api,
   accountId,
   backLabel,
+  canEdit,
   onBack,
   onChanged,
 }: {
   api: ProfileApi;
   accountId: string;
   backLabel: string;
+  canEdit: boolean;
   onBack: () => void;
   onChanged: () => void;
 }) {
@@ -97,6 +99,7 @@ export function ProfileView({
           profile={load.profile}
           error={error}
           busy={busy}
+          canEdit={canEdit}
           onEdit={() => setEditing(true)}
           onSwitchMode={switchMode}
         />
@@ -112,12 +115,14 @@ function Ready({
   profile,
   error,
   busy,
+  canEdit,
   onEdit,
   onSwitchMode,
 }: {
   profile: ProfileDetailDto;
   error: string | null;
   busy: boolean;
+  canEdit: boolean;
   onEdit: () => void;
   onSwitchMode: (mode: ProfileMode) => void;
 }) {
@@ -135,7 +140,9 @@ function Ready({
           </div>
         </div>
         <div className="detail-actions">
-          {profile.mode === 'AUTOMATIC' ? (
+          {!canEdit ? (
+            <span className="muted small">Only {profile.displayName} or a Bridge admin can change this profile.</span>
+          ) : profile.mode === 'AUTOMATIC' ? (
             <Button appearance="primary" isDisabled={busy} onClick={() => setSwitchingTo('MANUAL')}>
               Switch to manual mode
             </Button>

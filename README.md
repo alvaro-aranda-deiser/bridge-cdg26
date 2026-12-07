@@ -13,7 +13,8 @@ Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 - **Customers.** Jira Service Management agents see the customers of the service desks they work in, with the same profile design.
 - **My progress.** Each person sees their own coaching usage: counters and trend only, never the text.
 - **Automatic analysis.** An optional AI step refines profiles from what people write, read through the Teamwork Graph. See below.
-- **Settings.** Jira site admins switch AI tuning on or off, choose which sources are read, and can run the analysis on demand.
+- **Access** (Jira settings > Apps > Bridge access, for Jira administrators only). They choose which Jira groups are admins (edit any profile, Settings) and which are users (see everyone, edit only their own profile). Out of the box the Jira administrators group runs Bridge and the group of all Jira users may use it (change it on that page); people in no listed group cannot open Bridge.
+- **Settings.** Bridge admins switch AI tuning on or off, choose which sources are read, and can run the analysis on demand.
 
 Bridge advises how to communicate with people. It does not rank, score or compare people.
 
@@ -62,7 +63,7 @@ The job is resumable: it stops by itself before the 15-minute function limit, sa
 
 - The analysed text is never stored.
 - Only written text is read. Voice, video and gestures are never analysed.
-- Authorization is enforced in the backend (guards), not only in the UI. People and Settings are for signed-in users and site admins respectively; Customers is for JSM agents of each desk.
+- Authorization is enforced in the backend (guards), not only in the UI. People is for Bridge users and admins (users change only their own profile); Settings is for Bridge admins and Access for Jira administrators; Customers is for JSM agents of each desk who are also Bridge users.
 - Forge LLM usage is billed to the app developer.
 
 ## Architecture

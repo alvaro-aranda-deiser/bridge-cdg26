@@ -1,6 +1,6 @@
 import { requirePrincipal, type PrincipalContext } from '../../shared/controllers/guards/require-user';
 import { type DiscColor, parseDiscColor } from '../../profile/services/domain/disc';
-import { ValidationError } from '../../shared/domain/errors';
+import { AccessDeniedError, ValidationError } from '../../shared/domain/errors';
 import type { CoachingAdvice, CoachingService } from '../services/coaching.service';
 
 export interface AdviceInput {
@@ -38,14 +38,15 @@ export function parseAdviceInput(payload: unknown): AdviceInput {
 }
 
 /** Inbound adapter for the Rovo agent: who is writing comes from the platform, never from the input. */
-export function createAdviceAction(service: CoachingService) {
+export function createAdviceAction(service: CoachingService, authorize: () => Promise<void> = async () => undefined) {
   return async (payload: unknown, context: PrincipalContext | undefined): Promise<CoachingAdvice | { error: string }> => {
     const authorAccountId = requirePrincipal(context);
     try {
+      await authorize();
       return await service.advise(authorAccountId, parseAdviceInput(payload));
     } catch (error) {
       // A bad input is something the agent can explain to the user; anything else is a real failure.
-      if (error instanceof ValidationError) return { error: error.message };
+      if (error instanceof ValidationError || error instanceof AccessDeniedError) return { error: error.message };
       throw error;
     }
   };

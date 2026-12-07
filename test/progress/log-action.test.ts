@@ -60,4 +60,19 @@ describe('log-consultation action', () => {
     expect(result).toMatchObject({ error: expect.stringContaining('REWRITE') });
     expect(repository.all).toHaveLength(0);
   });
+
+  it('records nothing and tells the agent when the invoking user has no access to Bridge', async () => {
+    const { repository } = build();
+    const run = createLogConsultationAction(
+      new ProgressService(repository, new FakeReceiverNames(), () => new Date('2026-12-15T12:00:00Z')),
+      async () => {
+        throw new AccessDeniedError('You do not have access to Bridge');
+      },
+    );
+
+    expect(await run({ suggestions: 'tone' }, { principal: { accountId: 'alice' } })).toEqual({
+      error: 'You do not have access to Bridge',
+    });
+    expect(repository.all).toHaveLength(0);
+  });
 });
