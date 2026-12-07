@@ -176,10 +176,14 @@ Supersedes the scoring of D14. Bridge measures behaviour, not capability, so nob
 
 **Context.** With 200 shared points the "within 10 points" margin listed all four colours for a balanced profile, and hid how close two colours were.
 
-**Decision.** Predominant = the highest colour, however small its lead (several only on an exact tie). A profile with every colour at the average (50) has no predominant style. Colours over the average that are not predominant are shown as *above average*. The coaching agent says "balanced" for such a profile instead of asking for a profile, and mentions above-average colours as a softener. `PREDOMINANT_MARGIN` was removed.
+**Decision (revised in D30).** Predominant = the highest colour, however small its lead (several only on an exact tie). A profile with every colour at the average (50) has no predominant style. Colours over the average that are not predominant are shown as *above average*. The coaching agent says "balanced" for such a profile instead of asking for a profile, and mentions above-average colours as a softener. `PREDOMINANT_MARGIN` was removed.
 
 ## D29 · 2026-12-07 · Customers lists only portal customers
 
 **Context.** The JSM customer listing of a desk also returns staff who were added to it as customers, so the same people appeared in People and in Customers.
 
 **Decision.** `JsmCustomerDirectoryAdapter` keeps only accounts whose Jira account type is `customer` (checked in batches with `/rest/api/3/user/bulk`). Staff with an Atlassian account stay in People only. Still limited to the desks where the caller is an agent.
+
+## D30 · 2026-12-07 · Predominant keeps the 10-point margin, only over the average; above average only in the profile
+
+**Decision.** Predominant = the highest colour plus any other colour that is over the average (50) and less than 10 points below the highest, so a person can have several. No colour over the average means no predominant (balanced profile). `PREDOMINANT_MARGIN` is back. The tables (People, Customers) list every predominant colour and nothing else; *above average* (over 50 but not predominant) is shown only in the profile, so the Predominant column does not get confusing.

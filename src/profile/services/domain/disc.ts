@@ -32,6 +32,9 @@ export const MAX_OBSERVED_VALUE = 10;
 /** A colour at this score is neither high nor low: the four scores average it, since they add up to the total. */
 export const AVERAGE_SCORE = TOTAL_POINTS / 4;
 
+/** A colour over the average and within fewer points than this of the highest one is also predominant. */
+export const PREDOMINANT_MARGIN = 10;
+
 /** All zeros: "nothing known yet". Not a valid set of points; a profile with data always adds up to the total. */
 export function emptyTraits(): TraitScores {
   return Object.fromEntries(ALL_TRAITS.map((trait) => [trait, 0])) as TraitScores;
@@ -118,13 +121,15 @@ export function colorScores(traits: TraitScores): ColorScores {
 }
 
 /**
- * The highest colour, however small its lead, or several when they tie. Empty when no colour is over the average:
- * a balanced profile has no predominant style.
+ * The highest colour plus any other colour over the average within {@link PREDOMINANT_MARGIN} points of it, best
+ * first. Empty when no colour is over the average: a balanced profile has no predominant style.
  */
 export function predominantColors(scores: ColorScores): DiscColor[] {
   const highest = Math.max(...COLORS.map((color) => scores[color]));
   if (highest <= AVERAGE_SCORE) return [];
-  return COLORS.filter((color) => scores[color] === highest);
+  return COLORS.filter((color) => scores[color] > AVERAGE_SCORE && highest - scores[color] < PREDOMINANT_MARGIN).sort(
+    (a, b) => scores[b] - scores[a] || COLORS.indexOf(a) - COLORS.indexOf(b),
+  );
 }
 
 /** Colours over the average that are not predominant, highest first. */

@@ -116,13 +116,30 @@ describe('pointsFromObservation', () => {
 });
 
 describe('predominant colours', () => {
-  it('is the single highest colour, however small its lead', () => {
+  it('is the single highest colour, however small its lead over colours that are not close', () => {
     expect(predominantColors({ D: 20, I: 40, S: 87, C: 53 })).toEqual(['S']);
     expect(predominantColors({ D: 51, I: 50, S: 50, C: 49 })).toEqual(['D']);
   });
 
-  it('lists every colour when the highest score is tied, in D, I, S, C order', () => {
+  it('also includes colours over the average that are less than 10 points below the highest', () => {
+    expect(predominantColors({ D: 82, I: 76, S: 30, C: 12 })).toEqual(['D', 'I']);
+    expect(predominantColors({ D: 60, I: 55, S: 52, C: 33 })).toEqual(['D', 'I', 'S']);
+  });
+
+  it('does not include a colour exactly 10 points below', () => {
+    expect(predominantColors({ D: 80, I: 70, S: 30, C: 20 })).toEqual(['D']);
+  });
+
+  it('never includes a colour at or under the average, however close it is to the highest', () => {
+    expect(predominantColors({ D: 52, I: 50, S: 50, C: 48 })).toEqual(['D']);
+  });
+
+  it('lists tied colours in D, I, S, C order', () => {
     expect(predominantColors({ D: 40, I: 70, S: 20, C: 70 })).toEqual(['I', 'C']);
+  });
+
+  it('orders by score, highest first', () => {
+    expect(predominantColors({ D: 60, I: 66, S: 20, C: 54 })).toEqual(['I', 'D']);
   });
 
   it('is empty when every colour is at the average', () => {
@@ -133,7 +150,7 @@ describe('predominant colours', () => {
 describe('above average colours', () => {
   it('lists the colours over the average that are not predominant, highest first', () => {
     expect(aboveAverageColors({ D: 82, I: 55, S: 30, C: 33 })).toEqual(['I']);
-    expect(aboveAverageColors({ D: 60, I: 58, S: 32, C: 50 })).toEqual(['I']);
+    expect(aboveAverageColors({ D: 82, I: 54, S: 34, C: 30 })).toEqual(['I']);
     expect(aboveAverageColors({ D: 70, I: 52, S: 24, C: 54 })).toEqual(['C', 'I']);
   });
 
@@ -143,6 +160,6 @@ describe('above average colours', () => {
   });
 
   it('never repeats a predominant colour', () => {
-    expect(aboveAverageColors({ D: 70, I: 70, S: 30, C: 30 })).toEqual([]);
+    expect(aboveAverageColors({ D: 70, I: 66, S: 34, C: 30 })).toEqual([]);
   });
 });

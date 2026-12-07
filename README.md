@@ -43,7 +43,7 @@ quadrantChart
 | 🟩 **S** | Steadiness | Patient, collaborative, consistent | Give context for changes, allow time to answer, keep a calm tone |
 | 🟦 **C** | Conscientiousness | Analytical, precise, systematic | Be precise, add data and steps, give time to check the details |
 
-Nobody is a single colour. Bridge scores 12 traits (three per colour, 200 points shared among them, so nobody can be high in everything), shows all four colours for each person, and calls the highest one their *predominant* style, however small its lead. The other colours over the average are marked *above average*, and a profile at the average everywhere has no predominant style.
+Nobody is a single colour. Bridge scores 12 traits (three per colour, 200 points shared among them, so nobody can be high in everything), shows all four colours for each person, and calls the highest one their *predominant* style, together with any other colour over the average within 10 points of it. The remaining colours over the average are marked *above average* in the profile, and a profile at the average everywhere has no predominant style.
 
 DISC is a model of how people prefer to communicate, not a scientific measure of personality, and it is not meant for hiring or evaluating anyone. Bridge uses it for one purpose: to help a message land.
 
