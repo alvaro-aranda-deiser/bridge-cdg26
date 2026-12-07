@@ -1,4 +1,7 @@
-import type { DiscColor, PersonRowDto, ProfileState, TraitKey } from '@contracts/profile/profile';
+import { MAX_TRAIT_POINTS, MIN_TRAIT_POINTS, TOTAL_POINTS } from '@contracts/profile/points';
+import type { DiscColor, PersonRowDto, ProfileState, TraitKey, TraitScoresDto } from '@contracts/profile/profile';
+
+export { MAX_TRAIT_POINTS, MIN_TRAIT_POINTS, TOTAL_POINTS };
 
 export const COLOR_ORDER: readonly DiscColor[] = ['D', 'I', 'S', 'C'];
 
@@ -38,6 +41,16 @@ export const TRAIT_LABEL: Record<TraitKey, string> = {
   precise: 'Precise',
   systematic: 'Systematic',
 };
+
+/** The middle profile: every colour at 50, so 17, 17 and 16 points in each. Where editing an empty profile starts. */
+export function balancedTraits(): TraitScoresDto {
+  const traits = COLOR_ORDER.flatMap((color) => TRAITS_BY_COLOR[color]);
+  const base = Math.floor(TOTAL_POINTS / traits.length);
+  const perColour = Math.round((TOTAL_POINTS - base * traits.length) / COLOR_ORDER.length);
+  return Object.fromEntries(
+    COLOR_ORDER.flatMap((color) => TRAITS_BY_COLOR[color].map((trait, index) => [trait, base + (index < perColour ? 1 : 0)])),
+  ) as TraitScoresDto;
+}
 
 export const STATE_META: Record<ProfileState, { label: string; appearance: 'default' | 'inprogress' | 'success' }> = {
   NO_DATA: { label: 'No data yet', appearance: 'default' },

@@ -3,18 +3,18 @@ import type {
   PersonRowDto,
   ProfileDetailDto,
   ProfileMode,
-  SetTraitRequest,
+  SetTraitsRequest,
 } from '@contracts/profile/profile';
 import type { AccessResponse } from '@contracts/user/access';
 import { invoke } from '@forge/bridge';
 
-type ResolverNames = Record<'listPeople' | 'getProfile' | 'setTrait' | 'setMode', string>;
+type ResolverNames = Record<'listPeople' | 'getProfile' | 'setTraits' | 'setMode', string>;
 
 export interface ProfileApi {
   listPeople(request?: ListPeopleRequest): Promise<PersonRowDto[]>;
   getProfile(accountId: string): Promise<ProfileDetailDto>;
-  /** Only works while the profile is in manual mode. */
-  setTrait(request: SetTraitRequest): Promise<ProfileDetailDto>;
+  /** Saves all twelve traits at once, in points that add up to 200. Only works while the profile is in manual mode. */
+  setTraits(request: SetTraitsRequest): Promise<ProfileDetailDto>;
   /** Switches a profile between automatic (the analysis builds it) and manual (set by hand, never analysed). */
   setMode(accountId: string, mode: ProfileMode): Promise<ProfileDetailDto>;
 }
@@ -27,7 +27,7 @@ function createProfileApi(names: ResolverNames): ProfileApi {
   return {
     listPeople: (request = {}) => invoke<PersonRowDto[]>(names.listPeople, { ...request }) as Promise<PersonRowDto[]>,
     getProfile: (accountId) => invoke<ProfileDetailDto>(names.getProfile, { accountId }) as Promise<ProfileDetailDto>,
-    setTrait: (request) => invoke<ProfileDetailDto>(names.setTrait, { ...request }) as Promise<ProfileDetailDto>,
+    setTraits: (request) => invoke<ProfileDetailDto>(names.setTraits, { ...request }) as Promise<ProfileDetailDto>,
     setMode: (accountId, mode) => invoke<ProfileDetailDto>(names.setMode, { accountId, mode }) as Promise<ProfileDetailDto>,
   };
 }
@@ -35,14 +35,14 @@ function createProfileApi(names: ResolverNames): ProfileApi {
 export const peopleApi = createProfileApi({
   listPeople: 'listPeople',
   getProfile: 'getProfile',
-  setTrait: 'setTrait',
+  setTraits: 'setTraits',
   setMode: 'setMode',
 });
 
 export const customersApi = createProfileApi({
   listPeople: 'listCustomers',
   getProfile: 'getCustomer',
-  setTrait: 'setCustomerTrait',
+  setTraits: 'setCustomerTraits',
   setMode: 'setCustomerMode',
 });
 

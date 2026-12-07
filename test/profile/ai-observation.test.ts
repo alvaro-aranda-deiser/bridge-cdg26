@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_TRAITS, emptyTraits, type TraitScores } from '../../src/profile/services/domain/disc';
-import { blendTrait } from '../../src/profile/services/domain/blend';
+import {
+  ALL_TRAITS,
+  TOTAL_POINTS,
+  type TraitScores,
+  balancedTraits,
+  emptyTraits,
+  isValidTraitValue,
+  pointsFromObservation,
+  totalPoints,
+} from '../../src/profile/services/domain/disc';
+import { blendPoints } from '../../src/profile/services/domain/blend';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { FakePersonDirectory, InMemoryProfileRepository } from './fakes';
 
@@ -16,23 +25,35 @@ function setup() {
   return { repository, service };
 }
 
-describe('blendTrait', () => {
+describe('blendPoints', () => {
+  const low = balancedTraits();
+  const high = pointsFromObservation(traits(0, { direct: 10 }));
+
   it('takes the observation as is when there is nothing to blend with', () => {
-    expect(blendTrait(0, 0, 8, 3)).toBe(8);
+    expect(blendPoints(emptyTraits(), 0, high, 3)).toEqual(high);
   });
 
-  it('weights the current value by the texts already read', () => {
-    // 10 texts at 2 and 10 new texts at 8 meet in the middle.
-    expect(blendTrait(2, 10, 8, 10)).toBe(5);
+  it('weights the current points by the texts already read', () => {
+    const half = blendPoints(low, 10, high, 10);
+
+    expect(half.direct).toBeGreaterThan(low.direct);
+    expect(half.direct).toBeLessThan(high.direct);
+    expect(totalPoints(half)).toBe(TOTAL_POINTS);
   });
 
   it('moves slowly when many texts were already read', () => {
-    expect(blendTrait(2, 30, 8, 3)).toBe(3);
+    const slow = blendPoints(low, 30, high, 3);
+    const fast = blendPoints(low, 3, high, 3);
+
+    expect(slow.direct).toBeLessThan(fast.direct);
   });
 
-  it('always stays inside the 0 to 10 range', () => {
-    expect(blendTrait(10, 5, 10, 5)).toBe(10);
-    expect(blendTrait(0, 5, 0, 5)).toBe(0);
+  it('always adds up to the total and stays in range', () => {
+    for (const [prior, texts] of [[1, 1], [5, 5], [40, 1], [1, 40]] as const) {
+      const blended = blendPoints(low, prior, high, texts);
+      expect(totalPoints(blended)).toBe(TOTAL_POINTS);
+      expect(ALL_TRAITS.every((trait) => isValidTraitValue(blended[trait]))).toBe(true);
+    }
   });
 });
 
@@ -54,7 +75,8 @@ describe('ProfileService.applyAiObservation', () => {
     const saved = repository.profiles.get('ada');
     expect(saved?.textsRead).toBe(5);
     expect(saved?.mode).toBe('AUTOMATIC');
-    expect(saved?.traits.direct).toBe(9);
+    expect(totalPoints(saved?.traits ?? emptyTraits())).toBe(TOTAL_POINTS);
+    expect(saved?.traits.direct).toBeGreaterThan(saved?.traits.patient ?? 99);
   });
 
   it('counts the texts even when no trait changes, and records AI changes with the reason of their colour', async () => {
@@ -66,7 +88,7 @@ describe('ProfileService.applyAiObservation', () => {
     expect(repository.profiles.get('ada')?.textsRead).toBe(8);
     const directChanges = repository.changes.filter((change) => change.trait === 'direct');
     expect(directChanges).toHaveLength(1);
-    expect(directChanges[0]).toMatchObject({ from: 0, to: 9, author: { type: 'ai' }, reason: 'Direct requests' });
+    expect(directChanges[0]).toMatchObject({ from: 0, author: { type: 'ai' }, reason: 'Direct requests' });
   });
 
   it('adds up the texts of each source, counting every text once whatever its weight', async () => {

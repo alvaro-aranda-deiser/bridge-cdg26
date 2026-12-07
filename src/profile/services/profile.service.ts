@@ -5,15 +5,20 @@ import {
   type DiscColor,
   ALL_TRAITS,
   TRAITS_BY_COLOR,
-  type TraitKey,
   type TraitScores,
   colorScores,
   emptyTraits,
-  isTraitKey,
+  MAX_TRAIT_POINTS,
+  MIN_TRAIT_POINTS,
+  TOTAL_POINTS,
+  isValidObservedValue,
   isValidTraitValue,
+  pointsFromObservation,
+  aboveAverageColors,
   predominantColors,
+  totalPoints,
 } from './domain/disc';
-import { type AiObservation, blendTrait } from './domain/blend';
+import { type AiObservation, blendPoints } from './domain/blend';
 import { type GuidanceEntry, guidanceFor } from './domain/guidance';
 import type { ChangeAuthor, Profile, ProfileMode, SourceTexts, SubjectKind } from './domain/profile';
 import { type ProfileState, deriveState } from './domain/profile-state';
@@ -29,6 +34,8 @@ export interface PersonRow {
   /** `null` while there is no data: the UI shows "no data", never zeros. */
   readonly scores: ColorScores | null;
   readonly predominant: DiscColor[];
+  /** Colours over the average that are not predominant, highest first. */
+  readonly aboveAverage: DiscColor[];
   /** Texts the AI has analysed, one each whatever their weight. */
   readonly textsAnalysed: number;
   /** Texts counted for the confidence: a page weighs less than a comment. */
@@ -95,28 +102,41 @@ export class ProfileService {
   }
 
   /**
-   * Manual adjustment of one trait. Only a profile in manual mode can be edited: switching the mode is an explicit
-   * step, so nobody changes by hand a profile the analysis is still updating.
+   * Sets all twelve traits by hand. Only a profile in manual mode can be edited: switching the mode is an explicit
+   * step, so nobody changes by hand a profile the analysis is still updating. Every profile shares the same total
+   * of points, so the traits are rejected unless each is in range and they add up exactly to it; nothing is
+   * partly saved. Each trait that changes is recorded in the history.
    */
-  async setTrait(accountId: string, trait: TraitKey, value: number, actor: ChangeAuthor): Promise<ProfileDetail> {
-    if (!isTraitKey(trait)) throw new ValidationError(`Unknown trait: ${String(trait)}`);
-    if (!isValidTraitValue(value)) throw new ValidationError('A trait value must be an integer from 0 to 10');
+  async setTraits(accountId: string, traits: TraitScores, actor: ChangeAuthor): Promise<ProfileDetail> {
+    for (const trait of ALL_TRAITS) {
+      const value = traits[trait];
+      if (typeof value !== 'number' || !isValidTraitValue(value)) {
+        throw new ValidationError(`${trait} must be a whole number from ${MIN_TRAIT_POINTS} to ${MAX_TRAIT_POINTS}`);
+      }
+    }
+    const total = totalPoints(traits);
+    if (total !== TOTAL_POINTS) {
+      const gap = TOTAL_POINTS - total;
+      throw new ValidationError(
+        gap > 0 ? `${gap} points are still to assign: the traits must add up to ${TOTAL_POINTS}` : `${-gap} points over: the traits must add up to ${TOTAL_POINTS}`,
+      );
+    }
     const person = await this.requirePerson(accountId);
 
     const current = (await this.profiles.find(accountId)) ?? this.newProfile(accountId);
     if (current.mode !== 'MANUAL') {
       throw new ValidationError('Switch the profile to manual mode before adjusting its traits');
     }
-    const from = current.traits[trait];
 
-    if (from !== value) {
-      const at = this.now();
-      await this.profiles.save({ ...current, traits: { ...current.traits, [trait]: value }, updatedAt: at });
-      await this.profiles.appendChange({ subjectId: accountId, trait, from, to: value, author: actor, at });
+    const at = this.now();
+    const changed = ALL_TRAITS.filter((trait) => current.traits[trait] !== traits[trait]);
+    if (changed.length > 0) {
+      await this.profiles.save({ ...current, traits: { ...traits }, updatedAt: at });
+      for (const trait of changed) {
+        await this.profiles.appendChange({ subjectId: accountId, trait, from: current.traits[trait], to: traits[trait], author: actor, at });
+      }
     }
-
-    const saved = await this.profiles.find(accountId);
-    return this.toDetail(person, saved);
+    return this.toDetail(person, await this.profiles.find(accountId));
   }
 
   /**
@@ -195,15 +215,17 @@ export class ProfileService {
     if (current.mode === 'MANUAL' || before === 'STABLE' || textCount <= 0) return { applied: false, state: before };
 
     for (const trait of ALL_TRAITS) {
-      if (!isValidTraitValue(observation.traits[trait])) {
+      if (!isValidObservedValue(observation.traits[trait])) {
         throw new ValidationError(`Observed value for ${trait} must be an integer from 0 to 10`);
       }
     }
 
+    // What the texts show, 0 to 10 per trait, becomes points before it is blended: profiles only hold points.
+    const blended = blendPoints(current.traits, current.textsRead, pointsFromObservation(observation.traits), textCount);
     const traits = { ...current.traits };
     const at = this.now();
     for (const trait of ALL_TRAITS) {
-      const next = blendTrait(current.traits[trait], current.textsRead, observation.traits[trait], textCount);
+      const next = blended[trait];
       if (next === current.traits[trait]) continue;
       traits[trait] = next;
       const color = COLORS.find((candidate) => TRAITS_BY_COLOR[candidate].some((key) => key === trait));
@@ -283,6 +305,7 @@ export class ProfileService {
       state,
       scores,
       predominant: scores ? predominantColors(scores) : [],
+      aboveAverage: scores ? aboveAverageColors(scores) : [],
       textsAnalysed: sources.reduce((sum, source) => sum + source.texts, 0),
       textsRead: profile?.textsRead ?? 0,
       mode: profile?.mode ?? this.defaultMode(),

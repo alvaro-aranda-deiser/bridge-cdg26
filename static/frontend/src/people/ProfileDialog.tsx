@@ -1,15 +1,22 @@
-import type { ProfileDetailDto, TraitKey } from '@contracts/profile/profile';
+import type { ProfileDetailDto, TraitKey, TraitScoresDto } from '@contracts/profile/profile';
 import Button from '@atlaskit/button/new';
-import Heading from '@atlaskit/heading';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle } from '@atlaskit/modal-dialog';
 import Range from '@atlaskit/range';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { useEffect, useState } from 'react';
 import type { ProfileApi } from '../api/profile-api';
-import { COLOR_META, COLOR_ORDER, TRAIT_LABEL, TRAITS_BY_COLOR } from './disc-meta';
+import {
+  COLOR_META,
+  COLOR_ORDER,
+  MAX_TRAIT_POINTS,
+  MIN_TRAIT_POINTS,
+  TOTAL_POINTS,
+  TRAIT_LABEL,
+  TRAITS_BY_COLOR,
+  balancedTraits,
+} from './disc-meta';
 import { DiscWheel } from './DiscWheel';
-import { ProfileBasis } from './ProfileBasis';
 
 type Load = { status: 'loading' } | { status: 'ready'; profile: ProfileDetailDto } | { status: 'error'; message: string };
 
@@ -17,7 +24,16 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'Unknown error';
 }
 
-/** Profile editor: manual trait sliders (0–10) saved on release; the wheel and what the profile is based on come back from the server. */
+const ALL_TRAITS: readonly TraitKey[] = COLOR_ORDER.flatMap((color) => TRAITS_BY_COLOR[color]);
+
+function totalOf(traits: TraitScoresDto): number {
+  return ALL_TRAITS.reduce((sum, trait) => sum + traits[trait], 0);
+}
+
+/**
+ * Profile editor. Everybody shares the same points among the twelve traits, so the sliders do not rebalance each
+ * other: the editor says how many points are left or over, and saving stays off until they add up exactly.
+ */
 export function ProfileDialog({
   api,
   accountId,
@@ -45,43 +61,51 @@ function ProfileDialogContent({
   onChanged: () => void;
 }) {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
-  const [draft, setDraft] = useState<Partial<Record<TraitKey, number>>>({});
+  const [draft, setDraft] = useState<TraitScoresDto | null>(null);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     api
       .getProfile(accountId)
-      .then((profile) => !cancelled && setLoad({ status: 'ready', profile }))
+      .then((profile) => {
+        if (cancelled) return;
+        setLoad({ status: 'ready', profile });
+        // A profile with no data starts in the middle: nothing in particular stands out.
+        setDraft(profile.state === 'NO_DATA' ? balancedTraits() : { ...profile.traits });
+      })
       .catch((error: unknown) => !cancelled && setLoad({ status: 'error', message: messageOf(error) }));
     return () => {
       cancelled = true;
     };
   }, [api, accountId]);
 
-  const clearDraft = (trait: TraitKey) => setDraft((current) => ({ ...current, [trait]: undefined }));
-
-  const commit = (trait: TraitKey, current: number) => {
-    const next = draft[trait];
-    if (next === undefined || next === current) return;
+  const save = () => {
+    if (!draft) return;
+    setSaving(true);
     setSaveError(null);
     api
-      .setTrait({ accountId, trait, value: next })
-      .then((profile) => {
-        setLoad({ status: 'ready', profile });
-        clearDraft(trait);
+      .setTraits({ accountId, traits: draft })
+      .then(() => {
         onChanged();
+        onClose();
       })
       .catch((error: unknown) => {
-        clearDraft(trait);
         setSaveError(messageOf(error));
+        setSaving(false);
       });
   };
+
+  const profile = load.status === 'ready' ? load.profile : null;
+  const total = draft ? totalOf(draft) : 0;
+  const left = TOTAL_POINTS - total;
+  const changed = profile && draft ? profile.state === 'NO_DATA' || ALL_TRAITS.some((trait) => draft[trait] !== profile.traits[trait]) : false;
 
   return (
     <Modal onClose={onClose} width="large" label="Edit DISC profile">
       <ModalHeader>
-        <ModalTitle>{load.status === 'ready' ? load.profile.displayName : 'DISC profile'}</ModalTitle>
+        <ModalTitle>{profile ? profile.displayName : 'DISC profile'}</ModalTitle>
       </ModalHeader>
       <ModalBody>
         {load.status === 'loading' && (
@@ -94,31 +118,41 @@ function ProfileDialogContent({
             <p>{load.message}</p>
           </SectionMessage>
         )}
-        {load.status === 'ready' && (
+        {profile && draft && (
           <>
             <p className="page-intro">
-              {load.profile.automaticAvailable ? (
+              {profile.automaticAvailable ? (
                 <>
-                  <strong>This profile is in manual mode:</strong> automatic analysis is off for{' '}
-                  {load.profile.displayName}, so what you set here is not changed by the analysis.{' '}
+                  <strong>This profile is in manual mode:</strong> automatic analysis is off for {profile.displayName},
+                  so what you set here is not changed by the analysis.{' '}
                 </>
               ) : null}
-              Bridge uses the traits to tailor how others should write to this person; it never ranks or scores people.
+              Everybody has the same {TOTAL_POINTS} points to share among the 12 traits, because Bridge describes how
+              people behave, not how capable they are. Give each trait {MIN_TRAIT_POINTS} to {MAX_TRAIT_POINTS}{' '}
+              points; they must add up to {TOTAL_POINTS} to save.
             </p>
-            <ProfileBasis profile={load.profile} />
+            <div className={`points-bar ${left === 0 ? 'points-ok' : 'points-off'}`} role="status" aria-live="polite">
+              <strong>
+                {total} of {TOTAL_POINTS} points
+              </strong>
+              <span>
+                {left === 0
+                  ? 'All points assigned. You can save.'
+                  : left > 0
+                    ? `${left} ${left === 1 ? 'point' : 'points'} left to assign.`
+                    : `${-left} ${-left === 1 ? 'point' : 'points'} over: take some away.`}
+              </span>
+            </div>
             {saveError && (
               <div className="banner">
-                <SectionMessage appearance="error" title="Could not save the change">
+                <SectionMessage appearance="error" title="Could not save the profile">
                   <p>{saveError}</p>
                 </SectionMessage>
               </div>
             )}
             <div className="profile-grid">
               <div className="wheel">
-                <DiscWheel
-                  traits={load.profile.scores ? load.profile.traits : null}
-                  label={`DISC profile wheel for ${load.profile.displayName}`}
-                />
+                <DiscWheel traits={draft} label={`DISC profile wheel for ${profile.displayName}`} />
               </div>
               <div>
                 {COLOR_ORDER.map((color) => (
@@ -126,27 +160,24 @@ function ProfileDialogContent({
                     <h3 className="trait-group-title">
                       <span className="color-dot" style={{ background: COLOR_META[color].hex }} />
                       {COLOR_META[color].name}
+                      <span className="muted small trait-group-total">
+                        {TRAITS_BY_COLOR[color].reduce((sum, trait) => sum + draft[trait], 0)} points
+                      </span>
                     </h3>
-                    {TRAITS_BY_COLOR[color].map((trait) => {
-                      const saved = load.profile.traits[trait];
-                      const value = draft[trait] ?? saved;
-                      return (
-                        <div key={trait} className="trait-row">
-                          <label htmlFor={`trait-${trait}`}>{TRAIT_LABEL[trait]}</label>
-                          <Range
-                            id={`trait-${trait}`}
-                            min={0}
-                            max={10}
-                            step={1}
-                            value={value}
-                            onChange={(next) => setDraft((current) => ({ ...current, [trait]: next }))}
-                            onMouseUp={() => commit(trait, saved)}
-                            onKeyUp={() => commit(trait, saved)}
-                          />
-                          <span className="trait-value">{value}</span>
-                        </div>
-                      );
-                    })}
+                    {TRAITS_BY_COLOR[color].map((trait) => (
+                      <div key={trait} className="trait-row">
+                        <label htmlFor={`trait-${trait}`}>{TRAIT_LABEL[trait]}</label>
+                        <Range
+                          id={`trait-${trait}`}
+                          min={MIN_TRAIT_POINTS}
+                          max={MAX_TRAIT_POINTS}
+                          step={1}
+                          value={draft[trait]}
+                          onChange={(next) => setDraft((current) => (current ? { ...current, [trait]: next } : current))}
+                        />
+                        <span className="trait-value">{draft[trait]}</span>
+                      </div>
+                    ))}
                   </section>
                 ))}
               </div>
@@ -155,8 +186,11 @@ function ProfileDialogContent({
         )}
       </ModalBody>
       <ModalFooter>
-        <Button appearance="primary" onClick={onClose}>
-          Close
+        <Button appearance="subtle" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button appearance="primary" isDisabled={!draft || left !== 0 || !changed} isLoading={saving} onClick={save}>
+          Save profile
         </Button>
       </ModalFooter>
     </Modal>

@@ -3,9 +3,10 @@ import {
   parseGetProfile,
   parseListPeople,
   parseSetMode,
-  parseSetTrait,
+  parseSetTraits,
   toPersonRowDto,
 } from '../../src/profile/controllers/dto';
+import { ALL_TRAITS } from '../../src/profile/services/domain/disc';
 import { ValidationError } from '../../src/shared/domain/errors';
 
 describe('parseListPeople', () => {
@@ -36,23 +37,22 @@ describe('parseGetProfile', () => {
   });
 });
 
-describe('parseSetTrait', () => {
-  it('accepts a valid request', () => {
-    expect(parseSetTrait({ accountId: 'abc', trait: 'patient', value: 7 })).toEqual({
-      accountId: 'abc',
-      trait: 'patient',
-      value: 7,
-    });
+describe('parseSetTraits', () => {
+  const traits = Object.fromEntries(ALL_TRAITS.map((trait) => [trait, 17]));
+
+  it('accepts a request with all twelve traits', () => {
+    expect(parseSetTraits({ accountId: 'abc', traits })).toEqual({ accountId: 'abc', traits });
   });
 
   it.each([
-    [{ accountId: 'abc', trait: 'shy', value: 7 }],
-    [{ accountId: 'abc', trait: 'patient', value: '7' }],
-    [{ accountId: 'abc', trait: 'patient' }],
-    [{ trait: 'patient', value: 7 }],
-    [null],
+    [{ accountId: 'abc' }],
+    [{ accountId: 'abc', traits: {} }],
+    [{ accountId: 'abc', traits: { direct: 17 } }],
+    [{ accountId: 'abc', traits: { ...traits, direct: '17' } }],
+    [{ traits }],
+    [undefined],
   ])('rejects %j', (payload) => {
-    expect(() => parseSetTrait(payload)).toThrow(ValidationError);
+    expect(() => parseSetTraits(payload)).toThrow(ValidationError);
   });
 });
 
@@ -78,6 +78,7 @@ describe('toPersonRowDto', () => {
       state: 'NO_DATA',
       scores: null,
       predominant: [],
+      aboveAverage: [],
       textsAnalysed: 0,
       textsRead: 0,
       mode: 'AUTOMATIC',

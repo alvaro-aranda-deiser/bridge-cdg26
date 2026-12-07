@@ -54,7 +54,7 @@ function DiscGuide() {
       <p className="settings-text">
         DISC is a simple, widely used model of <strong>communication style</strong>. It looks at how outgoing and
         fast-paced someone tends to be, and whether they focus more on tasks or on people. Nobody is a single colour:
-        Bridge shows all four for each person and calls the highest their predominant style.
+        Bridge shows all four for each person. The highest is their predominant style, and the others over the average are marked above average. A profile at the average everywhere has no predominant style.
       </p>
       <div className="disc-map">
         <div className="disc-axis disc-axis-x disc-axis-col1 muted small">Reserved and steady</div>

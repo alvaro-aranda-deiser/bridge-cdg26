@@ -60,14 +60,26 @@ export function PeopleTable({
         },
         {
           content:
-            person.predominant.length > 0 ? (
-              <div className="chips">
-                {person.predominant.map((color) => (
-                  <ColorChip key={color} color={color} />
-                ))}
-              </div>
-            ) : (
+            person.state === 'NO_DATA' ? (
               <span className="muted">No data yet</span>
+            ) : person.predominant.length === 0 ? (
+              <span className="muted">Balanced: no predominant style</span>
+            ) : (
+              <div>
+                <div className="chips">
+                  {person.predominant.map((color) => (
+                    <ColorChip key={color} color={color} />
+                  ))}
+                </div>
+                {person.aboveAverage.length > 0 && (
+                  <div className="above-average muted small">
+                    Above average:{' '}
+                    {person.aboveAverage.map((color) => (
+                      <ColorChip key={color} color={color} />
+                    ))}
+                  </div>
+                )}
+              </div>
             ),
         },
         ...COLOR_ORDER.map((color) => ({

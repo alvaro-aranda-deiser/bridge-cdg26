@@ -82,7 +82,7 @@ No filtering for now. The user list from Jira cannot reliably tell bots and app 
 ## D13 · Mock-up is guidance (2026-12-03)
 The Claude artifact mock-up (People, Person, Progress, Settings) is followed closely for the jury, but is not an exact copy. `layout: blank` on the global page removes Jira's own title and frame so the Bridge header is the only one.
 
-## D14 · DISC domain rules (2026-12-03)
+## D14 · DISC domain rules (2026-12-03) — scoring superseded by D27
 Four colours D/I/S/C; 12 traits scored 0–10. Colour score = round(average of its traits × 10). Predominant = the highest colour plus any within 10 points. States: NO_DATA → LEARNING (manual, or at least 10 texts; 3 since D22) → STABLE (at least 40 texts; 10 since D22). Confidence: STABLE = High, LEARNING = Medium, NO_DATA with texts > 0 = Low, otherwise No data.
 **Why:** simple, explainable, and consistent between the UI and the agent.
 
@@ -164,3 +164,16 @@ Supersedes D25. Blending a hand-set profile with analysed texts was hard to expl
 **Data:** no migration. The `manually_adjusted` column keeps its name and now stores the mode (1 = MANUAL, 0 = AUTOMATIC); `ai_traits` holds the automatic traits kept aside. Removed with this decision: `MANUAL_PRIOR_WEIGHT`, `analysisSuggests`, `removeManualAdjustment`, `applyPreset` and their resolvers (`setMode` / `setCustomerMode` replace them).
 **Re-claiming legacy texts (added the same day):** switching Ada Isadora (a D25-era manual profile) to automatic emptied her, and her 16 Confluence pages stayed marked as processed with no owner, so they were never read again. Now a person with **nothing counted when the run starts** (`textsRead = 0`) has their own texts that are processed-without-owner treated as not analysed (`filterUnprocessed(..., reclaimFor)`), and `markProcessed` gives owners to rows that had none. It is safe because nothing could have been counted for them from those rows; people who already have counted texts keep their legacy rows as processed, so nothing is counted twice.
 
+## D27 · Everybody shares the same 200 points (2026-12-07)
+Supersedes the scoring of D14. Bridge measures behaviour, not capability, so nobody may score higher than anybody else, and a profile that is not clearly defined sits in the middle. Texts can only show relative emphasis, never absolute intensity.
+**Model:** twelve traits, three per colour, each a whole number from **1 to 33**, always adding up to **200** (about half of the 396 the traits could hold). A colour's score is the **sum of its three traits** (3 to 99). The middle profile is 17, 17 and 16 points per colour, so 50 per colour. Nobody can be high in all four colours; three can be above the middle only if the fourth is clearly low; one colour can stand far out while the others sit near the middle. Traits are autonomous: no threshold ties the three traits of a colour together, and a person can have one very strong Dominance trait and two weak ones. Constants live in `shared/contracts/profile/points.ts` (backend and UI share them).
+**Predominant** was first unchanged (see D28 for the change).
+**AI:** the model still answers 0–10 per trait ("how strongly do these texts show it"), now read as relative emphasis. `pointsFromObservation` turns it into points (each AI step is 3.3 points, then every trait is shifted by the same amount, never leaving 1–33, until the total is 200, then rounded to whole points by largest remainder). A batch with no signal (all 0 or all 10) becomes the middle profile. The result is blended with the profile by weighted average in points (`blendPoints`), again rounded so the total stays 200. Pure code (`disc.ts`, `blend.ts`), tested.
+**Manual editing:** the sliders are per trait (12) and do **not** rebalance each other. The editor shows "N points left to assign" or "N points over" and **Save stays disabled until the total is exactly 200**; an empty profile starts at the middle. The backend enforces it: `setTraits` (replaces `setTrait`; resolvers `setTraits` / `setCustomerTraits`) takes all twelve traits, rejects any out of 1–33 or a wrong total with a message saying how many points are left or over, and saves nothing partly. Each changed trait is still recorded in the history.
+**Data:** no migration of values. Development data on the old 0–10 scale was wiped (profiles, source counters, history, processed texts and cursors) and the analysis re-run (a one-off migration, removed from the code afterwards); settings and coaching records were kept.
+
+## D28 · 2026-12-07 · Predominant is the highest colour; above average is marked apart
+
+**Context.** With 200 shared points the "within 10 points" margin listed all four colours for a balanced profile, and hid how close two colours were.
+
+**Decision.** Predominant = the highest colour, however small its lead (several only on an exact tie). A profile with every colour at the average (50) has no predominant style. Colours over the average that are not predominant are shown as *above average*. The coaching agent says "balanced" for such a profile instead of asking for a profile, and mentions above-average colours as a softener. `PREDOMINANT_MARGIN` was removed.

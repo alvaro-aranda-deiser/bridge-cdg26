@@ -1,5 +1,5 @@
 import type { TraitScoresDto } from '@contracts/profile/profile';
-import { COLOR_ORDER, COLOR_SOFT, TRAITS_BY_COLOR } from './disc-meta';
+import { COLOR_ORDER, COLOR_SOFT, MAX_TRAIT_POINTS, TRAITS_BY_COLOR } from './disc-meta';
 
 const SIZE = 260;
 const VIEW = 360;
@@ -21,7 +21,7 @@ function wedge(radius: number, start: number): string {
   return `M ${CENTER} ${CENTER} L ${point(radius, start)} A ${radius.toFixed(1)} ${radius.toFixed(1)} 0 0 1 ${point(radius, start + 30)} Z`;
 }
 
-/** Twelve wedges, one per trait, whose radius follows the trait value (0–10); empty while there is no data. */
+/** Twelve wedges, one per trait, whose radius follows the trait's points (1–33); empty while there is no data. */
 export function DiscWheel({ traits, label }: { traits: TraitScoresDto | null; label: string }) {
   return (
     <svg width={SIZE} height={SIZE} viewBox={`0 0 ${VIEW} ${VIEW}`} role="img" aria-label={label}>
@@ -30,7 +30,7 @@ export function DiscWheel({ traits, label }: { traits: TraitScoresDto | null; la
       {traits &&
         COLOR_ORDER.flatMap((color) =>
           TRAITS_BY_COLOR[color].map((trait, index) => {
-            const radius = MIN_RADIUS + ((MAX_RADIUS - MIN_RADIUS) * traits[trait]) / 10;
+            const radius = MIN_RADIUS + ((MAX_RADIUS - MIN_RADIUS) * traits[trait]) / MAX_TRAIT_POINTS;
             return (
               <path
                 key={trait}

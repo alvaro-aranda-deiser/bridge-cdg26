@@ -13,6 +13,7 @@ import {
   COLOR_META,
   COLOR_ORDER,
   COLOR_SOFT,
+  MAX_TRAIT_POINTS,
   TRAIT_LABEL,
   TRAITS_BY_COLOR,
   basisLine,
@@ -208,6 +209,7 @@ function Ready({
                 <div className="score-card-value">{profile.scores ? profile.scores[color] : '–'}</div>
                 <div className="score-card-name">{COLOR_META[color].name}</div>
                 {profile.predominant.includes(color) && <Lozenge isBold>Predominant</Lozenge>}
+                {profile.aboveAverage.includes(color) && <Lozenge>Above average</Lozenge>}
               </div>
             ))}
           </div>
@@ -219,7 +221,11 @@ function Ready({
           <section className="card">
             <Heading size="small">How to write to {profile.displayName}</Heading>
             {profile.guidance.length === 0 ? (
-              <p className="muted">Guidance appears once there is a profile.</p>
+              <p className="muted">
+                {profile.scores
+                  ? 'Every style is at the average, so there is no predominant one. Write clearly and respectfully, and adjust as you learn how they respond.'
+                  : 'Guidance appears once there is a profile.'}
+              </p>
             ) : (
               profile.guidance.map((entry) => (
                 <div key={entry.color} className="guidance">
@@ -261,7 +267,7 @@ function Ready({
                     <div className="trait-bar" aria-hidden="true">
                       <div
                         className="trait-bar-fill"
-                        style={{ width: `${profile.traits[trait] * 10}%`, background: COLOR_SOFT[color].bar }}
+                        style={{ width: `${(profile.traits[trait] / MAX_TRAIT_POINTS) * 100}%`, background: COLOR_SOFT[color].bar }}
                       />
                     </div>
                     <span className="trait-value">{profile.traits[trait]}</span>

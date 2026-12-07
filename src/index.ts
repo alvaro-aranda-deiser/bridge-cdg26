@@ -25,7 +25,7 @@ registerProfileResolvers(resolver, container.customerProfile, {
   names: {
     listPeople: 'listCustomers',
     getProfile: 'getCustomer',
-    setTrait: 'setCustomerTrait',
+    setTraits: 'setCustomerTraits',
     setMode: 'setCustomerMode',
   },
   authorize: async (context) => {

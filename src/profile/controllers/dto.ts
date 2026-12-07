@@ -4,10 +4,10 @@ import type {
   PersonRowDto,
   ProfileDetailDto,
   SetModeRequest,
-  SetTraitRequest,
+  SetTraitsRequest,
 } from '@contracts/profile/profile';
 import { ValidationError } from '../../shared/domain/errors';
-import { COLORS, type DiscColor, isTraitKey } from '../services/domain/disc';
+import { ALL_TRAITS, COLORS, type DiscColor, type TraitScores } from '../services/domain/disc';
 import type { PersonRow, ProfileDetail } from '../services/profile.service';
 
 /** Input validation and output mapping for the profile resolvers. */
@@ -48,12 +48,16 @@ export function parseGetProfile(payload: unknown): GetProfileRequest {
   return { accountId: requireAccountId(asRecord(payload)) };
 }
 
-export function parseSetTrait(payload: unknown): SetTraitRequest {
+export function parseSetTraits(payload: unknown): SetTraitsRequest {
   const record = asRecord(payload);
-  const { trait, value } = record;
-  if (typeof trait !== 'string' || !isTraitKey(trait)) throw new ValidationError('Unknown trait');
-  if (typeof value !== 'number') throw new ValidationError('value must be a number');
-  return { accountId: requireAccountId(record), trait, value };
+  const given = asRecord(record.traits);
+  const traits = {} as TraitScores;
+  for (const trait of ALL_TRAITS) {
+    const value = given[trait];
+    if (typeof value !== 'number') throw new ValidationError(`${trait} must be a number`);
+    traits[trait] = value;
+  }
+  return { accountId: requireAccountId(record), traits };
 }
 
 export function parseSetMode(payload: unknown): SetModeRequest {
@@ -72,6 +76,7 @@ export function toPersonRowDto(row: PersonRow): PersonRowDto {
     state: row.state,
     scores: row.scores,
     predominant: row.predominant,
+    aboveAverage: row.aboveAverage,
     textsAnalysed: row.textsAnalysed,
     textsRead: row.textsRead,
     mode: row.mode,

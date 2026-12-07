@@ -42,6 +42,8 @@ export type CoachingAdvice =
       readonly notes: string[];
     }
   | { readonly kind: 'NO_PROFILE'; readonly receiver: ReceiverSummary }
+  /** The profile exists but every colour is at the average: no style to adapt to. */
+  | { readonly kind: 'BALANCED'; readonly receiver: ReceiverSummary }
   | { readonly kind: 'AMBIGUOUS'; readonly candidates: { accountId: string; displayName: string }[] }
   | { readonly kind: 'NOT_FOUND'; readonly query: string };
 
@@ -92,10 +94,9 @@ export class CoachingService {
     if (!row) return { kind: 'NOT_FOUND', query };
     const receiver = await this.profiles.getProfile(row.accountId);
     const summary = summarise(receiver);
-    if (receiver.state === 'NO_DATA' || receiver.predominant.length === 0) {
-      return { kind: 'NO_PROFILE', receiver: summary };
-    }
-    return this.build(authorAccountId, receiver.predominant, summary, receiver.displayName);
+    if (receiver.state === 'NO_DATA') return { kind: 'NO_PROFILE', receiver: summary };
+    if (receiver.predominant.length === 0) return { kind: 'BALANCED', receiver: summary };
+    return this.build(authorAccountId, receiver.predominant, summary, receiver.displayName, receiver.aboveAverage);
   }
 
   private async build(
@@ -103,6 +104,7 @@ export class CoachingService {
     predominant: DiscColor[],
     receiver: ReceiverSummary | undefined,
     subject: string,
+    aboveAverage: readonly DiscColor[] = [],
   ): Promise<CoachingAdvice> {
     const [primary] = predominant;
     if (!primary) throw new ValidationError('Give at least one colour');
@@ -115,6 +117,9 @@ export class CoachingService {
       notes.push(
         `${subject} also leans ${predominant.slice(1).join(' and ')}: keep the advice above, and soften it with that style.`,
       );
+    }
+    if (aboveAverage.length > 0) {
+      notes.push(`${subject} is also above average in ${aboveAverage.join(' and ')}: let that style colour the message too.`);
     }
     if (!authorPrimary) {
       notes.push('Set your own profile to see where your style and theirs may clash.');

@@ -176,7 +176,7 @@ describe('AnalysisService.run · reading and learning', () => {
     expect(new Set(source.contexts.map((context) => context.actingAs))).toEqual(new Set(['ada', 'bob']));
     expect(analyzer.calls).toHaveLength(2);
     expect(profileRepository.profiles.get('ada')).toMatchObject({ textsRead: 2, mode: 'AUTOMATIC' });
-    expect(profileRepository.profiles.get('ada')?.traits.direct).toBe(6);
+    expect(profileRepository.profiles.get('ada')?.traits.direct).toBe(17);
     expect(profileRepository.profiles.get('bob')?.textsRead).toBe(1);
     expect(state.cursors.get('ada|jira-comments')).toEqual({
       subjectId: 'ada',

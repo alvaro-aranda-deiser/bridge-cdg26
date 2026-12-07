@@ -4,6 +4,7 @@ import { ProfileService } from '../../src/profile/services/profile.service';
 import type { RequestContext } from '../../src/shared/controllers/guards/require-user';
 import { AccessDeniedError } from '../../src/shared/domain/errors';
 import { FakePersonDirectory, InMemoryProfileRepository } from './fakes';
+import { presetPoints } from './presets';
 
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
 
@@ -28,9 +29,9 @@ describe('profile resolvers authorization', () => {
   it('denies every resolver when the authorizer denies, whatever the payload', async () => {
     const { handlers } = register(deny);
 
-    expect([...handlers.keys()].sort()).toEqual(['getProfile', 'listPeople', 'setMode', 'setTrait']);
+    expect([...handlers.keys()].sort()).toEqual(['getProfile', 'listPeople', 'setMode', 'setTraits']);
     for (const handler of handlers.values()) {
-      await expect(handler({ payload: { accountId: 'marta', mode: 'MANUAL', trait: 'direct', value: 5 }, context: {} })).rejects.toBeInstanceOf(
+      await expect(handler({ payload: { accountId: 'marta', mode: 'MANUAL', traits: {} }, context: {} })).rejects.toBeInstanceOf(
         AccessDeniedError,
       );
     }
@@ -40,11 +41,11 @@ describe('profile resolvers authorization', () => {
     const { handlers } = register(async () => 'agent-1', {
       listPeople: 'listCustomers',
       getProfile: 'getCustomer',
-      setTrait: 'setCustomerTrait',
+      setTraits: 'setCustomerTraits',
       setMode: 'setCustomerMode',
     });
 
-    expect([...handlers.keys()].sort()).toEqual(['getCustomer', 'listCustomers', 'setCustomerMode', 'setCustomerTrait']);
+    expect([...handlers.keys()].sort()).toEqual(['getCustomer', 'listCustomers', 'setCustomerMode', 'setCustomerTraits']);
     expect(await handlers.get('listCustomers')?.({ payload: {}, context: {} })).toHaveLength(1);
   });
 
@@ -52,7 +53,7 @@ describe('profile resolvers authorization', () => {
     const { handlers, repository } = register(async () => 'agent-1');
 
     await handlers.get('setMode')?.({ payload: { accountId: 'marta', mode: 'MANUAL' }, context: {} });
-    await handlers.get('setTrait')?.({ payload: { accountId: 'marta', trait: 'direct', value: 7 }, context: {} });
+    await handlers.get('setTraits')?.({ payload: { accountId: 'marta', traits: presetPoints('D') }, context: {} });
 
     // The history is still stored, though no screen shows it.
     expect((await repository.listChanges('marta'))[0]?.author).toEqual({ type: 'user', accountId: 'agent-1' });

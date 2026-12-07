@@ -83,7 +83,7 @@ Inside each entity: `services/domain/` holds pure code, `services/ports/` holds 
 | `analysis` | Fetch new texts, analyse, apply trait deltas with a reason, change state, create suggestions | `TextSourcePort[]`, `TraitAnalyzerPort`; uses `profile` services |
 | `settings` | AI tuning toggle and source status | `SettingsRepository`, `TextSourcePort[]` (status) |
 
-The **domain** is plain TypeScript, tested without mocks: colour score = average of traits × 10; predominant colour (tie within 10 points); states NO DATA → LEARNING → STABLE with thresholds 10 and 40 as constants; "a manual adjustment never changes the state".
+The **domain** is plain TypeScript, tested without mocks: every profile shares 200 points among 12 traits (1–33 each) and a colour score is the sum of its three traits (D27); predominant colour (the highest, ties included; none when balanced) and above-average colours; states NO DATA → LEARNING → STABLE with thresholds 10 and 40 as constants; "a manual adjustment never changes the state".
 
 ## 5. Infrastructure adapters
 
@@ -138,7 +138,7 @@ v0 tables (Forge SQL): `profile`, `trait_score`, `profile_change`, `suggestion`,
 | Search | `@atlaskit/textfield` |
 | Colour filter | `@atlaskit/button` (toggle) or `@atlaskit/select` |
 | Edit side panel | `@atlaskit/drawer` |
-| Trait sliders 0–10 | `@atlaskit/range` |
+| Trait sliders, 1–33 points each, 200 in total | `@atlaskit/range` |
 | Avatar | `@atlaskit/avatar` |
 | Predominant colour and state chips | `@atlaskit/lozenge` / `@atlaskit/tag` |
 | AI toggle | `@atlaskit/toggle` |

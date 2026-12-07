@@ -937,3 +937,39 @@ body {
 .traits-card .trait-group:first-of-type {
   margin-top: 14px;
 }
+
+/* Points left to assign while editing a profile: neutral when it adds up, warning colours otherwise. */
+.points-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border-radius: 3px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.points-ok {
+  background: #dcfff1;
+  border-left: 3px solid #22a06b;
+}
+
+.points-off {
+  background: #fff7d6;
+  border-left: 3px solid #e2b203;
+}
+
+.trait-group-total {
+  margin-left: 8px;
+  font-weight: 400;
+}
+
+.above-average {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}

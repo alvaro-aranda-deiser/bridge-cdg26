@@ -8,7 +8,7 @@ Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 
 ## What it does
 
-- **People.** Every teammate has a DISC profile (Dominance, Influence, Steadiness, Conscientiousness) made of 12 traits scored 0–10. Anyone can read it; each profile is either **automatic** (built from what the person writes, the default) or **manual** (set by hand with sliders; the analysis then leaves it alone). Switching to manual is explicit, and switching back reuses the texts already analysed.
+- **People.** Every teammate has a DISC profile (Dominance, Influence, Steadiness, Conscientiousness) made of 12 traits. Everybody shares the same 200 points among them (1 to 33 per trait), because Bridge describes how people behave, not how capable they are. Anyone can read it; each profile is either **automatic** (built from what the person writes, the default) or **manual** (set by hand with sliders; the analysis then leaves it alone). Switching to manual is explicit, and switching back reuses the texts already analysed.
 - **Bridge Coach (Rovo agent).** Tell it who you are writing to and what you want to say. It explains how that person prefers to read, where your style may clash with theirs, and what to adjust. It never rewrites your message unless asked, and it makes no judgements about people.
 - **Customers.** Jira Service Management agents see the customers of the service desks they work in, with the same profile design.
 - **My progress.** Each person sees their own coaching usage: counters and trend only, never the text.
@@ -43,7 +43,7 @@ quadrantChart
 | 🟩 **S** | Steadiness | Patient, collaborative, consistent | Give context for changes, allow time to answer, keep a calm tone |
 | 🟦 **C** | Conscientiousness | Analytical, precise, systematic | Be precise, add data and steps, give time to check the details |
 
-Nobody is a single colour. Bridge scores 12 traits (three per colour), shows all four colours for each person, and calls the highest one, plus any within 10 points of it, their *predominant* style.
+Nobody is a single colour. Bridge scores 12 traits (three per colour, 200 points shared among them, so nobody can be high in everything), shows all four colours for each person, and calls the highest one their *predominant* style, however small its lead. The other colours over the average are marked *above average*, and a profile at the average everywhere has no predominant style.
 
 DISC is a model of how people prefer to communicate, not a scientific measure of personality, and it is not meant for hiring or evaluating anyone. Bridge uses it for one purpose: to help a message land.
 
@@ -52,7 +52,7 @@ DISC is a model of how people prefer to communicate, not a scientific measure of
 1. **Sources.** An admin connects them in Settings. Jira comments are on by default; Jira Service Management comments and Confluence pages are optional. A source that is not connected is never read.
 2. **Reading.** A daily job (and the "Run now" button) walks each person's work items and Confluence pages through the Teamwork Graph. It reads as the person themself and, when the Graph does not allow that (customers, accounts outside the organization), as the admin who switched AI tuning on.
 3. **Weights.** A comment counts as one text. A Confluence page counts half when its creator is its only editor, and a quarter when others edited it too.
-4. **Analysis.** Forge LLM (Claude Haiku) scores the 12 traits from batches of texts. The text lives in memory only while it is analysed; Bridge stores traits, reasons, counters and the ids of what was read.
+4. **Analysis.** Forge LLM (Claude Haiku) rates how strongly each of the 12 traits shows in batches of texts, and Bridge turns that into points that add up to 200. The text lives in memory only while it is analysed; Bridge stores traits, reasons, counters and the ids of what was read.
 5. **Blending.** The result is blended into the profile, weighted by how many texts stand behind it. Only automatic profiles are analysed: a manual profile is never read, and what was analysed before it went manual is kept aside and used again if it goes back to automatic. A text is never analysed twice.
 6. **Confidence.** Low under 3 texts, Medium from 3, High from 10, where the AI stops changing the profile. Manual profiles show "Manual" instead of a confidence. These thresholds are lowered for demos.
 

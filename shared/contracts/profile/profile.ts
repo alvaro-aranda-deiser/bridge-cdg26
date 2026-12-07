@@ -31,6 +31,8 @@ export interface PersonRowDto {
   /** `null` while there is no data. */
   readonly scores: ColorScoresDto | null;
   readonly predominant: DiscColor[];
+  /** Over the average without being predominant, highest first. */
+  readonly aboveAverage: DiscColor[];
   /** Texts the AI has analysed, one each. */
   readonly textsAnalysed: number;
   /** Texts counted for the confidence, weighted: a page counts for less than a comment. */
@@ -74,10 +76,10 @@ export interface GetProfileRequest {
   readonly accountId: string;
 }
 
-export interface SetTraitRequest {
+/** All twelve traits, in points: each 1 to 33 and adding up to 200 (see `points.ts`). */
+export interface SetTraitsRequest {
   readonly accountId: string;
-  readonly trait: TraitKey;
-  readonly value: number;
+  readonly traits: TraitScoresDto;
 }
 
 export interface SetModeRequest {

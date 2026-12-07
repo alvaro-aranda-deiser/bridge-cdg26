@@ -3,7 +3,8 @@ import { CoachingService } from '../../src/coaching/services/coaching.service';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { ValidationError } from '../../src/shared/domain/errors';
 import { FakePersonDirectory, InMemoryProfileRepository } from '../profile/fakes';
-import { applyPreset } from '../profile/presets';
+import { balancedTraits } from '../../src/profile/services/domain/disc';
+import { applyPreset, pointsWith } from '../profile/presets';
 
 const LAURA = { accountId: 'laura', displayName: 'Laura Gil' };
 const MARTA = { accountId: 'marta', displayName: 'Marta Ruiz' };
@@ -78,12 +79,12 @@ describe('CoachingService', () => {
 
   it('mentions secondary colours instead of hiding them', async () => {
     await profiles.setMode('carlos', 'MANUAL', ACTOR);
-    await profiles.setTrait('carlos', 'direct', 8, ACTOR);
-    await profiles.setTrait('carlos', 'decisive', 8, ACTOR);
-    await profiles.setTrait('carlos', 'resultsOriented', 8, ACTOR);
-    await profiles.setTrait('carlos', 'analytical', 8, ACTOR);
-    await profiles.setTrait('carlos', 'precise', 8, ACTOR);
-    await profiles.setTrait('carlos', 'systematic', 8, ACTOR);
+    // Dominance and Conscientiousness both strong, Influence and Steadiness weak.
+    await profiles.setTraits(
+      'carlos',
+      pointsWith({ direct: 28, decisive: 28, resultsOriented: 28, analytical: 28, precise: 28, systematic: 28 }),
+      ACTOR,
+    );
 
     const advice = await service.advise('laura', { receiver: 'Carlos' });
 
@@ -91,6 +92,32 @@ describe('CoachingService', () => {
     if (advice.kind !== 'ADVICE') return;
     expect(advice.predominant).toEqual(['D', 'C']);
     expect(advice.notes.join(' ')).toMatch(/also leans/i);
+  });
+
+  it('also mentions the colours above the average that are not predominant', async () => {
+    await profiles.setMode('carlos', 'MANUAL', ACTOR);
+    // Steadiness leads; Influence is over the average but lower.
+    await profiles.setTraits(
+      'carlos',
+      pointsWith({ patient: 28, collaborative: 28, consistent: 28, enthusiastic: 20, sociable: 20, persuasive: 18 }),
+      ACTOR,
+    );
+
+    const advice = await service.advise('laura', { receiver: 'Carlos' });
+
+    expect(advice.kind).toBe('ADVICE');
+    if (advice.kind !== 'ADVICE') return;
+    expect(advice.predominant).toEqual(['S']);
+    expect(advice.notes.join(' ')).toMatch(/above average.*I/i);
+  });
+
+  it('says a balanced profile has no predominant style instead of asking for a profile', async () => {
+    await profiles.setMode('carlos', 'MANUAL', ACTOR);
+    await profiles.setTraits('carlos', balancedTraits(), ACTOR);
+
+    const advice = await service.advise('laura', { receiver: 'Carlos' });
+
+    expect(advice).toMatchObject({ kind: 'BALANCED', receiver: { accountId: 'carlos' } });
   });
 
   it('rejects an empty receiver', async () => {

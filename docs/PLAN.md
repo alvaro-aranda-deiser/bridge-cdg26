@@ -78,7 +78,7 @@ Details in ARCHITECTURE.md §5.2. What changes the plan:
 
 | Screen | Mock-up content | Notes for the implementation |
 |---|---|---|
-| **People** | Search, colour filter, table with the four scores, predominant colour and confidence; side panel with wheel and traits 0–10 | Atlaskit `dynamic-table`, `drawer` and `range`. The wheel updates as a trait moves |
+| **People** | Search, colour filter, table with the four scores, predominant colour and confidence; side panel with wheel and the 12 traits in points (D27) | Atlaskit `dynamic-table`, `drawer` and `range`. The wheel updates as a trait moves |
 | **Person detail** | Wheel, score cards, "Recommended when writing to X", traits, *Reset to AI values*, change history | The mock-up also anticipates an AI suggestion that can be accepted or dismissed (analysis phase) |
 | **My progress** | "Only you can see this page" notice; congratulation after 3 messages with no changes; 3 KPIs (requests, suggestions per message, messages with no changes); weekly trend (8 weeks); by receiver colour, first month vs last; "Where you improved most"; most frequent suggestion types | NICE TO HAVE. Data comes from `consultation` and `consultation_suggestion`, always the caller's own |
 | **Settings** | "AI tuning" toggle with status text; "Sources the AI reads" list with Connected / Not connected | Analysis phase. The list is computed from the sources and scopes that actually return data, it is not fixed |

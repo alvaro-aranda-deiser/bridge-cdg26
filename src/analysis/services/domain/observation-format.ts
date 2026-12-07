@@ -2,8 +2,8 @@ import type { AiObservation } from '../../../profile/services/domain/blend';
 import {
   ALL_TRAITS,
   COLORS,
-  MAX_TRAIT_VALUE,
-  MIN_TRAIT_VALUE,
+  MAX_OBSERVED_VALUE,
+  MIN_OBSERVED_VALUE,
   TRAITS_BY_COLOR,
   type DiscColor,
   type TraitScores,
@@ -39,6 +39,7 @@ export function buildAnalysisPrompt(texts: readonly string[]): string {
     'You describe how a person writes, using the DISC model, from a few of their written messages.',
     'Rate each of the twelve traits below with an integer from 0 (not shown at all) to 10 (shown very strongly).',
     'Rate only the writing style, never the person. Use 5 when the messages give no evidence for a trait.',
+    'The ratings are read relative to each other: what stands out in this writing gets the highest numbers and what is less present the lower ones.',
     '',
     'Traits by colour:',
     colours,
@@ -73,7 +74,7 @@ export function parseObservation(raw: string): AiObservation {
     const value = given[trait];
     if (value === undefined) throw new Error(`The analyzer answer is missing the trait ${trait}`);
     if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`The trait ${trait} is not a number`);
-    traits[trait] = Math.min(MAX_TRAIT_VALUE, Math.max(MIN_TRAIT_VALUE, Math.round(value)));
+    traits[trait] = Math.min(MAX_OBSERVED_VALUE, Math.max(MIN_OBSERVED_VALUE, Math.round(value)));
   }
 
   const givenReasons = (record.reasons && typeof record.reasons === 'object' ? record.reasons : {}) as Record<

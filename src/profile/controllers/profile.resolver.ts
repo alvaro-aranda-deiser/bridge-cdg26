@@ -6,12 +6,12 @@ import {
   parseGetProfile,
   parseListPeople,
   parseSetMode,
-  parseSetTrait,
+  parseSetTraits,
   toPersonRowDto,
   toProfileDetailDto,
 } from './dto';
 
-type ResolverName = 'listPeople' | 'getProfile' | 'setTrait' | 'setMode';
+type ResolverName = 'listPeople' | 'getProfile' | 'setTraits' | 'setMode';
 
 export interface ProfileResolverOptions {
   /** Decides whether the caller may use these resolvers and returns their accountId. Defaults to "any signed-in user". */
@@ -41,10 +41,10 @@ export function registerProfileResolvers(
     return toProfileDetailDto(await service.getProfile(accountId));
   });
 
-  resolver.define(name('setTrait'), async (request): Promise<ProfileDetailDto> => {
+  resolver.define(name('setTraits'), async (request): Promise<ProfileDetailDto> => {
     const actorAccountId = await authorize(request.context);
-    const { accountId, trait, value } = parseSetTrait(request.payload);
-    const detail = await service.setTrait(accountId, trait, value, { type: 'user', accountId: actorAccountId });
+    const { accountId, traits } = parseSetTraits(request.payload);
+    const detail = await service.setTraits(accountId, traits, { type: 'user', accountId: actorAccountId });
     return toProfileDetailDto(detail);
   });
 

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { AccessDeniedError, NotFoundError, ValidationError } from '../../src/shared/domain/errors';
-import { emptyTraits, type TraitScores } from '../../src/profile/services/domain/disc';
-import { applyPreset } from './presets';
+import { balancedTraits, emptyTraits, type TraitScores } from '../../src/profile/services/domain/disc';
+import { applyPreset, pointsWith, presetPoints } from './presets';
 import { FakeAnalysisReset, FakePersonDirectory, InMemoryProfileRepository } from './fakes';
 
 const MARTA = { accountId: 'marta', displayName: 'Marta Ruiz' };
@@ -44,59 +44,78 @@ describe('ProfileService', () => {
     });
   });
 
-  describe('setTrait', () => {
+  describe('setTraits', () => {
+    const steady = pointsWith({ patient: 30, collaborative: 30, consistent: 30 });
+
     beforeEach(async () => {
       await service.setMode('marta', 'MANUAL', ACTOR);
     });
 
-    it('stores the trait in a manual profile and moves it to LEARNING', async () => {
-      const detail = await service.setTrait('marta', 'patient', 9, ACTOR);
+    it('stores the twelve traits of a manual profile and moves it to LEARNING', async () => {
+      const detail = await service.setTraits('marta', steady, ACTOR);
 
-      expect(detail.traits.patient).toBe(9);
+      expect(detail.traits).toEqual(steady);
       expect(detail.state).toBe('LEARNING');
-      expect(detail.scores?.S).toBe(30);
+      expect(detail.scores?.S).toBe(90);
+      expect(detail.predominant).toEqual(['S']);
     });
 
-    it('records who changed what, from and to', async () => {
-      await service.setTrait('marta', 'patient', 9, ACTOR);
-      await service.getProfile('marta');
+    it('shows the highest colour as predominant and the other colours over the average as above average', async () => {
+      const detail = await service.setTraits(
+        'marta',
+        pointsWith({ direct: 25, decisive: 25, resultsOriented: 25, enthusiastic: 20, sociable: 20, persuasive: 18 }),
+        ACTOR,
+      );
 
-      expect(await repository.listChanges('marta')).toEqual([
-        expect.objectContaining({
-          subjectId: 'marta',
-          trait: 'patient',
-          from: 0,
-          to: 9,
-          author: ACTOR,
-          at: new Date('2026-12-07T10:00:00Z'),
-        }),
-      ]);
+      expect(detail.scores).toMatchObject({ D: 75, I: 58 });
+      expect(detail.predominant).toEqual(['D']);
+      expect(detail.aboveAverage).toEqual(['I']);
     });
 
-    it('does not record a change when the value is the same', async () => {
-      await service.setTrait('marta', 'patient', 9, ACTOR);
-      await service.setTrait('marta', 'patient', 9, ACTOR);
+    it('shows no predominant colour for a profile that is at the average everywhere', async () => {
+      const detail = await service.setTraits('marta', balancedTraits(), ACTOR);
 
-      expect(repository.changes).toHaveLength(1);
+      expect(detail.scores).toEqual({ D: 50, I: 50, S: 50, C: 50 });
+      expect(detail.predominant).toEqual([]);
+      expect(detail.aboveAverage).toEqual([]);
     });
 
-    it.each([-1, 11, 4.5, Number.NaN])('rejects the invalid value %s', async (value) => {
-      await expect(service.setTrait('marta', 'patient', value, ACTOR)).rejects.toBeInstanceOf(ValidationError);
+    it('records who changed which traits, from and to', async () => {
+      await service.setTraits('marta', steady, ACTOR);
+
+      const changes = await repository.listChanges('marta');
+      expect(changes).toHaveLength(12);
+      expect(changes).toContainEqual(
+        expect.objectContaining({ subjectId: 'marta', trait: 'patient', from: 0, to: 30, author: ACTOR, at: new Date('2026-12-07T10:00:00Z') }),
+      );
     });
 
-    it('rejects an unknown trait', async () => {
-      await expect(
-        // @ts-expect-error deliberately invalid trait key
-        service.setTrait('marta', 'shy', 5, ACTOR),
-      ).rejects.toBeInstanceOf(ValidationError);
+    it('records only the traits that change', async () => {
+      await service.setTraits('marta', steady, ACTOR);
+      await service.setTraits('marta', steady, ACTOR);
+      expect(repository.changes).toHaveLength(12);
+
+      await service.setTraits('marta', { ...steady, patient: steady.patient - 1, direct: steady.direct + 1 }, ACTOR);
+      expect(repository.changes).toHaveLength(14);
+    });
+
+    it('rejects a total that is not 200 and says how many points are left or over', async () => {
+      await expect(service.setTraits('marta', { ...steady, direct: steady.direct - 3 }, ACTOR)).rejects.toThrow(/3 points are still to assign/);
+      await expect(service.setTraits('marta', { ...steady, direct: steady.direct + 2 }, ACTOR)).rejects.toThrow(/2 points over/);
+      expect(repository.changes).toHaveLength(0);
+    });
+
+    it.each([0, 34, 4.5, Number.NaN])('rejects a trait with the invalid value %s and saves nothing', async (value) => {
+      await expect(service.setTraits('marta', { ...steady, direct: value }, ACTOR)).rejects.toBeInstanceOf(ValidationError);
+      expect(repository.changes).toHaveLength(0);
     });
 
     it('fails with NotFoundError for someone who is not in the directory', async () => {
-      await expect(service.setTrait('ghost', 'patient', 5, ACTOR)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.setTraits('ghost', steady, ACTOR)).rejects.toBeInstanceOf(NotFoundError);
     });
 
     it('refuses to edit a profile in automatic mode and changes nothing', async () => {
-      await expect(service.setTrait('carlos', 'patient', 5, ACTOR)).rejects.toBeInstanceOf(ValidationError);
+      await expect(service.setTraits('carlos', steady, ACTOR)).rejects.toBeInstanceOf(ValidationError);
       expect(repository.profiles.has('carlos')).toBe(false);
       expect(repository.changes).toHaveLength(0);
     });
@@ -106,12 +125,8 @@ describe('ProfileService', () => {
     beforeEach(async () => {
       await service.setMode('marta', 'MANUAL', ACTOR);
       await service.setMode('carlos', 'MANUAL', ACTOR);
-      await service.setTrait('marta', 'patient', 9, ACTOR);
-      await service.setTrait('marta', 'collaborative', 9, ACTOR);
-      await service.setTrait('marta', 'consistent', 9, ACTOR);
-      await service.setTrait('carlos', 'direct', 9, ACTOR);
-      await service.setTrait('carlos', 'decisive', 9, ACTOR);
-      await service.setTrait('carlos', 'resultsOriented', 9, ACTOR);
+      await service.setTraits('marta', presetPoints('S'), ACTOR);
+      await service.setTraits('carlos', presetPoints('D'), ACTOR);
     });
 
     it('lists everybody in the directory, including people without a profile', async () => {
@@ -184,7 +199,7 @@ describe('ProfileService', () => {
       await repository.save({ subjectId: 'marta', kind: 'user', traits: traits({ direct: 7 }), mode: 'AUTOMATIC', textsRead: 4, updatedAt: NOW });
       await service.setMode('marta', 'MANUAL', ACTOR);
 
-      await service.setTrait('marta', 'direct', 2, ACTOR);
+      await service.setTraits('marta', pointsWith({ direct: 2 }), ACTOR);
 
       const saved = repository.profiles.get('marta');
       expect(saved?.traits.direct).toBe(2);
@@ -200,20 +215,22 @@ describe('ProfileService', () => {
     });
 
     it('goes back to automatic restoring the kept traits, recording what changed and not forgetting any text', async () => {
-      await repository.save({ subjectId: 'marta', kind: 'user', traits: traits({ direct: 7 }), mode: 'AUTOMATIC', textsRead: 4, updatedAt: NOW });
+      const analysed = pointsWith({ direct: 20 });
+      await repository.save({ subjectId: 'marta', kind: 'user', traits: analysed, mode: 'AUTOMATIC', textsRead: 4, updatedAt: NOW });
       await repository.addSourceTexts('marta', 'jira-comments', 4, 4);
       await service.setMode('marta', 'MANUAL', ACTOR);
-      await service.setTrait('marta', 'direct', 2, ACTOR);
+      await service.setTraits('marta', pointsWith({ direct: 2 }), ACTOR);
       repository.changes.length = 0;
 
       const detail = await service.setMode('marta', 'AUTOMATIC', ACTOR);
 
       expect(detail).toMatchObject({ mode: 'AUTOMATIC', textsAnalysed: 4, textsRead: 4 });
-      expect(detail.traits.direct).toBe(7);
+      expect(detail.traits).toEqual(analysed);
       expect(repository.profiles.get('marta')?.automaticTraits).toBeUndefined();
-      expect(repository.changes).toEqual([
-        expect.objectContaining({ trait: 'direct', from: 2, to: 7, author: ACTOR, reason: 'Switched to automatic mode' }),
-      ]);
+      expect(repository.changes).toContainEqual(
+        expect.objectContaining({ trait: 'direct', from: 2, to: 20, author: ACTOR, reason: 'Switched to automatic mode' }),
+      );
+      expect(repository.changes.every((change) => change.reason === 'Switched to automatic mode')).toBe(true);
       expect(reset.forgotten).toEqual([]);
     });
 
@@ -250,7 +267,7 @@ describe('ProfileService', () => {
 
       expect(await customers.getProfile('marta')).toMatchObject({ mode: 'MANUAL', automaticAvailable: false });
       await expect(customers.setMode('marta', 'AUTOMATIC', ACTOR)).rejects.toBeInstanceOf(ValidationError);
-      await expect(customers.setTrait('marta', 'direct', 6, ACTOR)).resolves.toMatchObject({ mode: 'MANUAL' });
+      await expect(customers.setTraits('marta', presetPoints('C'), ACTOR)).resolves.toMatchObject({ mode: 'MANUAL' });
     });
   });
 });
