@@ -345,8 +345,13 @@ body {
   padding-left: 20px;
 }
 
-.guidance + .guidance {
+/* Air between the card heading and the first style, and between styles. */
+.guidance {
   margin-top: 16px;
+}
+
+.guidance + .guidance {
+  margin-top: 24px;
 }
 
 .trait-bar-row {
