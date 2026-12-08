@@ -20,6 +20,27 @@ function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString();
 }
 
+/** "3 min 17 sec", "42 sec", "1 h 02 min". */
+export function formatDuration(startedAt: string, finishedAt: string): string {
+  const seconds = Math.max(0, Math.round((new Date(finishedAt).getTime() - new Date(startedAt).getTime()) / 1000));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const rest = seconds % 60;
+  if (hours > 0) return `${hours} h ${String(minutes).padStart(2, '0')} min`;
+  if (minutes > 0) return `${minutes} min ${rest} sec`;
+  return `${rest} sec`;
+}
+
+/** "Finished in 3 min 17 sec at 8/12/2026, 13:46:12". Runs that did no work have no duration worth showing. */
+function runHeadline(run: AnalysisRunDto): string {
+  const worked = run.status === 'completed' || run.status === 'budget-exhausted' || run.status === 'aborted';
+  const text = STATUS_TEXT[run.status];
+  const when = formatWhen(run.finishedAt);
+  if (!worked) return `${text} · ${when}`;
+  const took = formatDuration(run.startedAt, run.finishedAt);
+  return run.status === 'completed' ? `${text} in ${took} at ${when}` : `${text} · ${took} · ${when}`;
+}
+
 /** Last run and a button to run the analysis now. Rendered only while AI analysis is on. */
 export function RunPanel() {
   const [lastRun, setLastRun] = useState<AnalysisRunDto | null | undefined>(undefined);
@@ -70,7 +91,7 @@ export function RunPanel() {
             {lastRun === undefined && 'Loading…'}
             {lastRun === null && 'It has not run yet. It runs once a day, or now if you click Run now.'}
             {lastRun &&
-              `${STATUS_TEXT[lastRun.status]} · ${formatWhen(lastRun.finishedAt)} · ${textsLabel(lastRun.texts)} from ${lastRun.subjects} people${lastRun.failures > 0 ? ` · ${lastRun.failures} errors` : ''}`}
+              `${runHeadline(lastRun)} · ${textsLabel(lastRun.texts)} from ${lastRun.subjects} people${lastRun.failures > 0 ? ` · ${lastRun.failures} errors` : ''}`}
           </p>
           {lastRun && <p className="muted small">Runs once a day.</p>}
           {error && <p className="settings-text">Could not reach the analysis: {error}</p>}
