@@ -81,7 +81,7 @@ export function PeopleTable({
           content: (
             <div className="confidence-cell">
               <ConfidenceMeter confidence={confidence} />
-              <span className="muted small">{basisLine(person)}</span>
+              {basisLine(person) !== '' && <span className="muted small">{basisLine(person)}</span>}
             </div>
           ),
         },

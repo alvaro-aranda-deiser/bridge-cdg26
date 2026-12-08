@@ -136,7 +136,7 @@ function Ready({
           <Heading size="xlarge">{profile.displayName}</Heading>
           <div className="chips">
             <ConfidenceMeter confidence={confidence} />
-            <span className="muted">{basisLine(profile)}</span>
+            {basisLine(profile) !== '' && <span className="muted">{basisLine(profile)}</span>}
           </div>
         </div>
         <div className="detail-actions">

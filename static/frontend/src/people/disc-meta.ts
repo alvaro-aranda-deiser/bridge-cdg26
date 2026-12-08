@@ -98,10 +98,14 @@ export function confidenceOf(person: Pick<PersonRowDto, 'state' | 'textsRead' | 
   return person.textsRead > 0 ? { level: 1, label: 'Low' } : { level: 0, label: 'No data' };
 }
 
-/** One line on what a profile rests on, for the table and the profile header. */
-export function basisLine(person: Pick<PersonRowDto, 'mode' | 'textsAnalysed'>): string {
+/**
+ * One line on what a profile rests on, for the table and the profile header. A profile with no data says so in either
+ * mode (customers start manual, because nothing analyses them). Empty when "Manual" already says it all.
+ */
+export function basisLine(person: Pick<PersonRowDto, 'mode' | 'textsAnalysed' | 'state'>): string {
   if (person.mode === 'MANUAL') {
-    return person.textsAnalysed > 0 ? `Manual · ${textsLabel(person.textsAnalysed)} kept aside` : 'Manual';
+    if (person.textsAnalysed > 0) return `${textsLabel(person.textsAnalysed)} kept aside`;
+    return person.state === 'NO_DATA' ? 'Nothing yet' : '';
   }
   return person.textsAnalysed > 0 ? `${textsLabel(person.textsAnalysed)} analysed` : 'Nothing yet';
 }

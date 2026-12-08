@@ -1,11 +1,16 @@
-import Lozenge from '@atlaskit/lozenge';
 import type { Confidence } from './disc-meta';
 
 const FILL = ['#8590A2', '#8590A2', '#626F86', '#216E4E'];
 
-/** Three-segment meter plus its label, as in the design. A manual profile shows a "Manual" lozenge instead. */
+/** Three-segment meter plus its label, as in the design. A manual profile has nothing to measure, so it shows its label in the same type, without the meter. */
 export function ConfidenceMeter({ confidence }: { confidence: Confidence }) {
-  if (confidence.manual) return <Lozenge appearance="inprogress">{confidence.label}</Lozenge>;
+  if (confidence.manual) {
+    return (
+      <span className="confidence">
+        <strong>{confidence.label}</strong>
+      </span>
+    );
+  }
   return (
     <span className="confidence">
       <span className="meter" aria-hidden="true">
