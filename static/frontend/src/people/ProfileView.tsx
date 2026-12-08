@@ -21,6 +21,8 @@ import {
   textsLabel,
 } from './disc-meta';
 import { DiscWheel } from './DiscWheel';
+import { Emphasis } from './Emphasis';
+import { DoDontIcon } from './DoDontIcon';
 import { ProfileBasis } from './ProfileBasis';
 import { ProfileDialog } from './ProfileDialog';
 
@@ -236,14 +238,23 @@ function Ready({
             ) : (
               profile.guidance.map((entry) => (
                 <div key={entry.color} className="guidance">
-                  <h3 className="trait-group-title">
-                    <span className="color-dot" style={{ background: COLOR_META[entry.color].hex }} />
-                    {COLOR_META[entry.color].name}
+                  <h3 className="guidance-title">
+                    <span
+                      className="style-pill"
+                      style={{ background: COLOR_SOFT[entry.color].bar, color: COLOR_SOFT[entry.color].fg }}
+                    >
+                      {COLOR_META[entry.color].name}
+                    </span>
                   </h3>
-                  <p className="muted">{entry.summary}</p>
+                  <p className="guidance-summary">
+                    <Emphasis text={entry.summary} />
+                  </p>
                   <div className="do-dont">
                     <div>
-                      <strong>Do</strong>
+                      <strong className="do-dont-title do-title">
+                        <DoDontIcon kind="do" />
+                        Do
+                      </strong>
                       <ul>
                         {entry.dos.map((item) => (
                           <li key={item}>{item}</li>
@@ -251,7 +262,10 @@ function Ready({
                       </ul>
                     </div>
                     <div>
-                      <strong>Avoid</strong>
+                      <strong className="do-dont-title avoid-title">
+                        <DoDontIcon kind="avoid" />
+                        Avoid
+                      </strong>
                       <ul>
                         {entry.donts.map((item) => (
                           <li key={item}>{item}</li>

@@ -339,6 +339,45 @@ body {
   gap: 16px;
 }
 
+.guidance-summary {
+  margin: 0 0 12px;
+  font-style: italic;
+  color: var(--ds-text, #172b4d);
+}
+
+.guidance-title {
+  margin: 0 0 8px;
+}
+
+/* The style's name on the colour the wheel gives it, in the same text colour. */
+.style-pill {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.do-dont-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.do-title {
+  color: #216E4E;
+}
+
+.avoid-title {
+  color: #AE2E24;
+}
+
+.do-dont-icon {
+  flex: none;
+}
+
 .do-dont ul,
 .history-list {
   margin: 4px 0 0;

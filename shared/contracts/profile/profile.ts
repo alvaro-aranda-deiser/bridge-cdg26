@@ -52,6 +52,7 @@ export interface ProfileSourceDto {
 
 export interface GuidanceDto {
   readonly color: DiscColor;
+  /** `**double asterisks**` mark what to show in bold; nothing else is markup. */
   readonly summary: string;
   readonly dos: string[];
   readonly donts: string[];

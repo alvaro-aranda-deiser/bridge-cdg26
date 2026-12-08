@@ -19,4 +19,12 @@ describe('guidanceFor', () => {
     expect(GUIDANCE[color].dos.length).toBeGreaterThanOrEqual(3);
     expect(GUIDANCE[color].donts.length).toBeGreaterThanOrEqual(3);
   });
+
+  it.each(COLORS)('marks something important in the summary of %s, with every **bold** mark closed', (color) => {
+    const marks = GUIDANCE[color].summary.match(/\*\*/g) ?? [];
+
+    expect(marks.length).toBeGreaterThanOrEqual(2);
+    expect(marks.length % 2).toBe(0);
+    expect(GUIDANCE[color].summary).not.toMatch(/\*\*\s*\*\*/);
+  });
 });

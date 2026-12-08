@@ -2,6 +2,7 @@ import type { DiscColor } from './disc';
 
 /** How to communicate with someone whose predominant colour is X. Advice, never a judgement of the person. */
 export interface ColorGuidance {
+  /** One short paragraph. `**double asterisks**` mark what the screen shows in bold; nothing else is markup. */
   readonly summary: string;
   readonly dos: readonly string[];
   readonly donts: readonly string[];
@@ -9,7 +10,7 @@ export interface ColorGuidance {
 
 export const GUIDANCE: Record<DiscColor, ColorGuidance> = {
   D: {
-    summary: 'Wants the point and the decision. Values speed and clear ownership.',
+    summary: 'Wants **the point and the decision**. Values **speed** and **clear ownership**.',
     dos: [
       'Lead with the conclusion or the decision you need.',
       'Keep it short and say what you expect and by when.',
@@ -22,7 +23,7 @@ export const GUIDANCE: Record<DiscColor, ColorGuidance> = {
     ],
   },
   I: {
-    summary: 'Responds to energy, people and the big picture. Values recognition and momentum.',
+    summary: 'Responds to **energy, people and the big picture**. Values **recognition** and **momentum**.',
     dos: [
       'Open warmly and connect the request to the people or the goal it affects.',
       'Share the vision first and the details after.',
@@ -35,7 +36,7 @@ export const GUIDANCE: Record<DiscColor, ColorGuidance> = {
     ],
   },
   S: {
-    summary: 'Values stability, collaboration and being given time. Dislikes abrupt change.',
+    summary: 'Values **stability, collaboration** and **being given time**. Dislikes **abrupt change**.',
     dos: [
       'Give context for why something changes and how it affects the team.',
       'Be patient and allow time to respond; ask for input rather than demanding it.',
@@ -48,7 +49,7 @@ export const GUIDANCE: Record<DiscColor, ColorGuidance> = {
     ],
   },
   C: {
-    summary: 'Wants accuracy, evidence and a clear process. Values being right over being fast.',
+    summary: 'Wants **accuracy, evidence** and **a clear process**. Values **being right** over being fast.',
     dos: [
       'Be precise: include data, links, acceptance criteria and the reasoning.',
       'Structure the message with numbered steps or clear sections.',
