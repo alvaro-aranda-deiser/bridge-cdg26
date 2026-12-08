@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { registerProgressResolvers } from '../../src/progress/controllers/progress.resolver';
 import { ProgressService } from '../../src/progress/services/progress.service';
 import { AccessDeniedError } from '../../src/shared/domain/errors';
+import { fakeAccess } from '../shared/fake-access';
 import { FakeReceiverNames, InMemoryConsultationRepository } from './fakes';
 
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
@@ -14,7 +15,7 @@ function register(role: 'ADMIN' | 'USER' | 'NONE' = 'USER') {
     new FakeReceiverNames(),
     () => new Date('2026-12-15T12:00:00Z'),
   );
-  registerProgressResolvers(resolver as never, service, { getAccess: async () => ({ role, isSiteAdmin: false, agentServiceDeskIds: [] }) });
+  registerProgressResolvers(resolver as never, service, fakeAccess({ role, isSiteAdmin: false, agentServiceDeskIds: [] }));
   return { handlers, service };
 }
 

@@ -5,11 +5,22 @@ export class InMemoryAccessPolicyRepository implements AccessPolicyRepository {
   stored: AccessPolicy | undefined;
 
   async get(): Promise<AccessPolicy | undefined> {
-    return this.stored;
+    const value = this.stored;
+    this.reads += 1;
+    if (this.reads === 1 && value === undefined) queueMicrotask(() => this.duringSeeding?.());
+    return value;
   }
+
+  /** Runs once, right after the first `get`, to play an admin saving in between. */
+  duringSeeding: (() => void) | undefined;
+  private reads = 0;
 
   async save(policy: AccessPolicy): Promise<void> {
     this.stored = policy;
+  }
+
+  async saveIfAbsent(policy: AccessPolicy): Promise<void> {
+    this.stored ??= policy;
   }
 }
 
@@ -26,6 +37,13 @@ export class FakeGroupDirectory implements GroupDirectoryPort {
   }
 
   discoveryFails = false;
+  /** `undefined` plays a failed lookup of the site name. */
+  site: string | undefined = undefined;
+
+  async getSiteName(): Promise<string | undefined> {
+    return this.site;
+  }
+
 
   async listDefaultCandidates(): Promise<Group[]> {
     if (this.discoveryFails) throw new Error('boom');

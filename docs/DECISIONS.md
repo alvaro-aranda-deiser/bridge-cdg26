@@ -222,3 +222,9 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 ## D35 · 2026-12-07 · Jira administrators are no longer always Bridge admins
 
 **Decision.** The fixed rule of D32/D33 ("Jira administrators are always Bridge admins") is gone, in the text of the Access page and in the backend: the Bridge role (`ADMIN`, `USER`, `NONE`) comes only from the Jira groups in the policy. A Jira administrator who is in no listed group cannot open Bridge, but still reaches the Access page (it is a Jira admin page guarded by `requireSiteAdmin`), so the policy can always be fixed and nobody can lock the site out. In practice the default admin group (D34) holds the Jira administrators, so out of the box nothing changes for them. A failing group lookup now grants no role to anyone, site admins included.
+
+## D36 · 2026-12-08 · Access is looked up per capability; default groups are those of this site
+
+**Context.** A review found that every resolver (even listing People) called `getAccess`, which looked up the role (two Jira calls and a query), site admin and the JSM desks, one call per desk, whether the guard needed them or not. It also found that the default groups were the first match of a search that can list the groups of other sites (`jira-admins-other-site`).
+
+**Decision.** `AccessProvider` now offers `getRole`, `isSiteAdmin` and `getAgentServiceDeskIds` besides `getAccess` (kept for the `getAccess` resolver, which needs all three). Each guard asks only for what it checks, and each lookup still fails closed on its own. `pickDefaultGroups` takes the site name (from `/rest/api/3/serverInfo`, the first part of `baseUrl`): only groups ending in `-<site>` or with the older names with no site name count, and the site's own wins. If the site name cannot be read, the first match is taken so Bridge still works out of the box. Not changed: `JsmCustomerDirectoryAdapter.getPerson` still lists every customer of the agent's desks to find one.

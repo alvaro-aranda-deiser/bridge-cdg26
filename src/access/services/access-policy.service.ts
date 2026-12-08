@@ -25,11 +25,14 @@ export class AccessPolicyService {
 
   private async seedDefaults(): Promise<AccessPolicy> {
     try {
-      const defaults = pickDefaultGroups(await this.groups.listDefaultCandidates());
+      // Without the site name the first match is taken, so a failing lookup does not stop Bridge working out of the box.
+      const siteName = await this.groups.getSiteName().catch(() => undefined);
+      const defaults = pickDefaultGroups(await this.groups.listDefaultCandidates(), siteName);
       // Nothing found: store nothing, so the next read tries again.
       if (defaults.adminGroups.length === 0 && defaults.userGroups.length === 0) return EMPTY_POLICY;
-      await this.repository.save(defaults);
-      return defaults;
+      await this.repository.saveIfAbsent(defaults);
+      // Someone may have saved a policy in the meantime: theirs wins.
+      return (await this.repository.get()) ?? defaults;
     } catch (error) {
       console.warn('Could not look for the default groups:', error);
       return EMPTY_POLICY;

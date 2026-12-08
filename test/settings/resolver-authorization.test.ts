@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { registerSettingsResolvers } from '../../src/settings/controllers/settings.resolver';
 import { SettingsService } from '../../src/settings/services/settings.service';
-import type { Access, AccessProvider } from '../../src/shared/domain/access';
+import type { Access } from '../../src/shared/domain/access';
 import { AccessDeniedError, ValidationError } from '../../src/shared/domain/errors';
 import { InMemorySettingsRepository } from './fakes';
+import { fakeAccess } from '../shared/fake-access';
+
 
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
 
@@ -11,8 +13,7 @@ function register(access: Access) {
   const handlers = new Map<string, Handler>();
   const resolver = { define: (name: string, handler: Handler) => handlers.set(name, handler) };
   const service = new SettingsService(new InMemorySettingsRepository(), () => new Date());
-  const provider: AccessProvider = { getAccess: async () => access };
-  registerSettingsResolvers(resolver as never, service, provider);
+  registerSettingsResolvers(resolver as never, service, fakeAccess(access));
   return handlers;
 }
 

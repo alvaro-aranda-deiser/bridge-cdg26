@@ -103,6 +103,36 @@ describe('pickDefaultGroups', () => {
     expect(pickDefaultGroups([{ id: 'y', name: 'administrators' }]).adminGroups).toHaveLength(1);
   });
 
+  describe('with the name of the site', () => {
+    const OTHER_ADMINS = { id: 'g-oa', name: 'jira-admins-se-enterprise-demo' };
+    const OTHER_USERS = { id: 'g-ou', name: 'jira-users-se-enterprise-demo' };
+
+    it('ignores the groups of other sites, whatever the order', () => {
+      expect(pickDefaultGroups([OTHER_ADMINS, OTHER_USERS, SITE_USERS, SITE_ADMINS], 'acme')).toEqual({
+        adminGroups: [SITE_ADMINS],
+        userGroups: [SITE_USERS],
+      });
+      expect(pickDefaultGroups([SITE_ADMINS, SITE_USERS, OTHER_ADMINS, OTHER_USERS], 'acme')).toEqual({
+        adminGroups: [SITE_ADMINS],
+        userGroups: [SITE_USERS],
+      });
+    });
+
+    it('picks nothing when the only candidates belong to other sites', () => {
+      expect(pickDefaultGroups([OTHER_ADMINS, OTHER_USERS], 'acme')).toEqual({ adminGroups: [], userGroups: [] });
+    });
+
+    it('still takes the older group names, which carry no site name, and prefers the site own group', () => {
+      const legacy = { id: 'x', name: 'administrators' };
+      expect(pickDefaultGroups([legacy], 'acme').adminGroups).toEqual([legacy]);
+      expect(pickDefaultGroups([legacy, SITE_ADMINS], 'acme').adminGroups).toEqual([SITE_ADMINS]);
+    });
+
+    it('is not case sensitive about the site name', () => {
+      expect(pickDefaultGroups([SITE_ADMINS], 'ACME').adminGroups).toEqual([SITE_ADMINS]);
+    });
+  });
+
   it('picks nothing when no group looks like them', () => {
     expect(pickDefaultGroups([STAFF, OTHERS, SOFTWARE])).toEqual({ adminGroups: [], userGroups: [] });
   });
@@ -124,6 +154,20 @@ describe('default groups', () => {
     expect(await service.roleOfCaller()).toBe('USER');
   });
 
+  it('seeds with the groups of this site when the directory also lists the groups of others', async () => {
+    const repository = new InMemoryAccessPolicyRepository();
+    const directory = new FakeGroupDirectory([
+      { id: 'o1', name: 'jira-admins-other' },
+      { id: 'o2', name: 'jira-users-other' },
+      SITE_ADMINS,
+      SITE_USERS,
+    ]);
+    directory.site = 'acme';
+    const service = new AccessPolicyService(repository, directory, () => NOW);
+
+    expect(await service.getPolicy()).toEqual({ adminGroups: [SITE_ADMINS], userGroups: [SITE_USERS] });
+  });
+
   it('never seeds again once an admin saved a policy, even an empty one', async () => {
     const repository = new InMemoryAccessPolicyRepository();
     const service = new AccessPolicyService(repository, new FakeGroupDirectory([SITE_ADMINS, SITE_USERS]), () => NOW);
@@ -131,6 +175,18 @@ describe('default groups', () => {
 
     expect(await service.getPolicy()).toMatchObject({ adminGroups: [], userGroups: [] });
     expect(await service.roleOfCaller()).toBe('NONE');
+  });
+
+  it('does not overwrite a policy an admin saved while it was seeding', async () => {
+    const repository = new InMemoryAccessPolicyRepository();
+    const saved = { adminGroups: [STAFF], userGroups: [], updatedBy: 'admin-1', updatedAt: NOW };
+    repository.duringSeeding = () => {
+      repository.stored = saved;
+    };
+    const service = new AccessPolicyService(repository, new FakeGroupDirectory([SITE_ADMINS, SITE_USERS]), () => NOW);
+
+    expect(await service.getPolicy()).toEqual(saved);
+    expect(repository.stored).toEqual(saved);
   });
 
   it('stores nothing when it finds no default group, so it tries again later', async () => {

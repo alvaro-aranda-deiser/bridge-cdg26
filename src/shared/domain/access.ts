@@ -13,7 +13,13 @@ export interface Access {
   readonly agentServiceDeskIds: readonly string[];
 }
 
-/** Anything that can tell what the *current* caller may do. Implemented by the user entity. */
+/**
+ * Anything that can tell what the *current* caller may do. Implemented by the user entity. Each capability costs
+ * round trips to Jira, so a guard asks only for the one it needs; `getAccess` is for the screen that needs them all.
+ */
 export interface AccessProvider {
   getAccess(): Promise<Access>;
+  getRole(): Promise<BridgeRole>;
+  isSiteAdmin(): Promise<boolean>;
+  getAgentServiceDeskIds(): Promise<readonly string[]>;
 }

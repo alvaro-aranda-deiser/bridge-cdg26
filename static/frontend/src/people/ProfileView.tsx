@@ -136,7 +136,7 @@ function Ready({
         <Avatar name={profile.displayName} src={profile.avatarUrl} size="xlarge" />
         <div>
           <Heading size="xlarge">{profile.displayName}</Heading>
-          <div className="chips">
+          <div className="chips basis-chips">
             <ConfidenceMeter confidence={confidence} />
             {basisLine(profile) !== '' && <span className="muted">{basisLine(profile)}</span>}
           </div>

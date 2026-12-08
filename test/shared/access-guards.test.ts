@@ -8,8 +8,9 @@ import {
   requireSiteAdmin,
 } from '../../src/shared/controllers/guards/access-guards';
 import { AccessDeniedError } from '../../src/shared/domain/errors';
+import { fakeAccess } from './fake-access';
 
-const provider = (access: Access) => ({ getAccess: async () => access });
+const provider = (access: Access) => fakeAccess(access);
 const as = (role: Access['role'], agentServiceDeskIds: string[] = []) =>
   provider({ role, isSiteAdmin: false, agentServiceDeskIds });
 const siteAdmin = () => provider({ role: 'ADMIN', isSiteAdmin: true, agentServiceDeskIds: [] });
@@ -70,5 +71,31 @@ describe('requireJsmAgent', () => {
 
   it('denies a Bridge admin who is not an agent: Bridge admin does not grant customer access', async () => {
     await expect(requireJsmAgent(as('ADMIN'))).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe('guards ask only for what they need', () => {
+  // Each capability is a round trip to Jira, so a guard must not compute the others.
+  it('role guards ask for the role alone', async () => {
+    const access = as('USER', ['1']);
+    await requireBridgeUser(access);
+    await requireBridgeAdmin(as('ADMIN')).then(() => undefined);
+    await requireSelfOrBridgeAdmin(access, 'a', 'a');
+
+    expect(access.asked).toEqual(['role', 'role']);
+  });
+
+  it('the site admin guard asks only whether the caller is a site admin', async () => {
+    const access = siteAdmin();
+    await requireSiteAdmin(access);
+
+    expect(access.asked).toEqual(['siteAdmin']);
+  });
+
+  it('the agent guard asks only for the service desks', async () => {
+    const access = as('USER', ['1']);
+    await requireJsmAgent(access);
+
+    expect(access.asked).toEqual(['desks']);
   });
 });

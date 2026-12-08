@@ -190,6 +190,12 @@ body {
   gap: 4px;
 }
 
+/* Confidence and what the profile rests on, side by side in the profile header. */
+.basis-chips {
+  align-items: center;
+  column-gap: 12px;
+}
+
 .muted {
   color: var(--ds-text-subtle, #44546f);
 }

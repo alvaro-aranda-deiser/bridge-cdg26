@@ -3,7 +3,8 @@ import { registerAnalysisResolvers } from '../../src/analysis/controllers/analys
 import { AnalysisService } from '../../src/analysis/services/analysis.service';
 import { ProfileService } from '../../src/profile/services/profile.service';
 import { SettingsService } from '../../src/settings/services/settings.service';
-import type { Access, AccessProvider } from '../../src/shared/domain/access';
+import type { Access } from '../../src/shared/domain/access';
+import { fakeAccess } from '../shared/fake-access';
 import { AccessDeniedError } from '../../src/shared/domain/errors';
 import { FakePersonDirectory, InMemoryProfileRepository } from '../profile/fakes';
 import { InMemorySettingsRepository } from '../settings/fakes';
@@ -29,8 +30,7 @@ function register(access: Access) {
     sleep: async () => undefined,
     newRunId: () => 'run',
   });
-  const provider: AccessProvider = { getAccess: async () => access };
-  registerAnalysisResolvers(resolver as never, service, provider);
+  registerAnalysisResolvers(resolver as never, service, fakeAccess(access));
   return { handlers, queue };
 }
 

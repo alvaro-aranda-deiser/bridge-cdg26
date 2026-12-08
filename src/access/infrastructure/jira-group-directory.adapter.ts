@@ -23,6 +23,13 @@ export class JiraGroupDirectoryAdapter implements GroupDirectoryPort {
     return toGroups(body.groups ?? []);
   }
 
+  async getSiteName(): Promise<string | undefined> {
+    const response = await api.asApp().requestJira(route`/rest/api/3/serverInfo`);
+    if (!response.ok) throw new UpstreamError('Jira server info failed', response.status);
+    const { baseUrl } = (await response.json()) as { baseUrl?: string };
+    return baseUrl ? new URL(baseUrl).hostname.split('.')[0]?.toLowerCase() : undefined;
+  }
+
   async listDefaultCandidates(): Promise<Group[]> {
     const found = new Map<string, Group>();
     for (const query of DEFAULT_QUERIES) {

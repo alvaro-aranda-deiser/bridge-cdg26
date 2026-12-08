@@ -3,6 +3,7 @@ import { registerAccessPolicyResolvers } from '../../src/access/controllers/acce
 import { AccessPolicyService } from '../../src/access/services/access-policy.service';
 import type { Access } from '../../src/shared/domain/access';
 import { AccessDeniedError, ValidationError } from '../../src/shared/domain/errors';
+import { fakeAccess } from '../shared/fake-access';
 import { FakeGroupDirectory, InMemoryAccessPolicyRepository } from './fakes';
 
 type Handler = (request: { payload: unknown; context: { accountId?: string } }) => Promise<unknown>;
@@ -15,7 +16,7 @@ function register(access: Access) {
     new FakeGroupDirectory([{ id: 'g1', name: 'staff' }]),
     () => new Date('2026-12-16T10:00:00Z'),
   );
-  registerAccessPolicyResolvers(resolver as never, service, { getAccess: async () => access });
+  registerAccessPolicyResolvers(resolver as never, service, fakeAccess(access));
   return handlers;
 }
 

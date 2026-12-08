@@ -25,6 +25,20 @@ export class SqlAccessPolicyRepository implements AccessPolicyRepository {
     };
   }
 
+  async saveIfAbsent(policy: AccessPolicy): Promise<void> {
+    await sql
+      .prepare(
+        `INSERT IGNORE INTO access_policy (id, admin_groups, user_groups, updated_by, updated_at) VALUES (1, ?, ?, ?, ?)`,
+      )
+      .bindParams(
+        JSON.stringify(policy.adminGroups),
+        JSON.stringify(policy.userGroups),
+        policy.updatedBy ?? null,
+        policy.updatedAt ?? null,
+      )
+      .execute();
+  }
+
   async save(policy: AccessPolicy): Promise<void> {
     await sql
       .prepare(

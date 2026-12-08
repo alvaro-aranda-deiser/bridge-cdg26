@@ -59,20 +59,23 @@ export function totalPoints(traits: TraitScores): number {
 /** Order in which leftover points are handed out on ties: the first trait of every colour, then the second... */
 const INTERLEAVED: readonly TraitKey[] = [0, 1, 2].flatMap((index) => COLORS.map((color) => TRAITS_BY_COLOR[color][index]!));
 
-const SEARCH_RANGE = 2 * TOTAL_POINTS;
-
 /**
  * Turns any twelve numbers into valid points: it shifts them all by the same amount, never letting a trait leave
  * its range, until they add up to the total, then rounds to whole points keeping that total. The differences
- * between traits are kept as far as the ranges allow. Pure code.
+ * between traits are kept as far as the ranges allow. A value that is not a finite number counts as 0, and the search for the shift is as wide as the values need. Pure code.
  */
-export function fitToTotal(values: TraitScores): TraitScores {
+export function fitToTotal(input: TraitScores): TraitScores {
+  const values = Object.fromEntries(
+    ALL_TRAITS.map((trait) => [trait, Number.isFinite(input[trait]) ? input[trait] : 0]),
+  ) as TraitScores;
   const clamp = (value: number) => Math.min(MAX_TRAIT_POINTS, Math.max(MIN_TRAIT_POINTS, value));
   const sumWith = (shift: number) => ALL_TRAITS.reduce((sum, trait) => sum + clamp(values[trait] + shift), 0);
 
-  let low = -SEARCH_RANGE;
-  let high = SEARCH_RANGE;
-  for (let step = 0; step < 80; step += 1) {
+  // Any shift beyond the largest value plus the range saturates every trait, so the answer is inside this.
+  const reach = Math.max(...ALL_TRAITS.map((trait) => Math.abs(values[trait]))) + MAX_TRAIT_POINTS;
+  let low = -reach;
+  let high = reach;
+  for (let step = 0; step < 100; step += 1) {
     const middle = (low + high) / 2;
     if (sumWith(middle) < TOTAL_POINTS) low = middle;
     else high = middle;

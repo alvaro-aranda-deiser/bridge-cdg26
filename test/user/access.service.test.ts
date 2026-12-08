@@ -58,4 +58,27 @@ describe('AccessService', () => {
 
     expect(access).toEqual({ role: 'ADMIN', isSiteAdmin: true, agentServiceDeskIds: [] });
   });
+
+  it('answers each capability on its own, asking Jira only for that one', async () => {
+    const calls: string[] = [];
+    const service = new AccessService(
+      { isSiteAdmin: async () => (calls.push('siteAdmin'), true) },
+      { listAgentServiceDesks: async () => (calls.push('desks'), [{ id: '10', projectKey: 'K10' }]) },
+      { roleOfCaller: async () => (calls.push('groups'), 'USER') },
+    );
+
+    expect(await service.getRole()).toBe('USER');
+    expect(calls).toEqual(['groups']);
+    expect(await service.isSiteAdmin()).toBe(true);
+    expect(await service.getAgentServiceDeskIds()).toEqual(['10']);
+    expect(calls).toEqual(['groups', 'siteAdmin', 'desks']);
+  });
+
+  it('fails closed on each capability on its own', async () => {
+    const service = new AccessService({ isSiteAdmin: failing }, { listAgentServiceDesks: failing }, { roleOfCaller: failing });
+
+    expect(await service.isSiteAdmin()).toBe(false);
+    expect(await service.getAgentServiceDeskIds()).toEqual([]);
+    expect(await service.getRole()).toBe('NONE');
+  });
 });
