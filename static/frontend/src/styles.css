@@ -534,6 +534,63 @@ body {
   flex: none;
 }
 
+.settings-subtitle {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.analysis-run,
+.analysis-sources {
+  border-top: 1px solid var(--ds-border, #dfe1e6);
+  padding-top: 14px;
+}
+
+.analysis-sources .source-list .source-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.assurance-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.assurance-list li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dcfff1;
+  color: #216e4e;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.assurance-list li::before {
+  content: '✓ ';
+}
+
+.how-it-works {
+  border-top: 1px solid var(--ds-border, #dfe1e6);
+  padding-top: 12px;
+  color: var(--ds-text-subtle, #44546f);
+}
+
+.how-it-works summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ds-text, #172b4d);
+}
+
+.how-it-works ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
 .settings-toggle {
   flex: none;
   min-width: 56px;

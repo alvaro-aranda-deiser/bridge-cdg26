@@ -13,7 +13,7 @@ function build() {
 }
 
 describe('SettingsService', () => {
-  it('has AI tuning on by default, with nobody having changed it', async () => {
+  it('has AI analysis on by default, with nobody having changed it', async () => {
     const { service } = build();
 
     const settings = await service.getSettings();
@@ -22,7 +22,7 @@ describe('SettingsService', () => {
     expect(settings.updatedBy).toBeUndefined();
   });
 
-  it('turns AI tuning off and records who did it and when', async () => {
+  it('turns AI analysis off and records who did it and when', async () => {
     const { service } = build();
 
     const settings = await service.setAiTuning(false, 'admin-1');
@@ -79,7 +79,7 @@ describe('SettingsService', () => {
     await expect(service.setSourceEnabled('slack', true)).rejects.toBeInstanceOf(ValidationError);
   });
 
-  it('keeps who last changed AI tuning when a source is connected, and keeps the sources when AI tuning changes', async () => {
+  it('keeps who last changed AI analysis when a source is connected, and keeps the sources when AI analysis changes', async () => {
     const { service } = build();
     await service.setAiTuning(true, 'admin-1');
     await service.setSourceEnabled('jsm-comments', true);

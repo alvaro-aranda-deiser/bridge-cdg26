@@ -81,10 +81,10 @@ Details in ARCHITECTURE.md §5.2. What changes the plan:
 | **People** | Search, colour filter, table with the four scores, predominant colour and confidence; side panel with wheel and the 12 traits in points (D27) | Atlaskit `dynamic-table`, `drawer` and `range`. The wheel updates as a trait moves |
 | **Person detail** | Wheel, score cards, "Recommended when writing to X", traits, *Reset to AI values*, change history | The mock-up also anticipates an AI suggestion that can be accepted or dismissed (analysis phase) |
 | **My progress** | "Only you can see this page" notice; congratulation after 3 messages with no changes; 3 KPIs (requests, suggestions per message, messages with no changes); weekly trend (8 weeks); by receiver colour, first month vs last; "Where you improved most"; most frequent suggestion types | NICE TO HAVE. Data comes from `consultation` and `consultation_suggestion`, always the caller's own |
-| **Settings** | "AI tuning" toggle with status text; "Sources the AI reads" list with Connected / Not connected | Analysis phase. The list is computed from the sources and scopes that actually return data, it is not fixed |
+| **Settings** | "AI analysis" toggle with status text; "Sources the AI reads" list with Connected / Not connected | Analysis phase. The list is computed from the sources and scopes that actually return data, it is not fixed |
 | **Customers** | **Not in the mock-up** | Reuse the People design; to be designed in F3 with the same pattern |
 
-The mock-up also shows an "AI tuning on for everyone" badge in the header that links to Settings (analysis phase).
+The mock-up also shows an "AI analysis on for everyone" badge in the header that links to Settings (analysis phase).
 
 ## 6. Open questions
 
@@ -145,7 +145,7 @@ Each phase ends with something demoable. The order follows the build order of se
 - [ ] `TraitAnalyzerPort`: `ForgeLlmAnalyzer` and `HeuristicAnalyzer`.
 - [ ] State machine: NO DATA → LEARNING at 10 texts → STABLE at 40; a manual adjustment never changes the state; suggestions in STABLE with accept/dismiss.
 - [ ] Trigger according to plan A or B from Spike 0.
-- [x] `settings` entity: AI tuning toggle (site admin only, enforced in the backend), stored in Forge SQL, with a header badge for everyone. [ ] The source list is still static (all "Not connected"): replace `StaticSourceAvailabilityAdapter` with real probes per source and scope. [ ] The analysis must read `aiTuningEnabled` before changing any profile.
+- [x] `settings` entity: AI analysis toggle (site admin only, enforced in the backend), stored in Forge SQL, with a header badge for everyone. [ ] The source list is still static (all "Not connected"): replace `StaticSourceAvailabilityAdapter` with real probes per source and scope. [ ] The analysis must read `aiTuningEnabled` before changing any profile.
 - [ ] Customers: JSM customer comments.
 - **Reduced floor if time runs out**: analysis of Jira comments only, read through the Graph, with the heuristic analyzer, toggle and change history. Do not drop the Graph itself: the bonus depends on it.
 - **Output**: profiles that change on their own with their reason in the history.

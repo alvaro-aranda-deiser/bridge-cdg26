@@ -39,7 +39,7 @@ src/                                   # backend (Forge functions, TypeScript)
     controllers/  services/  infrastructure/
   analysis/                            # automated analysis: text sources, analyzer, ingestion (last phase)
     controllers/  services/  infrastructure/
-  settings/                            # AI tuning toggle and source status (last phase)
+  settings/                            # AI analysis toggle and source status (last phase)
     controllers/  services/  infrastructure/
 static/frontend/                       # Custom UI (React + Vite + TypeScript + Atlaskit)
 shared/contracts/<entity>/             # DTO types shared by backend and frontend
@@ -81,7 +81,7 @@ Inside each entity: `services/domain/` holds pure code, `services/ports/` holds 
 | `progress` | KPIs, weekly trend, by receiver colour, improvements, suggestion types (own data only) | `ConsultationRepository` (read) |
 | `customer` | JSM customers limited to the projects where the user is an agent | `ProjectAccessPort`, `CustomerDirectoryPort` |
 | `analysis` | Fetch new texts, analyse, apply trait deltas with a reason, change state, create suggestions | `TextSourcePort[]`, `TraitAnalyzerPort`; uses `profile` services |
-| `settings` | AI tuning toggle and source status | `SettingsRepository`, `TextSourcePort[]` (status) |
+| `settings` | AI analysis toggle and source status | `SettingsRepository`, `TextSourcePort[]` (status) |
 
 The **domain** is plain TypeScript, tested without mocks: every profile shares 200 points among 12 traits (1–33 each) and a colour score is the sum of its three traits (D27); predominant colours (the highest plus any over the average within 10 points; none when balanced) and above-average colours; states NO DATA → LEARNING → STABLE with thresholds 10 and 40 as constants; "a manual adjustment never changes the state".
 

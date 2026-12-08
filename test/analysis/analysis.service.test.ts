@@ -26,7 +26,7 @@ interface SetupOptions {
   extraSources?: Record<string, Record<string, TextItem[][]>>;
   /** Sources an admin connects on top of the default Jira comments. */
   connect?: string[];
-  /** `false` turns AI tuning off; `'unset'` leaves the default settings, with no admin recorded. */
+  /** `false` turns AI analysis off; `'unset'` leaves the default settings, with no admin recorded. */
   aiTuning?: boolean | 'unset';
 }
 
@@ -98,7 +98,7 @@ async function setup({
 }
 
 describe('AnalysisService.run · when it may run', () => {
-  it('does nothing while AI tuning is off', async () => {
+  it('does nothing while AI analysis is off', async () => {
     const { service, source, lease, state } = await setup({ aiTuning: false });
 
     const result = await service.run();
@@ -109,7 +109,7 @@ describe('AnalysisService.run · when it may run', () => {
     expect(state.runs).toHaveLength(0);
   });
 
-  it('does nothing until an admin has switched AI tuning on, because there is nobody to act as', async () => {
+  it('does nothing until an admin has switched AI analysis on, because there is nobody to act as', async () => {
     const { service, source } = await setup({ aiTuning: 'unset' });
 
     expect((await service.run()).status).toBe('no-identity');
@@ -144,7 +144,7 @@ describe('AnalysisService.run · when it may run', () => {
     expect(source.contexts.map((context) => context.actingAs)).toEqual(['ada', 'admin-2']);
   });
 
-  it('keeps the admin who enabled AI tuning when another admin asks for a run', async () => {
+  it('keeps the admin who enabled AI analysis when another admin asks for a run', async () => {
     const { service, source } = await setup({ people: ['ada'], pages: { ada: [[text('a1', 'ada')]] } });
     source.refuseIdentities.add('ada');
 
@@ -154,7 +154,7 @@ describe('AnalysisService.run · when it may run', () => {
     expect(source.contexts.map((context) => context.actingAs)).toEqual(['ada', 'admin']);
   });
 
-  it('does not turn AI tuning on by itself when it is off', async () => {
+  it('does not turn AI analysis on by itself when it is off', async () => {
     const { service, queue } = await setup({ aiTuning: false });
 
     await service.requestRun('admin-2');

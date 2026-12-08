@@ -55,7 +55,7 @@ interface Progress {
 }
 
 interface Run {
-  /** Read as this person when their own identity is refused: the admin who enabled AI tuning. */
+  /** Read as this person when their own identity is refused: the admin who enabled AI analysis. */
   readonly fallbackId: string;
   /** People whose own identity was refused during this run, so it is not asked again. */
   readonly refused: Set<string>;
@@ -102,7 +102,7 @@ export class AnalysisService {
   async run(): Promise<RunResult> {
     const settings = await this.deps.settings.getSettings();
     if (!settings.aiTuningEnabled) return empty('disabled');
-    // The Teamwork Graph needs a person behind it: the admin who switched AI tuning on.
+    // The Teamwork Graph needs a person behind it: the admin who switched AI analysis on.
     if (!settings.updatedBy) return empty('no-identity');
 
     const runId = this.deps.newRunId();

@@ -14,7 +14,7 @@ Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 - **My progress.** Each person sees their own coaching usage: counters and trend only, never the text.
 - **Automatic analysis.** An optional AI step refines profiles from what people write, read through the Teamwork Graph. See below.
 - **Access** (Jira settings > Apps > Bridge access, for Jira administrators only). They choose which Jira groups are admins (edit any profile, Settings) and which are users (see everyone, edit only their own profile). Out of the box the Jira administrators group runs Bridge and the group of all Jira users may use it (change it on that page); people in no listed group cannot open Bridge.
-- **Settings.** Bridge admins switch AI tuning on or off, choose which sources are read, and can run the analysis on demand.
+- **Settings.** Bridge admins switch AI analysis on or off, choose which sources are read, and can run the analysis on demand.
 
 Bridge advises how to communicate with people. It does not rank, score or compare people.
 
@@ -51,7 +51,7 @@ DISC is a model of how people prefer to communicate, not a scientific measure of
 ## How the automatic analysis works
 
 1. **Sources.** An admin connects them in Settings. Jira comments are on by default; Jira Service Management comments and Confluence pages are optional. A source that is not connected is never read.
-2. **Reading.** A daily job (and the "Run now" button) walks each person's work items and Confluence pages through the Teamwork Graph. It reads as the person themself and, when the Graph does not allow that (customers, accounts outside the organization), as the admin who switched AI tuning on.
+2. **Reading.** A daily job (and the "Run now" button) walks each person's work items and Confluence pages through the Teamwork Graph. It reads as the person themself and, when the Graph does not allow that (customers, accounts outside the organization), as the admin who switched AI analysis on.
 3. **Weights.** A comment counts as one text. A Confluence page counts half when its creator is its only editor, and a quarter when others edited it too.
 4. **Analysis.** Forge LLM (Claude Haiku) rates how strongly each of the 12 traits shows in batches of texts, and Bridge turns that into points that add up to 200. The text lives in memory only while it is analysed; Bridge stores traits, reasons, counters and the ids of what was read.
 5. **Blending.** The result is blended into the profile, weighted by how many texts stand behind it. Only automatic profiles are analysed: a manual profile is never read, and what was analysed before it went manual is kept aside and used again if it goes back to automatic. A text is never analysed twice.

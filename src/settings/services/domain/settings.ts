@@ -5,7 +5,7 @@ export interface AppSettings {
   readonly aiTuningEnabled: boolean;
   /** Ids of the text sources the analysis may read. */
   readonly enabledSources: readonly string[];
-  /** The admin who last changed AI tuning: the analysis falls back to reading as them. */
+  /** The admin who last changed AI analysis: the analysis falls back to reading as them. */
   readonly updatedBy?: string;
   readonly updatedAt?: Date;
 }

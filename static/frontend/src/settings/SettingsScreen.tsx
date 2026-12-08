@@ -3,7 +3,7 @@ import SectionMessage from '@atlaskit/section-message';
 import Toggle from '@atlaskit/toggle';
 import { useState } from 'react';
 import { setAiTuning, setSourceEnabled } from '../api/settings-api';
-import { AnalysisCard } from './AnalysisCard';
+import { RunPanel } from './AnalysisCard';
 
 function SourceRow({
   source,
@@ -37,7 +37,7 @@ function SourceRow({
   );
 }
 
-/** Site-wide settings for Bridge admins: the AI tuning switch and the text sources the AI reads. */
+/** Site-wide settings for Bridge admins: the AI analysis switch, with its runs and the text sources it reads. */
 export function SettingsScreen({
   settings,
   onChanged,
@@ -57,6 +57,7 @@ export function SettingsScreen({
       .finally(() => setBusy(false));
   };
   const toggle = (enabled: boolean) => save(setAiTuning(enabled));
+  const on = settings.aiTuningEnabled;
 
   return (
     <>
@@ -76,52 +77,80 @@ export function SettingsScreen({
         <div className="settings-row">
           <div>
             <h3 id="ai-title" className="settings-title">
-              AI tuning
+              AI analysis
             </h3>
             <p className="settings-text">
-              When on, the AI reads what each person writes and builds their profile, unless someone switched that
-              profile to manual mode: manual profiles are never analysed. Confidence grows with every text it reads:
-              low under 3, medium from 3, high from 10, where the AI stops changing the profile. When off, no profile
-              is analysed.
+              {on
+                ? 'Profiles update themselves from what people write. Profiles switched to manual are never analysed.'
+                : 'Bridge builds DISC profiles from the written text people already produce in Jira and Confluence. Manual profiles keep working without it.'}
             </p>
           </div>
           <div className="settings-toggle">
             <Toggle
-              id="ai-tuning"
+              id="ai-analysis"
               size="large"
-              label="AI tuning"
-              isChecked={settings.aiTuningEnabled}
+              label="AI analysis"
+              isChecked={on}
               isDisabled={busy}
               onChange={(event) => toggle(event.currentTarget.checked)}
             />
           </div>
         </div>
-        <span className="settings-status">
-          {settings.aiTuningEnabled ? 'On for everyone (default)' : 'Off for everyone'}
-        </span>
-      </section>
 
-      <AnalysisCard aiTuningEnabled={settings.aiTuningEnabled} />
+        {!on && (
+          <ul className="assurance-list">
+            <li>Written text only</li>
+            <li>Texts are never stored</li>
+            <li>You choose the sources</li>
+          </ul>
+        )}
 
-      <section className="card settings-card" aria-labelledby="sources-title">
-        <h3 id="sources-title" className="settings-title">
-          Sources the AI reads
-        </h3>
-        <p className="settings-text">
-          Bridge reads only written text, through the Teamwork Graph. It never analyses voice, video or gestures. Only
-          the sources you connect are read in each analysis run. A Confluence page counts for half a comment when nobody
-          else edited it, and for a quarter when others did.
-        </p>
-        <ul className="source-list">
-          {settings.sources.map((source) => (
-            <SourceRow
-              key={source.id}
-              source={source}
-              busy={busy}
-              onToggle={(enabled) => save(setSourceEnabled(source.id, enabled))}
-            />
-          ))}
-        </ul>
+        {on && (
+          <>
+            <RunPanel />
+
+            <div className="analysis-sources" aria-labelledby="sources-title">
+              <h4 id="sources-title" className="settings-subtitle">
+                Sources
+              </h4>
+              <ul className="source-list">
+                {settings.sources.map((source) => (
+                  <SourceRow
+                    key={source.id}
+                    source={source}
+                    busy={busy}
+                    onToggle={(enabled) => save(setSourceEnabled(source.id, enabled))}
+                  />
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+
+        <details className="how-it-works">
+          <summary>How it works</summary>
+          <ul>
+            <li>Bridge reads only written text, through the Teamwork Graph. It never analyses voice, video or gestures.</li>
+            <li>Texts are analysed in memory and never stored: Bridge keeps traits, reasons and counters.</li>
+            <li>
+              It reads each person's texts as that person. When the Teamwork Graph does not allow that (customers,
+              accounts outside the organization), it reads as the admin who switched AI analysis on, so it only sees
+              what that admin can see.
+            </li>
+            <li>
+              Confidence grows with every text: low under 3, medium from 3, high from 10, where the AI stops changing the
+              profile.
+            </li>
+            <li>
+              A Confluence page counts for half a comment when nobody else edited it, and for a quarter when others
+              did.
+            </li>
+            <li>
+              When AI analysis is off, automatic profiles keep what was last calculated and stop updating. Nothing is
+              deleted.
+            </li>
+          </ul>
+        </details>
       </section>
     </>
   );

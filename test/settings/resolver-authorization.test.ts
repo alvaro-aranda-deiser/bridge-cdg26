@@ -47,7 +47,7 @@ describe('settings resolvers authorization', () => {
     }
   });
 
-  it('lets site admins change AI tuning, recording them as the author', async () => {
+  it('lets site admins change AI analysis, recording them as the author', async () => {
     const handlers = register(ADMIN);
 
     const result = await handlers.get('setAiTuning')?.({ payload: { enabled: false }, context: { accountId: 'admin-1' } });
@@ -55,7 +55,7 @@ describe('settings resolvers authorization', () => {
     expect(result).toMatchObject({ aiTuningEnabled: false, updatedBy: 'admin-1' });
   });
 
-  it('denies changing AI tuning to JSM agents and ordinary users, and to anonymous callers', async () => {
+  it('denies changing AI analysis to JSM agents and ordinary users, and to anonymous callers', async () => {
     for (const access of [AGENT, USER]) {
       const handlers = register(access);
 

@@ -26,7 +26,7 @@ export class SettingsService {
   }
 
   /**
-   * Connects or disconnects a text source. It does not touch who last changed AI tuning, because the analysis
+   * Connects or disconnects a text source. It does not touch who last changed AI analysis, because the analysis
    * falls back to reading as that admin.
    */
   async setSourceEnabled(sourceId: string, enabled: boolean): Promise<SettingsView> {

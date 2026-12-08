@@ -91,7 +91,7 @@ export function App() {
           {role !== 'NONE' && settings && (
             <span className="status-pill">
               <span className={settings.aiTuningEnabled ? 'status-dot status-dot-on' : 'status-dot'} />
-              {settings.aiTuningEnabled ? 'AI tuning on for everyone' : 'AI tuning off'}
+              {settings.aiTuningEnabled ? 'AI analysis on for everyone' : 'AI analysis off'}
             </span>
           )}
         </div>

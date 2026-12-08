@@ -7,7 +7,7 @@ import type { SettingsService } from '../services/settings.service';
 import { parseSetAiTuning, parseSetSourceEnabled, toSettingsDto } from './dto';
 
 /**
- * Inbound adapter. Any Bridge user may read the settings (the header shows whether AI tuning is on);
+ * Inbound adapter. Any Bridge user may read the settings (the header shows whether AI analysis is on);
  * only Bridge admins may change them, checked here in the backend whatever the UI shows.
  */
 export function registerSettingsResolvers(resolver: Resolver, service: SettingsService, access: AccessProvider): void {

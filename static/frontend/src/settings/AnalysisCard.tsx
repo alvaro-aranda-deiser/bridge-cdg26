@@ -8,7 +8,7 @@ const STATUS_TEXT: Record<AnalysisRunStatus, string> = {
   completed: 'Finished',
   'budget-exhausted': 'Paused, continuing in the next run',
   aborted: 'Stopped after repeated analysis errors',
-  disabled: 'Skipped: AI tuning is off',
+  disabled: 'Skipped: AI analysis is off',
   'no-identity': 'Skipped: no admin is recorded to read as',
   'already-running': 'Skipped: another run was in progress',
 };
@@ -20,8 +20,8 @@ function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString();
 }
 
-/** Automated analysis: when it last ran, what it did, and a button to run it now. For Bridge admins. */
-export function AnalysisCard({ aiTuningEnabled }: { aiTuningEnabled: boolean }) {
+/** Last run and a button to run the analysis now. Rendered only while AI analysis is on. */
+export function RunPanel() {
   const [lastRun, setLastRun] = useState<AnalysisRunDto | null | undefined>(undefined);
   const [queuedAt, setQueuedAt] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -60,34 +60,27 @@ export function AnalysisCard({ aiTuningEnabled }: { aiTuningEnabled: boolean }) 
   };
 
   return (
-    <section className="card settings-card" aria-labelledby="analysis-title">
-      <div className="settings-row">
+    <div className="analysis-run" aria-labelledby="run-title">
+      <div className="settings-row analysis-run-row">
         <div>
-          <h3 id="analysis-title" className="settings-title">
-            Automatic analysis
-          </h3>
+          <h4 id="run-title" className="settings-subtitle">
+            Analysis runs
+          </h4>
           <p className="settings-text">
-            Runs once a day, and admins can run it now. It reads each person's texts as that person. When the Teamwork Graph does not allow
-            that (customers, accounts outside the organization), it reads as the admin who switched AI tuning on, so
-            it only sees what that admin can see. Texts are analysed in memory and never stored: Bridge keeps traits, reasons
-            and counters.
+            {lastRun === undefined && 'Loading…'}
+            {lastRun === null && 'It has not run yet. It runs once a day, or now if you click Run now.'}
+            {lastRun &&
+              `${STATUS_TEXT[lastRun.status]} · ${formatWhen(lastRun.finishedAt)} · ${textsLabel(lastRun.texts)} from ${lastRun.subjects} people${lastRun.failures > 0 ? ` · ${lastRun.failures} errors` : ''}`}
           </p>
+          {lastRun && <p className="muted small">Runs once a day.</p>}
+          {error && <p className="settings-text">Could not reach the analysis: {error}</p>}
         </div>
         <div className="settings-toggle">
-          <Button appearance="primary" isDisabled={busy || queuedAt !== null || !aiTuningEnabled} onClick={run}>
+          <Button appearance="primary" isDisabled={busy || queuedAt !== null} onClick={run}>
             {queuedAt !== null ? 'Running…' : 'Run now'}
           </Button>
         </div>
       </div>
-      {error && <p className="settings-text">Could not reach the analysis: {error}</p>}
-      <span className="settings-status">
-        {!aiTuningEnabled && 'AI tuning is off, so nothing runs.'}
-        {aiTuningEnabled && lastRun === undefined && 'Loading…'}
-        {aiTuningEnabled && lastRun === null && 'It has not run yet.'}
-        {aiTuningEnabled &&
-          lastRun &&
-          `${STATUS_TEXT[lastRun.status]} · ${formatWhen(lastRun.finishedAt)} · ${textsLabel(lastRun.texts)} from ${lastRun.subjects} people${lastRun.failures > 0 ? ` · ${lastRun.failures} errors` : ''}`}
-      </span>
-    </section>
+    </div>
   );
 }
