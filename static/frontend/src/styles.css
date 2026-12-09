@@ -1130,3 +1130,51 @@ body {
 .group-result + .group-result {
   border-top: 1px solid var(--ds-border, #dfe1e6);
 }
+
+/*
+ * Atlaskit's Pagination (inside DynamicTable) styles its page buttons with runtime CSS-in-JS (Emotion), which
+ * Forge's Content Security Policy blocks (no 'unsafe-inline' in style-src). The components built with compiled CSS
+ * are fine; these rules restore the look of the page buttons using design tokens.
+ */
+button[aria-label^='Page '],
+button[aria-label='Previous Page'],
+button[aria-label='Next Page'] {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--ds-radius-small, 3px);
+  background: transparent;
+  color: var(--ds-text-subtle, #44546f);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button[aria-label^='Page ']:hover,
+button[aria-label='Previous Page']:hover:not(:disabled),
+button[aria-label='Next Page']:hover:not(:disabled) {
+  background: var(--ds-background-neutral-subtle-hovered, #091e420f);
+  color: var(--ds-text, #172b4d);
+}
+
+button[aria-label^='Page '][aria-current='page'] {
+  background: var(--ds-background-selected, #e9f2ff);
+  color: var(--ds-text-selected, #0c66e4);
+}
+
+button[aria-label='Previous Page']:disabled,
+button[aria-label='Next Page']:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button[aria-label^='Page ']:focus-visible,
+button[aria-label='Previous Page']:focus-visible,
+button[aria-label='Next Page']:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 1px;
+}
