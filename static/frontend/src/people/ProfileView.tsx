@@ -201,33 +201,35 @@ function Ready({
       )}
 
       <div className="detail-grid">
-        <section className="card">
-          <Heading size="small">DISC profile</Heading>
-          <div className="wheel">
-            <DiscWheel
-              traits={profile.scores ? profile.traits : null}
-              label={`DISC profile wheel for ${profile.displayName}`}
-            />
-          </div>
-          <div className="score-cards">
-            {WHEEL_ORDER.map((color) => (
-              <div
-                key={color}
-                className="score-card"
-                style={{ background: COLOR_SOFT[color].bg, color: COLOR_SOFT[color].fg }}
-              >
-                <div className="score-card-value">{profile.scores ? profile.scores[color] : '–'}</div>
-                <div className="score-card-name">{COLOR_META[color].dimension}</div>
-                {profile.predominant.includes(color) && <Lozenge isBold>Predominant</Lozenge>}
-                {profile.aboveAverage.includes(color) && <Lozenge>Above average</Lozenge>}
-              </div>
-            ))}
-          </div>
-        </section>
+        <div className="detail-column">
+          <section className="card">
+            <Heading size="small">DISC profile</Heading>
+            <div className="wheel">
+              <DiscWheel
+                traits={profile.scores ? profile.traits : null}
+                label={`DISC profile wheel for ${profile.displayName}`}
+              />
+            </div>
+            <div className="score-cards">
+              {WHEEL_ORDER.map((color) => (
+                <div
+                  key={color}
+                  className="score-card"
+                  style={{ background: COLOR_SOFT[color].bg, color: COLOR_SOFT[color].fg }}
+                >
+                  <div className="score-card-value">{profile.scores ? profile.scores[color] : '–'}</div>
+                  <div className="score-card-name">{COLOR_META[color].dimension}</div>
+                  {profile.predominant.includes(color) && <Lozenge isBold>Predominant</Lozenge>}
+                  {profile.aboveAverage.includes(color) && <Lozenge>Above average</Lozenge>}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <ProfileBasis profile={profile} />
+        </div>
 
         <div className="detail-column">
-          <ProfileBasis profile={profile} />
-
           <section className="card">
             <Heading size="small">How to communicate with {profile.displayName}</Heading>
             {profile.guidance.length === 0 ? (
