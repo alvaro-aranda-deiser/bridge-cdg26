@@ -12,6 +12,7 @@ import { ConfidenceMeter } from './ConfidenceMeter';
 import {
   COLOR_META,
   COLOR_ORDER,
+  WHEEL_ORDER,
   COLOR_SOFT,
   MAX_TRAIT_POINTS,
   TRAIT_LABEL,
@@ -209,14 +210,14 @@ function Ready({
             />
           </div>
           <div className="score-cards">
-            {COLOR_ORDER.map((color) => (
+            {WHEEL_ORDER.map((color) => (
               <div
                 key={color}
                 className="score-card"
                 style={{ background: COLOR_SOFT[color].bg, color: COLOR_SOFT[color].fg }}
               >
                 <div className="score-card-value">{profile.scores ? profile.scores[color] : '–'}</div>
-                <div className="score-card-name">{COLOR_META[color].name}</div>
+                <div className="score-card-name">{COLOR_META[color].dimension}</div>
                 {profile.predominant.includes(color) && <Lozenge isBold>Predominant</Lozenge>}
                 {profile.aboveAverage.includes(color) && <Lozenge>Above average</Lozenge>}
               </div>

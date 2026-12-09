@@ -234,3 +234,15 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 **Context.** Settings showed three cards (AI tuning, Automatic analysis, Sources the AI reads), although "Run now" and the sources only matter while the switch is on, and the long paragraphs hid the privacy rules.
 
 **Decision.** "AI tuning" is renamed "AI analysis" in the UI, messages, README and docs (internal names such as `aiTuningEnabled` stay, so the contract and storage do not change). Settings is a single card headed by the switch. Off: one sentence plus three assurances (written text only, texts never stored, you choose the sources) and nothing else. On: the same card adds the last run with "Run now" and the list of sources. The rules (what is read, how it reads, confidence levels, weights, what happens when it is turned off) go in a collapsed "How it works". Turning it off keeps the last calculated automatic profiles; nothing is deleted.
+
+## D38 · 2026-12-09 · Bridge Coach speaks the same language as the profile page
+
+**Context.** After D32-D37 the agent knew nothing about manual profiles, the Do/Avoid guidance or the access rules: it ignored `BALANCED` results and the `error` returned when the caller has no Bridge access.
+
+**Decision.** `get-communication-advice` now also returns the profile guidance of the colours it advises on (`guidanceFor`, the same source as the profile page, `**` marks key words) and whether the receiver's profile is MANUAL or AUTOMATIC. The prompt asks for Do / Avoid lists, says what to do on `BALANCED` and on an access `error`, mentions a manual or still-learning profile only when it matters, and allows an adapted rewrite when the user asks. The conversation starters include an adapted rewrite for two styles. Authorization is unchanged (D32): the action requires a Bridge user.
+
+## D39 · 2026-12-09 · Styles are named with adjectives; the score cards keep the noun
+
+**Context.** The UI called a style "Dominance", "Influence", "Steadiness" or "Conscientiousness". Those are dimensions, not descriptions of a person: "Alana is Conscientiousness" reads badly, the last name is the longest label, and the Rovo agent already spoke of "someone Dominant".
+
+**Decision.** `COLOR_META` has two names. `name` is the adjective that describes a person (Dominant, Influential, Steady, Conscientious) and is used on style pills, the People filter and table, the DISC guide and the progress page. `dimension` is the noun for what is measured (Dominance, Influence, Steadiness, Conscientiousness) and stays on the four score cards and in the trait editor. "Conscientious" is preferred over "Compliant": it matches the C of the model and does not read as a judgement ("Bridge advises, it does not evaluate"). Letters, contracts and storage do not change; the colour parser already accepted both forms. The four score cards also follow the wheel (C, D / S, I).

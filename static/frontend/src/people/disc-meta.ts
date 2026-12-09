@@ -5,11 +5,18 @@ export { MAX_TRAIT_POINTS, MIN_TRAIT_POINTS, TOTAL_POINTS };
 
 export const COLOR_ORDER: readonly DiscColor[] = ['D', 'I', 'S', 'C'];
 
-export const COLOR_META: Record<DiscColor, { name: string; hex: string; summary: string }> = {
-  D: { name: 'Dominance', hex: '#C9372C', summary: 'Direct, decisive and results-driven.' },
-  I: { name: 'Influence', hex: '#E2B203', summary: 'Enthusiastic, sociable and persuasive.' },
-  S: { name: 'Steadiness', hex: '#22A06B', summary: 'Patient, collaborative and consistent.' },
-  C: { name: 'Conscientiousness', hex: '#1D7AFC', summary: 'Analytical, precise and systematic.' },
+/** Reading order of a 2x2 grid that mirrors the wheel: C top-left, D top-right, S bottom-left, I bottom-right. */
+export const WHEEL_ORDER: readonly DiscColor[] = ['C', 'D', 'S', 'I'];
+
+export const COLOR_META: Record<
+  DiscColor,
+  { name: string; dimension: string; hex: string; summary: string }
+> = {
+  // `name` describes a person (Dominant); `dimension` names what is measured (Dominance).
+  D: { name: 'Dominant', dimension: 'Dominance', hex: '#C9372C', summary: 'Direct, decisive and results-driven.' },
+  I: { name: 'Influential', dimension: 'Influence', hex: '#E2B203', summary: 'Enthusiastic, sociable and persuasive.' },
+  S: { name: 'Steady', dimension: 'Steadiness', hex: '#22A06B', summary: 'Patient, collaborative and consistent.' },
+  C: { name: 'Conscientious', dimension: 'Conscientiousness', hex: '#1D7AFC', summary: 'Analytical, precise and systematic.' },
 };
 
 /** One line on what helps when communicating with each style, for the DISC guide. The full guidance lives in the backend. */

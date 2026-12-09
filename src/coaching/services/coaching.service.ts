@@ -1,5 +1,7 @@
 import { NotFoundError, ValidationError } from '../../shared/domain/errors';
 import { COLORS, type DiscColor } from '../../profile/services/domain/disc';
+import { guidanceFor, type GuidanceEntry } from '../../profile/services/domain/guidance';
+import type { ProfileMode } from '../../profile/services/domain/profile';
 import type { ProfileState } from '../../profile/services/domain/profile-state';
 import type { PersonRow, ProfileDetail, ProfileService } from '../../profile/services/profile.service';
 import { RECEIVER_ADVICE } from './domain/receiver-advice';
@@ -26,6 +28,8 @@ export interface ReceiverSummary {
   readonly accountId: string;
   readonly displayName: string;
   readonly state: ProfileState;
+  /** MANUAL: set by hand. AUTOMATIC: built by the analysis, so `state` says how much it has read. */
+  readonly mode: ProfileMode;
   readonly predominant: DiscColor[];
 }
 
@@ -37,6 +41,8 @@ export type CoachingAdvice =
       /** Colours the advice is based on, main one first. */
       readonly predominant: DiscColor[];
       readonly suggestions: Suggestion[];
+      /** The same Do / Avoid advice the profile page shows, one entry per colour. `**x**` marks key words. */
+      readonly guidance: GuidanceEntry[];
       /** Only when the author has a profile. */
       readonly style?: StyleReading;
       readonly notes: string[];
@@ -130,6 +136,7 @@ export class CoachingService {
       ...(receiver ? { receiver } : {}),
       predominant,
       suggestions: SUGGESTION_TYPES.map((type) => ({ type, text: RECEIVER_ADVICE[primary][type] })),
+      guidance: guidanceFor(predominant),
       ...(authorPrimary ? { style: { author: authorPrimary, receiver: primary, ...STYLE_MATRIX[authorPrimary][primary] } } : {}),
       notes,
     };
@@ -146,6 +153,6 @@ export class CoachingService {
 }
 
 function summarise(row: PersonRow): ReceiverSummary {
-  return { accountId: row.accountId, displayName: row.displayName, state: row.state, predominant: row.predominant };
+  return { accountId: row.accountId, displayName: row.displayName, state: row.state, mode: row.mode, predominant: row.predominant };
 }
 

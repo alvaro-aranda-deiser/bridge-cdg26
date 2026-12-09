@@ -8,7 +8,7 @@ Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 
 ## What it does
 
-- **People.** Every teammate has a DISC profile (Dominance, Influence, Steadiness, Conscientiousness) made of 12 traits. Everybody shares the same 200 points among them (1 to 33 per trait), because Bridge describes how people behave, not how capable they are. Anyone can read it; each profile is either **automatic** (built from what the person writes, the default) or **manual** (set by hand with sliders; the analysis then leaves it alone). Switching to manual is explicit, and switching back reuses the texts already analysed.
+- **People.** Every teammate has a DISC profile (Dominant, Influential, Steady, Conscientious) made of 12 traits. Everybody shares the same 200 points among them (1 to 33 per trait), because Bridge describes how people behave, not how capable they are. Anyone can read it; each profile is either **automatic** (built from what the person writes, the default) or **manual** (set by hand with sliders; the analysis then leaves it alone). Switching to manual is explicit, and switching back reuses the texts already analysed.
 - **Bridge Coach (Rovo agent).** Tell it who you want to communicate with and what you want to say. It explains how that person expects to be communicated with, where your style may clash with theirs, and what to adjust. It never rewrites your message unless asked, and it makes no judgements about people.
 - **Customers.** Jira Service Management agents see the customers of the service desks they work in, with the same profile design.
 - **My progress.** Each person sees their own coaching usage: counters and trend only, never the text.
@@ -27,10 +27,10 @@ quadrantChart
     title The four DISC styles
     x-axis Reserved and steady --> Outgoing and fast-paced
     y-axis People-focused --> Task-focused
-    quadrant-1 Dominance
-    quadrant-2 Conscientiousness
-    quadrant-3 Steadiness
-    quadrant-4 Influence
+    quadrant-1 Dominant
+    quadrant-2 Conscientious
+    quadrant-3 Steady
+    quadrant-4 Influential
     "D": [0.80, 0.80] radius: 16, color: #C9372C
     "C": [0.20, 0.80] radius: 16, color: #1D7AFC
     "S": [0.20, 0.20] radius: 16, color: #22A06B
@@ -39,10 +39,10 @@ quadrantChart
 
 | | Style | Sounds like | What helps when communicating with them |
 |---|---|---|---|
-| 🟥 **D** | Dominance | Direct, decisive, results-driven | Lead with the decision you need, keep it short, say by when |
-| 🟨 **I** | Influence | Enthusiastic, sociable, persuasive | Open warmly, share the big picture first, acknowledge their ideas |
-| 🟩 **S** | Steadiness | Patient, collaborative, consistent | Give context for changes, allow time to answer, keep a calm tone |
-| 🟦 **C** | Conscientiousness | Analytical, precise, systematic | Be precise, add data and steps, give time to check the details |
+| 🟥 **D** | Dominant | Direct, decisive, results-driven | Lead with the decision you need, keep it short, say by when |
+| 🟨 **I** | Influential | Enthusiastic, sociable, persuasive | Open warmly, share the big picture first, acknowledge their ideas |
+| 🟩 **S** | Steady | Patient, collaborative, consistent | Give context for changes, allow time to answer, keep a calm tone |
+| 🟦 **C** | Conscientious | Analytical, precise, systematic | Be precise, add data and steps, give time to check the details |
 
 Nobody is a single colour. Bridge scores 12 traits (three per colour, 200 points shared among them, so nobody can be high in everything), shows all four colours for each person, and calls the highest one their *predominant* style, together with any other colour over the average within 10 points of it. The remaining colours over the average are marked *above average* in the profile, and a profile at the average everywhere has no predominant style.
 

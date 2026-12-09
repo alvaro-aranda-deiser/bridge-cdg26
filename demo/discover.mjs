@@ -1,0 +1,23 @@
+import { chromium } from 'playwright';
+import { BRIDGE_URL, CHROMIUM, PROFILE_DIR, VIEWPORT } from './config.mjs';
+
+const context = await chromium.launchPersistentContext(PROFILE_DIR, { executablePath: CHROMIUM, headless: true, viewport: VIEWPORT });
+const page = context.pages()[0] ?? (await context.newPage());
+await page.goto(BRIDGE_URL);
+await page.waitForTimeout(7000);
+await page.getByRole('button', { name: 'Only necessary' }).click().catch(() => {});
+const frame = page.frames().find((f) => f.url().includes('atlassian-dev.net'));
+await frame.locator('.person-name', { hasText: 'Cassi Owens' }).waitFor();
+console.log('tabs:', await frame.getByRole('tab').allInnerTexts());
+console.log('rows:', (await frame.locator('tbody tr').count()));
+console.log('names:', await frame.locator('.person-name').allInnerTexts());
+await page.screenshot({ path: 'out/d1-people.png' });
+await frame.locator('.person-name', { hasText: 'Cassi Owens' }).click();
+await page.waitForTimeout(3500);
+await page.screenshot({ path: 'out/d2-profile.png' });
+console.log('headings:', await frame.locator('h1,h2,h3,h4').allInnerTexts());
+console.log('buttons:', await frame.getByRole('button').allInnerTexts());
+await page.mouse.wheel(0, 700);
+await page.waitForTimeout(1500);
+await page.screenshot({ path: 'out/d3-profile-scrolled.png' });
+await context.close();

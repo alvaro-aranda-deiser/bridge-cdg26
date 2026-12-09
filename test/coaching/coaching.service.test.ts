@@ -40,6 +40,27 @@ describe('CoachingService', () => {
     expect(advice.notes).toEqual([]);
   });
 
+  it('carries the profile guidance and how the receiver profile was set, so the agent says what the screen says', async () => {
+    await applyPreset(profiles, 'carlos', 'S');
+
+    const advice = await service.advise('laura', { receiver: 'Carlos' });
+
+    expect(advice.kind).toBe('ADVICE');
+    if (advice.kind !== 'ADVICE') return;
+    expect(advice.receiver).toMatchObject({ mode: 'MANUAL' });
+    expect(advice.guidance.map((entry) => entry.color)).toEqual(['S']);
+    expect(advice.guidance[0]?.dos.length).toBeGreaterThan(0);
+    expect(advice.guidance[0]?.donts.length).toBeGreaterThan(0);
+  });
+
+  it('gives the guidance of the colours asked for when there is no person', async () => {
+    const advice = await service.advise('laura', { colors: ['D', 'C'] });
+
+    expect(advice.kind).toBe('ADVICE');
+    if (advice.kind !== 'ADVICE') return;
+    expect(advice.guidance.map((entry) => entry.color)).toEqual(['D', 'C']);
+  });
+
   it('still advises from the receiver alone when the author has no profile, and says so', async () => {
     await applyPreset(profiles, 'carlos', 'C');
 

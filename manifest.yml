@@ -19,8 +19,9 @@ modules:
       prompt: resource:agent-resource;prompts/bridge-coach.txt
       conversationStarters:
         - I need to tell Marta about a delayed release
-        - How should I ask for something from someone who prefers details?
+        - Rewrite this update for someone who is Dominant and then for someone Steady
         - Where might my style clash with Carlos?
+        - How should I ask for something from someone who prefers details?
       actions:
         - get-communication-advice
         - log-consultation

@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+import { BRIDGE_URL, CHROMIUM, PROFILE_DIR, VIEWPORT } from './config.mjs';
+const context = await chromium.launchPersistentContext(PROFILE_DIR, { executablePath: CHROMIUM, headless: true, viewport: VIEWPORT });
+const page = context.pages()[0] ?? (await context.newPage());
+await page.goto(BRIDGE_URL);
+await page.waitForTimeout(9000);
+await page.getByRole('button', { name: 'Only necessary' }).click().catch(() => {});
+const frame = page.frames().find((f) => f.url().includes('atlassian-dev.net'));
+const hits = await frame.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.children.length === 0 && /Cassi Owens/.test(e.textContent)).map((e) => `${e.tagName}${e.hidden ? '[hidden]' : ''}.${e.className} parent=${e.parentElement.tagName}.${e.parentElement.className}`));
+console.log(hits);
+console.log('roles:', await frame.getByRole('button').allInnerTexts().then((t) => t.slice(0, 12)));
+console.log('links:', await frame.getByRole('link').allInnerTexts().then((t) => t.slice(0, 12)));
+await page.screenshot({ path: 'out/d1-people.png' });
+await context.close();

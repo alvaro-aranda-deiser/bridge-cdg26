@@ -159,7 +159,7 @@ function ProfileDialogContent({
                   <section key={color} className="trait-group">
                     <h3 className="trait-group-title">
                       <span className="color-dot" style={{ background: COLOR_META[color].hex }} />
-                      {COLOR_META[color].name}
+                      {COLOR_META[color].dimension}
                       <span className="muted small trait-group-total">
                         {TRAITS_BY_COLOR[color].reduce((sum, trait) => sum + draft[trait], 0)} points
                       </span>
