@@ -1,5 +1,6 @@
 import api, { route } from '@forge/api';
 import { UpstreamError } from '../../shared/domain/errors';
+import { sharpAvatarUrl } from '../../shared/infrastructure/avatar-url';
 import type { Person, PersonDirectoryPort } from '../services/ports/person-directory.port';
 
 interface JiraUser {
@@ -15,7 +16,7 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 20;
 
 function toPerson(user: JiraUser): Person {
-  const avatarUrl = user.avatarUrls?.['48x48'];
+  const avatarUrl = sharpAvatarUrl(user.avatarUrls?.['48x48']);
   return {
     accountId: user.accountId,
     displayName: user.displayName,

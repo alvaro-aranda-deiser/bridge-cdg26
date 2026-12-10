@@ -1,5 +1,6 @@
 import api, { assumeTrustedRoute, route } from '@forge/api';
 import { UpstreamError } from '../../shared/domain/errors';
+import { sharpAvatarUrl } from '../../shared/infrastructure/avatar-url';
 import type { Person, PersonDirectoryPort } from '../../profile/services/ports/person-directory.port';
 import type { ServiceDeskAccessPort } from '../../user/services/ports/service-desk-access.port';
 
@@ -27,7 +28,7 @@ const EXPERIMENTAL = { 'X-ExperimentalApi': 'opt-in' };
 
 function toPerson(customer: JsmCustomer): Person | undefined {
   if (!customer.accountId || !customer.displayName || customer.active === false) return undefined;
-  const avatarUrl = (customer.avatarUrls ?? customer._links?.avatarUrls)?.['48x48'];
+  const avatarUrl = sharpAvatarUrl((customer.avatarUrls ?? customer._links?.avatarUrls)?.['48x48']);
   return { accountId: customer.accountId, displayName: customer.displayName, ...(avatarUrl ? { avatarUrl } : {}) };
 }
 
