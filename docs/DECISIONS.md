@@ -268,3 +268,12 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 **Verified live (2026-12-10).** The source read the admin's 56 s video from Forge as that person (615 characters, weight 1). The admin's own profile is manual, so the full analysis was not run on it (switching to automatic would replace the hand-set traits). Audio and video are never read: the README and Settings say so.
 
 **Also.** The Confidence guide lists the Loom weight (1 point). `LoomMeeting` (recordings of meetings) is not read yet.
+
+## D43 · 2026-12-10 · A forced-choice test to set a manual profile
+
+**Decision.** A manual profile can be filled in by answering a 12-question test instead of (or before) moving the sliders. Each question has four statements, one per colour; the person picks the one that describes them most and the one that describes them least (classic forced-choice DISC, which fits the fixed budget of 200 points). Every trait is asked about in four questions with a different statement each time, and colours rotate position so the answer is not tied to where it sits.
+
+**How it works.** `getAssessment` serves the questions without the trait each statement measures; `scoreAssessment` validates and scores the answers (+1 most, -1 least per trait, scaled and fitted to the total) and returns traits. Nothing is saved there: the editor shows the result on the sliders, the person adjusts it and saves through the existing `setTraits`, so authorization (self or admin) and history are unchanged. The answers are never stored, only the resulting traits. Statements are worded without a subject, so the same test serves someone describing themself and an editor describing a colleague or a customer (customers get their own resolver names).
+
+**Not done, on purpose.** An AI-led conversation that adapts its questions was considered; see the evaluation below. The question bank is fixed for now and easy to replace.
+

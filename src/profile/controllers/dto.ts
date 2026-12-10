@@ -1,13 +1,16 @@
 import type {
+  AssessmentQuestionDto,
   GetProfileRequest,
   ListPeopleRequest,
   PersonRowDto,
   ProfileDetailDto,
+  ScoreAssessmentRequest,
   SetModeRequest,
   SetTraitsRequest,
 } from '@contracts/profile/profile';
 import { ValidationError } from '../../shared/domain/errors';
 import { ALL_TRAITS, COLORS, type DiscColor, type TraitScores } from '../services/domain/disc';
+import type { AssessmentQuestion } from '../services/domain/assessment';
 import type { PersonRow, ProfileDetail } from '../services/profile.service';
 
 /** Input validation and output mapping for the profile resolvers. */
@@ -66,6 +69,34 @@ export function parseSetMode(payload: unknown): SetModeRequest {
     throw new ValidationError('mode must be AUTOMATIC or MANUAL');
   }
   return { accountId: requireAccountId(record), mode: record.mode };
+}
+
+const MAX_ID_LENGTH = 32;
+
+export function parseScoreAssessment(payload: unknown): ScoreAssessmentRequest {
+  const record = asRecord(payload);
+  if (!Array.isArray(record.answers) || record.answers.length > 100) {
+    throw new ValidationError('answers must be a list');
+  }
+  const answers = record.answers.map((raw: unknown) => {
+    const { questionId, most, least } = asRecord(raw);
+    for (const value of [questionId, most, least]) {
+      if (typeof value !== 'string' || value.length === 0 || value.length > MAX_ID_LENGTH) {
+        throw new ValidationError('each answer needs questionId, most and least');
+      }
+    }
+    return { questionId: questionId as string, most: most as string, least: least as string };
+  });
+  return { accountId: requireAccountId(record), answers };
+}
+
+/** The questions without the trait each statement measures: the browser only needs what to show. */
+export function toAssessmentQuestionDtos(questions: readonly AssessmentQuestion[]): AssessmentQuestionDto[] {
+  return questions.map((question) => ({
+    id: question.id,
+    topic: question.topic,
+    statements: question.statements.map((statement) => ({ id: statement.id, text: statement.text })),
+  }));
 }
 
 export function toPersonRowDto(row: PersonRow): PersonRowDto {

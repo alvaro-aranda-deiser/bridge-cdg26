@@ -18,6 +18,12 @@ import {
   predominantColors,
   totalPoints,
 } from './domain/disc';
+import {
+  ASSESSMENT_QUESTIONS,
+  type AssessmentAnswer,
+  type AssessmentQuestion,
+  scoreAssessment,
+} from './domain/assessment';
 import { type AiObservation, blendPoints } from './domain/blend';
 import { type GuidanceEntry, guidanceFor } from './domain/guidance';
 import type { ChangeAuthor, Profile, ProfileMode, SourceTexts, SubjectKind } from './domain/profile';
@@ -99,6 +105,20 @@ export class ProfileService {
     const person = await this.requirePerson(accountId);
     const profile = await this.profiles.find(accountId);
     return this.toDetail(person, profile);
+  }
+
+  /** The self-assessment questions, as they are asked. */
+  assessmentQuestions(): readonly AssessmentQuestion[] {
+    return ASSESSMENT_QUESTIONS;
+  }
+
+  /**
+   * Turns the answers of the assessment into traits for this person, without saving anything: the answers are
+   * not kept, and the person (or whoever edits the profile) reviews the result and saves it through `setTraits`.
+   */
+  async scoreAssessment(accountId: string, answers: readonly AssessmentAnswer[]): Promise<TraitScores> {
+    await this.requirePerson(accountId);
+    return scoreAssessment(answers);
   }
 
   /**

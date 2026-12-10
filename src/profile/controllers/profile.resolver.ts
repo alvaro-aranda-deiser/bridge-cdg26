@@ -1,17 +1,19 @@
-import type { PersonRowDto, ProfileDetailDto } from '@contracts/profile/profile';
+import type { AssessmentQuestionDto, AssessmentResultDto, PersonRowDto, ProfileDetailDto } from '@contracts/profile/profile';
 import type Resolver from '@forge/resolver';
 import { type RequestContext, requireUser } from '../../shared/controllers/guards/require-user';
 import type { ProfileService } from '../services/profile.service';
 import {
   parseGetProfile,
   parseListPeople,
+  parseScoreAssessment,
   parseSetMode,
   parseSetTraits,
+  toAssessmentQuestionDtos,
   toPersonRowDto,
   toProfileDetailDto,
 } from './dto';
 
-type ResolverName = 'listPeople' | 'getProfile' | 'setTraits' | 'setMode';
+type ResolverName = 'listPeople' | 'getProfile' | 'setTraits' | 'setMode' | 'getAssessment' | 'scoreAssessment';
 
 export interface ProfileResolverOptions {
   /** Decides whether the caller may use these resolvers and returns their accountId. Defaults to "any signed-in user". */
@@ -60,5 +62,18 @@ export function registerProfileResolvers(
     await options.authorizeEdit?.(actorAccountId, accountId);
     const detail = await service.setMode(accountId, mode, { type: 'user', accountId: actorAccountId });
     return toProfileDetailDto(detail);
+  });
+
+  resolver.define(name('getAssessment'), async (request): Promise<AssessmentQuestionDto[]> => {
+    await authorize(request.context);
+    return toAssessmentQuestionDtos(service.assessmentQuestions());
+  });
+
+  // Scores the answers for the editor to review; nothing is saved here, and the answers are never kept.
+  resolver.define(name('scoreAssessment'), async (request): Promise<AssessmentResultDto> => {
+    const actorAccountId = await authorize(request.context);
+    const { accountId, answers } = parseScoreAssessment(request.payload);
+    await options.authorizeEdit?.(actorAccountId, accountId);
+    return { traits: await service.scoreAssessment(accountId, answers) };
   });
 }

@@ -38,6 +38,8 @@ registerProfileResolvers(resolver, container.customerProfile, {
     getProfile: 'getCustomer',
     setTraits: 'setCustomerTraits',
     setMode: 'setCustomerMode',
+    getAssessment: 'getCustomerAssessment',
+    scoreAssessment: 'scoreCustomerAssessment',
   },
   authorize: async (context) => {
     const accountId = requireUser(context);

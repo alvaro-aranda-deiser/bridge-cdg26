@@ -4,6 +4,7 @@ import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle } from '@atlaski
 import Range from '@atlaskit/range';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
+import { view } from '@forge/bridge';
 import { useEffect, useState } from 'react';
 import type { ProfileApi } from '../api/profile-api';
 import {
@@ -16,6 +17,7 @@ import {
   TRAITS_BY_COLOR,
   balancedTraits,
 } from './disc-meta';
+import { AssessmentWizard } from './AssessmentWizard';
 import { DiscWheel } from './DiscWheel';
 
 type Load = { status: 'loading' } | { status: 'ready'; profile: ProfileDetailDto } | { status: 'error'; message: string };
@@ -64,6 +66,13 @@ function ProfileDialogContent({
   const [draft, setDraft] = useState<TraitScoresDto | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [fromTest, setFromTest] = useState(false);
+  const [viewerId, setViewerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    void view.getContext().then((context) => setViewerId((context as { accountId?: string }).accountId ?? null));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -118,7 +127,21 @@ function ProfileDialogContent({
             <p>{load.message}</p>
           </SectionMessage>
         )}
-        {profile && draft && (
+        {profile && draft && testing && (
+          <AssessmentWizard
+            api={api}
+            accountId={accountId}
+            subjectName={profile.displayName}
+            isSelf={viewerId === accountId}
+            onCancel={() => setTesting(false)}
+            onDone={(traits) => {
+              setDraft(traits);
+              setFromTest(true);
+              setTesting(false);
+            }}
+          />
+        )}
+        {profile && draft && !testing && (
           <>
             <p className="page-intro">
               {profile.automaticAvailable ? (
@@ -131,6 +154,24 @@ function ProfileDialogContent({
               people behave, not how capable they are. Give each trait {MIN_TRAIT_POINTS} to {MAX_TRAIT_POINTS}{' '}
               points; they must add up to {TOTAL_POINTS} to save.
             </p>
+            <div className={`test-callout${fromTest ? ' test-callout-done' : ''}`}>
+              <p className="test-callout-text">
+                {fromTest ? (
+                  <>
+                    <strong>Result of the test:</strong> the sliders now show what the answers suggest. Adjust anything
+                    that does not feel right, then save.
+                  </>
+                ) : (
+                  <>
+                    <strong>Not sure where to start?</strong> Answer a short <strong>test</strong> of 12 questions and
+                    Bridge fills in the traits for you. You can still adjust them afterwards.
+                  </>
+                )}
+              </p>
+              <Button appearance={fromTest ? 'default' : 'primary'} onClick={() => setTesting(true)}>
+                {fromTest ? 'Take the test again' : 'Take the test'}
+              </Button>
+            </div>
             <div className={`points-bar ${left === 0 ? 'points-ok' : 'points-off'}`} role="status" aria-live="polite">
               <strong>
                 {total} of {TOTAL_POINTS} points
@@ -185,14 +226,16 @@ function ProfileDialogContent({
           </>
         )}
       </ModalBody>
-      <ModalFooter>
-        <Button appearance="subtle" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button appearance="primary" isDisabled={!draft || left !== 0 || !changed} isLoading={saving} onClick={save}>
-          Save profile
-        </Button>
-      </ModalFooter>
+      {!testing && (
+        <ModalFooter>
+          <Button appearance="subtle" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button appearance="primary" isDisabled={!draft || left !== 0 || !changed} isLoading={saving} onClick={save}>
+            Save profile
+          </Button>
+        </ModalFooter>
+      )}
     </Modal>
   );
 }

@@ -1,4 +1,7 @@
 import type {
+  AssessmentAnswerDto,
+  AssessmentQuestionDto,
+  AssessmentResultDto,
   ListPeopleRequest,
   PersonRowDto,
   ProfileDetailDto,
@@ -8,7 +11,10 @@ import type {
 import type { AccessResponse } from '@contracts/user/access';
 import { invoke } from '@forge/bridge';
 
-type ResolverNames = Record<'listPeople' | 'getProfile' | 'setTraits' | 'setMode', string>;
+type ResolverNames = Record<
+  'listPeople' | 'getProfile' | 'setTraits' | 'setMode' | 'getAssessment' | 'scoreAssessment',
+  string
+>;
 
 export interface ProfileApi {
   listPeople(request?: ListPeopleRequest): Promise<PersonRowDto[]>;
@@ -17,6 +23,10 @@ export interface ProfileApi {
   setTraits(request: SetTraitsRequest): Promise<ProfileDetailDto>;
   /** Switches a profile between automatic (the analysis builds it) and manual (set by hand, never analysed). */
   setMode(accountId: string, mode: ProfileMode): Promise<ProfileDetailDto>;
+  /** The questions of the self-assessment. */
+  getAssessment(): Promise<AssessmentQuestionDto[]>;
+  /** Turns the answers into traits to review. Nothing is saved: the editor saves them with `setTraits`. */
+  scoreAssessment(accountId: string, answers: AssessmentAnswerDto[]): Promise<AssessmentResultDto>;
 }
 
 /**
@@ -29,6 +39,9 @@ function createProfileApi(names: ResolverNames): ProfileApi {
     getProfile: (accountId) => invoke<ProfileDetailDto>(names.getProfile, { accountId }) as Promise<ProfileDetailDto>,
     setTraits: (request) => invoke<ProfileDetailDto>(names.setTraits, { ...request }) as Promise<ProfileDetailDto>,
     setMode: (accountId, mode) => invoke<ProfileDetailDto>(names.setMode, { accountId, mode }) as Promise<ProfileDetailDto>,
+    getAssessment: () => invoke<AssessmentQuestionDto[]>(names.getAssessment) as Promise<AssessmentQuestionDto[]>,
+    scoreAssessment: (accountId, answers) =>
+      invoke<AssessmentResultDto>(names.scoreAssessment, { accountId, answers }) as Promise<AssessmentResultDto>,
   };
 }
 
@@ -37,6 +50,8 @@ export const peopleApi = createProfileApi({
   getProfile: 'getProfile',
   setTraits: 'setTraits',
   setMode: 'setMode',
+  getAssessment: 'getAssessment',
+  scoreAssessment: 'scoreAssessment',
 });
 
 export const customersApi = createProfileApi({
@@ -44,6 +59,8 @@ export const customersApi = createProfileApi({
   getProfile: 'getCustomer',
   setTraits: 'setCustomerTraits',
   setMode: 'setCustomerMode',
+  getAssessment: 'getCustomerAssessment',
+  scoreAssessment: 'scoreCustomerAssessment',
 });
 
 export function getAccess(): Promise<AccessResponse> {

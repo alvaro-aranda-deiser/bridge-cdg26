@@ -270,4 +270,21 @@ describe('ProfileService', () => {
       await expect(customers.setTraits('marta', presetPoints('C'), ACTOR)).resolves.toMatchObject({ mode: 'MANUAL' });
     });
   });
+
+  describe('scoreAssessment', () => {
+    const answers = () =>
+      service.assessmentQuestions().map((q) => ({ questionId: q.id, most: q.statements[0]!.id, least: q.statements[1]!.id }));
+
+    it('returns valid traits without saving or recording anything', async () => {
+      const traits = await service.scoreAssessment('marta', answers());
+
+      expect(Object.values(traits).reduce((sum, value) => sum + value, 0)).toBe(200);
+      expect(await repository.find('marta')).toBeUndefined();
+      expect(await repository.listChanges('marta')).toEqual([]);
+    });
+
+    it('fails with NotFoundError for someone who is not in the directory', async () => {
+      await expect(service.scoreAssessment('ghost', answers())).rejects.toBeInstanceOf(NotFoundError);
+    });
+  });
 });

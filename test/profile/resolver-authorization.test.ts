@@ -37,7 +37,7 @@ describe('profile resolvers authorization', () => {
   it('denies every resolver when the authorizer denies, whatever the payload', async () => {
     const { handlers } = register(deny);
 
-    expect([...handlers.keys()].sort()).toEqual(['getProfile', 'listPeople', 'setMode', 'setTraits']);
+    expect([...handlers.keys()].sort()).toEqual(['getAssessment', 'getProfile', 'listPeople', 'scoreAssessment', 'setMode', 'setTraits']);
     for (const handler of handlers.values()) {
       await expect(handler({ payload: { accountId: 'marta', mode: 'MANUAL', traits: {} }, context: {} })).rejects.toBeInstanceOf(
         AccessDeniedError,
@@ -51,9 +51,18 @@ describe('profile resolvers authorization', () => {
       getProfile: 'getCustomer',
       setTraits: 'setCustomerTraits',
       setMode: 'setCustomerMode',
+      getAssessment: 'getCustomerAssessment',
+      scoreAssessment: 'scoreCustomerAssessment',
     });
 
-    expect([...handlers.keys()].sort()).toEqual(['getCustomer', 'listCustomers', 'setCustomerMode', 'setCustomerTraits']);
+    expect([...handlers.keys()].sort()).toEqual([
+      'getCustomer',
+      'getCustomerAssessment',
+      'listCustomers',
+      'scoreCustomerAssessment',
+      'setCustomerMode',
+      'setCustomerTraits',
+    ]);
     expect(await handlers.get('listCustomers')?.({ payload: {}, context: {} })).toHaveLength(1);
   });
 
@@ -88,5 +97,36 @@ describe('profile resolvers authorization', () => {
     // Reading is not a change.
     expect(await handlers.get('getProfile')?.({ payload: { accountId: 'marta' }, context: {} })).toBeDefined();
     expect(asked).toHaveLength(2);
+  });
+
+  it('serves the assessment without revealing which trait each statement measures', async () => {
+    const { handlers } = register(async () => 'user-1');
+
+    const questions = (await handlers.get('getAssessment')?.({ payload: {}, context: {} })) as {
+      id: string;
+      statements: Record<string, unknown>[];
+    }[];
+
+    expect(questions).toHaveLength(12);
+    expect(Object.keys(questions[0]!.statements[0]!).sort()).toEqual(['id', 'text']);
+  });
+
+  it('scores the assessment only for someone the caller may change, and saves nothing', async () => {
+    const asked: [string, string][] = [];
+    const { handlers, repository } = register(async () => 'user-1', undefined, async (actor, target) => {
+      asked.push([actor, target]);
+      if (actor !== target) throw new AccessDeniedError('only yourself');
+    });
+    const questions = (await handlers.get('getAssessment')?.({ payload: {}, context: {} })) as {
+      id: string;
+      statements: { id: string }[];
+    }[];
+    const answers = questions.map((q) => ({ questionId: q.id, most: q.statements[0]!.id, least: q.statements[1]!.id }));
+
+    await expect(handlers.get('scoreAssessment')?.({ payload: { accountId: 'marta', answers }, context: {} })).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+    expect(asked).toEqual([['user-1', 'marta']]);
+    expect(await repository.find('marta')).toBeUndefined();
   });
 });

@@ -87,3 +87,33 @@ export interface SetModeRequest {
   readonly accountId: string;
   readonly mode: ProfileMode;
 }
+
+/** One statement of the self-assessment. Which trait it measures is not sent: the backend scores the answers. */
+export interface AssessmentStatementDto {
+  readonly id: string;
+  readonly text: string;
+}
+
+export interface AssessmentQuestionDto {
+  readonly id: string;
+  /** What the question is about, shown above its statements. */
+  readonly topic: string;
+  readonly statements: AssessmentStatementDto[];
+}
+
+/** The statement that describes the person most and the one that describes them least, for one question. */
+export interface AssessmentAnswerDto {
+  readonly questionId: string;
+  readonly most: string;
+  readonly least: string;
+}
+
+/** The answers are scored, never stored: only the resulting traits go back, for the editor to adjust and save. */
+export interface ScoreAssessmentRequest {
+  readonly accountId: string;
+  readonly answers: AssessmentAnswerDto[];
+}
+
+export interface AssessmentResultDto {
+  readonly traits: TraitScoresDto;
+}
