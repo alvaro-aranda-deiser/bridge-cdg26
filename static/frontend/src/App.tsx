@@ -85,7 +85,7 @@ export function App() {
           <line x1="3" y1="20" x2="25" y2="20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
         <span className="brand-name">Bridge</span>
-        <span className="brand-tagline">Communicate with people the way they expect.</span>
+        <span className="brand-tagline">Communicate with people the way they expect</span>
         <div className="brand-actions">
           <DiscGuideButton />
           {role !== 'NONE' && settings && (

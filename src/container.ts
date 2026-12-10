@@ -6,6 +6,7 @@ import { ForgeAnalysisQueue } from './analysis/infrastructure/forge-analysis-que
 import { ForgeLlmTraitAnalyzer } from './analysis/infrastructure/forge-llm-trait-analyzer';
 import { GraphConfluencePagesSource } from './analysis/infrastructure/graph-confluence-pages.source';
 import { GraphJiraCommentsSource } from './analysis/infrastructure/graph-jira-comments.source';
+import { GraphLoomTranscriptsSource } from './analysis/infrastructure/graph-loom-transcripts.source';
 import { JsmServiceProjectsAdapter } from './analysis/infrastructure/jsm-service-projects.adapter';
 import { JiraSubjectDirectoryAdapter } from './analysis/infrastructure/jira-subject-directory.adapter';
 import { SqlAnalysisStateRepository, SqlRunLease } from './analysis/infrastructure/sql-analysis-state.repository';
@@ -67,6 +68,7 @@ export function buildContainer() {
         new GraphJiraCommentsSource(SOURCE_IDS.jiraComments, 'standard', serviceProjects, now),
         new GraphJiraCommentsSource(SOURCE_IDS.jsmComments, 'service', serviceProjects, now),
         new GraphConfluencePagesSource(now),
+        new GraphLoomTranscriptsSource(now),
       ],
       analyzer: new ForgeLlmTraitAnalyzer(),
       state: analysisState,

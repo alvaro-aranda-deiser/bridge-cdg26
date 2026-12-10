@@ -2,6 +2,7 @@ import type { DiscColor, PersonRowDto } from '@contracts/profile/profile';
 import Avatar from '@atlaskit/avatar';
 import DynamicTable from '@atlaskit/dynamic-table';
 import { ColorChip } from './ColorChip';
+import { ConfidenceInfoButton } from './ConfidenceInfo';
 import { ConfidenceMeter } from './ConfidenceMeter';
 import { COLOR_META, COLOR_ORDER, COLOR_SOFT, confidenceOf, basisLine } from './disc-meta';
 
@@ -15,12 +16,28 @@ const HEAD = {
       isSortable: true,
       width: 11,
     })),
-    { key: 'confidence', content: 'Confidence', isSortable: true, width: 18 },
+    {
+      key: 'confidence',
+      content: (
+        <span className="head-with-info">
+          Confidence
+          <ConfidenceInfoButton />
+        </span>
+      ),
+      isSortable: true,
+      width: 18,
+    },
   ],
 };
 
 function ScoreBar({ person, color }: { person: PersonRowDto; color: DiscColor }) {
-  if (!person.scores) return <span className="muted">–</span>;
+  if (!person.scores) {
+    return (
+      <div className="score-bar score-bar-empty" aria-label="No score yet">
+        <span className="muted">–</span>
+      </div>
+    );
+  }
   const score = person.scores[color];
   return (
     <div className="score-bar">

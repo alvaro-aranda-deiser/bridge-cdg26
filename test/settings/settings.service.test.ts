@@ -38,7 +38,7 @@ describe('SettingsService', () => {
     expect((await service.setAiTuning(true, 'admin-2')).aiTuningEnabled).toBe(true);
   });
 
-  it('lists the three sources, with only Jira comments connected by default', async () => {
+  it('lists the four sources, with only Jira comments connected by default', async () => {
     const { service } = build();
 
     const { sources } = await service.getSettings();
@@ -47,6 +47,7 @@ describe('SettingsService', () => {
       ['jira-comments', 'CONNECTED'],
       ['jsm-comments', 'NOT_CONNECTED'],
       ['confluence-pages', 'NOT_CONNECTED'],
+      ['loom-transcripts', 'NOT_CONNECTED'],
     ]);
     expect(sources.map((source) => source.id)).toEqual(SOURCE_CATALOG.map((source) => source.id));
   });

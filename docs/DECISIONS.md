@@ -252,3 +252,19 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 **Context.** The pagination under the People table (Atlaskit `DynamicTable`) rendered as bare browser buttons. Adding `@atlaskit/css-reset` was tried first and changed nothing: the cause is Forge's Content Security Policy (`style-src` has no `'unsafe-inline'`), which blocks the runtime CSS-in-JS (Emotion) that `@atlaskit/pagination` uses. Components built with compiled CSS (buttons, lozenges, tabs, toggles) are extracted into the bundle and are not affected.
 
 **Decision.** Do not add the reset (it was not the cause and touches every page). `styles.css` restyles the page buttons (`Page N`, `Previous Page`, `Next Page`) with design tokens. When adding an Atlaskit component, check in the Forge-served page that its styles load; a `Refused to apply inline style` console message means it relies on Emotion and needs the same treatment.
+
+## D41 · 2026-12-09 · The Confidence column explains itself
+
+**Context.** People and Customers show Low / Medium / High with no hint of what they mean or how Confluence pages weigh against comments, so a reader had to trust the label.
+
+**Decision.** The Confidence header carries an info icon that opens a modal ("How confidence is calculated"): the three levels with their thresholds in points (under 3, 3 to 9, 10 or more), the points each source adds (comment 1, page edited only by its author ½, page others edited ¼) and a note that manual profiles are not measured. A modal rather than a popup because it is the pattern already used by the DISC guide and it avoids Atlaskit popups that rely on runtime CSS-in-JS (see D40). The icon stops the click so it does not also sort the column. The numbers duplicate the domain constants (`MIN_TEXTS_TO_TUNE`, `MIN_TEXTS_TO_STABILISE`, the page weights): change both together.
+
+## D42 · 2026-12-10 · Loom video transcripts are a text source
+
+**Context.** The Teamwork Graph exposes `LoomVideo.transcript.phrases` (text, timestamp, speaker name) through `atlassianUserCreatedLoomVideos`. Spoken language is unrehearsed, so it is a rich signal of how someone communicates. The Graph gives no audio or video (only the transcript, the player URL and thumbnails), so tone and gestures cannot be analysed.
+
+**Decision.** New source `loom-transcripts` (`GraphLoomTranscriptsSource`), off until an admin connects it in Settings. One video is one text and weighs as much as a comment (`WEIGHT_LOOM_TRANSCRIPT = WEIGHT_COMMENT`, to be tuned with real data). Scope `read:graph:video:loom` with `allowImpersonation: true` (a major version, 8.0.0). Only videos the person recorded are read, archived ones are skipped, and the owner is checked. The Graph names speakers by display name, not account, and leaves `speakerName` empty on a normal video, so: a video with no named speaker or one is the owner's words; a video with **several** named speakers is dropped whole, so nobody's profile is built from someone else's words. Splitting a meeting by person is left for when there is a way to match a speaker to an account.
+
+**Verified live (2026-12-10).** The source read the admin's 56 s video from Forge as that person (615 characters, weight 1). The admin's own profile is manual, so the full analysis was not run on it (switching to automatic would replace the hand-set traits). Audio and video are never read: the README and Settings say so.
+
+**Also.** The Confidence guide lists the Loom weight (1 point). `LoomMeeting` (recordings of meetings) is not read yet.

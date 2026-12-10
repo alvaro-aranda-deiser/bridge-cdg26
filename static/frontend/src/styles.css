@@ -124,6 +124,12 @@ body {
   min-width: 56px;
 }
 
+.score-bar-empty {
+  /* Same box as a score with its bar, so the dash sits where the number would. */
+  justify-content: center;
+  min-height: 32px;
+}
+
 .score-bar-value {
   font-size: 13px;
   font-weight: 600;
@@ -326,6 +332,7 @@ body {
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
 }
 
@@ -1177,4 +1184,61 @@ button[aria-label='Previous Page']:focus-visible,
 button[aria-label='Next Page']:focus-visible {
   outline: 2px solid var(--ds-border-focused, #388bff);
   outline-offset: 1px;
+}
+
+/* Confidence column: the info icon sits beside the header label, and its guide lists the levels and weights. */
+.head-with-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.head-info {
+  display: inline-flex;
+}
+
+.confidence-levels {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.confidence-levels li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.confidence-subtitle {
+  margin: 20px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confidence-weights {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+}
+
+.confidence-weights th,
+.confidence-weights td {
+  padding: 8px 8px 8px 0;
+  text-align: left;
+  font-weight: 400;
+  border-top: 1px solid var(--ds-border, #091e4224);
+  vertical-align: top;
+}
+
+.confidence-weights th {
+  font-weight: 600;
+}
+
+.confidence-weight {
+  width: 80px;
+  white-space: nowrap;
+  font-weight: 600;
 }

@@ -89,6 +89,7 @@ describe('settings resolvers authorization', () => {
       ['jira-comments', 'CONNECTED'],
       ['jsm-comments', 'NOT_CONNECTED'],
       ['confluence-pages', 'CONNECTED'],
+      ['loom-transcripts', 'NOT_CONNECTED'],
     ]);
   });
 

@@ -130,7 +130,7 @@ export function SettingsScreen({
         <details className="how-it-works">
           <summary>How it works</summary>
           <ul>
-            <li>Bridge reads only written text, through the Teamwork Graph. It never analyses voice, video or gestures.</li>
+            <li>Bridge reads text through the Teamwork Graph: what people write and the transcript of their Loom videos. It never analyses audio, video, tone or gestures.</li>
             <li>Texts are analysed in memory and never stored: Bridge keeps traits, reasons and counters.</li>
             <li>
               It reads each person's texts as that person. When the Teamwork Graph does not allow that (customers,

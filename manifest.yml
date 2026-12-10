@@ -128,6 +128,8 @@ permissions:
       allowImpersonation: true
     read:graph:page:confluence:
       allowImpersonation: true
+    read:graph:video:loom:
+      allowImpersonation: true
 app:
   runtime:
     name: nodejs24.x

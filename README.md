@@ -50,9 +50,9 @@ DISC is a model of how people prefer to communicate, not a scientific measure of
 
 ## How the automatic analysis works
 
-1. **Sources.** An admin connects them in Settings. Jira comments are on by default; Jira Service Management comments and Confluence pages are optional. A source that is not connected is never read.
-2. **Reading.** A daily job (and the "Run now" button) walks each person's work items and Confluence pages through the Teamwork Graph. It reads as the person themself and, when the Graph does not allow that (customers, accounts outside the organization), as the admin who switched AI analysis on.
-3. **Weights.** A comment counts as one text. A Confluence page counts half when its creator is its only editor, and a quarter when others edited it too.
+1. **Sources.** An admin connects them in Settings. Jira comments are on by default; Jira Service Management comments, Confluence pages and Loom video transcripts are optional. A source that is not connected is never read.
+2. **Reading.** A daily job (and the "Run now" button) walks each person's work items, Confluence pages and Loom videos through the Teamwork Graph. It reads as the person themself and, when the Graph does not allow that (customers, accounts outside the organization), as the admin who switched AI analysis on.
+3. **Weights.** A comment counts as one text. A Confluence page counts half when its creator is its only editor, and a quarter when others edited it too. A Loom video counts as one text: only its transcript is read, and a video with several named speakers is skipped.
 4. **Analysis.** Forge LLM (Claude Haiku) rates how strongly each of the 12 traits shows in batches of texts, and Bridge turns that into points that add up to 200. The text lives in memory only while it is analysed; Bridge stores traits, reasons, counters and the ids of what was read.
 5. **Blending.** The result is blended into the profile, weighted by how many texts stand behind it. Only automatic profiles are analysed: a manual profile is never read, and what was analysed before it went manual is kept aside and used again if it goes back to automatic. A text is never analysed twice.
 6. **Confidence.** Low under 3 texts, Medium from 3, High from 10, where the AI stops changing the profile. Manual profiles show "Manual" instead of a confidence. These thresholds are lowered for demos.
@@ -62,7 +62,7 @@ The job is resumable: it stops by itself before the 15-minute function limit, sa
 ## Privacy
 
 - The analysed text is never stored.
-- Only written text is read. Voice, video and gestures are never analysed.
+- Only text is read: what people write and the transcript of the Loom videos they recorded. Audio, video, tone and gestures are never analysed.
 - Authorization is enforced in the backend (guards), not only in the UI. People is for Bridge users and admins (users change only their own profile); Settings is for Bridge admins and Access for Jira administrators; Customers is for JSM agents of each desk who are also Bridge users.
 - Forge LLM usage is billed to the app developer.
 

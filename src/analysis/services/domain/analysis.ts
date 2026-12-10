@@ -13,6 +13,8 @@ export interface TextItem {
 
 /** How much each kind of text counts towards a profile, measured in comments. To be tuned with real data. */
 export const WEIGHT_COMMENT = 1;
+/** A Loom video the person recorded: natural, unrehearsed speech, so it counts as much as a comment. */
+export const WEIGHT_LOOM_TRANSCRIPT = WEIGHT_COMMENT;
 /** A page its creator is the only one to have edited. */
 export const WEIGHT_PAGE_SOLE_EDITOR = 0.5;
 /** A page other people edited too: their words are mixed in. */

@@ -90,6 +90,7 @@ export const SOURCE_META: Record<string, { label: string; singular: string; plur
   'jira-comments': { label: 'Jira comments', singular: 'Jira comment', plural: 'Jira comments', color: '#6E5DC6' },
   'jsm-comments': { label: 'Service Management comments', singular: 'Service Management comment', plural: 'Service Management comments', color: '#2898BD' },
   'confluence-pages': { label: 'Confluence pages', singular: 'Confluence page', plural: 'Confluence pages', color: '#CD519D' },
+  'loom-transcripts': { label: 'Loom videos', singular: 'Loom video', plural: 'Loom videos', color: '#E2B203' },
 };
 
 /**
