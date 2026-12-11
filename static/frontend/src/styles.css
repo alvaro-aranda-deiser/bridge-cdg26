@@ -191,6 +191,12 @@ body {
   gap: 8px;
 }
 
+.predominant-cell {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

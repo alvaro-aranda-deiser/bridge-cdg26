@@ -138,7 +138,7 @@ export function SettingsScreen({
               what that admin can see.
             </li>
             <li>
-              Confidence grows with every text: low under 3, medium from 3, high from 10, where the AI stops changing the
+              Data reliability grows with every text: low under 3, medium from 3, high from 10, where the AI stops changing the
               profile.
             </li>
             <li>

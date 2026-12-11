@@ -26,13 +26,13 @@ const SOURCES = [
   { name: 'Loom video transcript', weight: '1 point', note: 'What the person says in a video they recorded, as natural as a comment.' },
 ] as const;
 
-/** The confidence rules, as the user sees them next to the column they explain. */
+/** The data reliability rules, as the user sees them next to the column they explain. */
 function ConfidenceGuide() {
   return (
     <>
       <p className="settings-text">
-        Confidence says how much text an <strong>automatic</strong> profile rests on. Every text Bridge reads
-        adds confidence points, and the total sets the level. It measures the profile, never the person.
+        Data reliability says how much text an <strong>automatic</strong> profile rests on. Every text Bridge reads
+        adds points, and the total sets the level. It measures the profile, never the person.
       </p>
       <ul className="confidence-levels">
         {LEVELS.map((level) => (
@@ -65,7 +65,7 @@ function ConfidenceGuide() {
   );
 }
 
-/** An info icon for the Confidence column header: opens the rules in a modal, like the DISC guide does. */
+/** An info icon for the Data reliability column header: opens the rules in a modal, like the DISC guide does. */
 export function ConfidenceInfoButton() {
   const [open, setOpen] = useState(false);
 
@@ -81,14 +81,14 @@ export function ConfidenceInfoButton() {
         appearance="subtle"
         spacing="compact"
         aria-haspopup="dialog"
-        label="How confidence is calculated"
+        label="How data reliability is calculated"
         icon={InformationIcon}
         onClick={() => setOpen(true)}
       />
       {open && (
-        <Modal onClose={() => setOpen(false)} width="medium" label="How confidence is calculated">
+        <Modal onClose={() => setOpen(false)} width="medium" label="How data reliability is calculated">
           <ModalHeader>
-            <ModalTitle>How confidence is calculated</ModalTitle>
+            <ModalTitle>How data reliability is calculated</ModalTitle>
           </ModalHeader>
           <ModalBody>
             <ConfidenceGuide />

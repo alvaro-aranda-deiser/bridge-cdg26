@@ -63,7 +63,7 @@ export function App() {
         <PeopleScreen
           api={peopleApi}
           title="People"
-          intro="Your teammates and their communication styles."
+          intro="Your teammates and their communication styles"
           emptyHint="No people match your filters."
           backLabel="People"
           canEdit={canEditPerson}

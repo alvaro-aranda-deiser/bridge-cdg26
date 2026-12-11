@@ -9,7 +9,7 @@ import { COLOR_META, COLOR_ORDER, COLOR_SOFT, confidenceOf, basisLine } from './
 const HEAD = {
   cells: [
     { key: 'name', content: 'Person', isSortable: true, width: 22 },
-    { key: 'predominant', content: 'Predominant', width: 18 },
+    { key: 'predominant', content: 'Predominant style', width: 18 },
     ...COLOR_ORDER.map((color) => ({
       key: color,
       content: COLOR_META[color].name,
@@ -20,7 +20,7 @@ const HEAD = {
       key: 'confidence',
       content: (
         <span className="head-with-info">
-          Confidence
+          Data reliability
           <ConfidenceInfoButton />
         </span>
       ),
@@ -76,18 +76,21 @@ export function PeopleTable({
           ),
         },
         {
-          content:
-            person.state === 'NO_DATA' ? (
-              <span className="muted">No data yet</span>
-            ) : person.predominant.length === 0 ? (
-              <span className="muted">Balanced: no predominant style</span>
-            ) : (
-              <div className="chips">
-                {person.predominant.map((color) => (
-                  <ColorChip key={color} color={color} />
-                ))}
-              </div>
-            ),
+          content: (
+            <div className="predominant-cell">
+              {person.state === 'NO_DATA' ? (
+                <span className="muted">No data yet</span>
+              ) : person.predominant.length === 0 ? (
+                <span className="muted">Balanced: no predominant style</span>
+              ) : (
+                <div className="chips">
+                  {person.predominant.map((color) => (
+                    <ColorChip key={color} color={color} />
+                  ))}
+                </div>
+              )}
+            </div>
+          ),
         },
         ...COLOR_ORDER.map((color) => ({
           key: person.scores ? person.scores[color] : -1,
