@@ -71,6 +71,8 @@ export interface ProfileDetailDto extends PersonRowDto {
 export interface ListPeopleRequest {
   readonly query?: string;
   readonly color?: DiscColor;
+  /** Narrows the list to one group: for customers, the key of the JSM project. Only ever narrows what the caller may see. */
+  readonly scope?: string;
 }
 
 export interface GetProfileRequest {

@@ -55,10 +55,20 @@ export class InMemoryProfileRepository implements ProfileRepository {
 }
 
 export class FakePersonDirectory implements PersonDirectoryPort {
-  constructor(private readonly people: readonly Person[]) {}
+  /** The scope each `listPeople` call asked for, in order. */
+  readonly scopes: (string | undefined)[] = [];
 
-  async listPeople(): Promise<Person[]> {
-    return [...this.people];
+  constructor(
+    private readonly people: readonly Person[],
+    /** People by scope (for example a project key). A scope that is not here lists nobody. */
+    private readonly byScope: Readonly<Record<string, readonly string[]>> = {},
+  ) {}
+
+  async listPeople(scope?: string): Promise<Person[]> {
+    this.scopes.push(scope);
+    if (scope === undefined) return [...this.people];
+    const allowed = this.byScope[scope] ?? [];
+    return this.people.filter((person) => allowed.includes(person.accountId));
   }
 
   async getPerson(accountId: string): Promise<Person | undefined> {

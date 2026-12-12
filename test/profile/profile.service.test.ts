@@ -149,6 +149,19 @@ describe('ProfileService', () => {
       expect(rows[0]?.predominant).toEqual(['S']);
     });
 
+    it('lists only the people of the scope asked for, such as one project', async () => {
+      const scoped = new ProfileService(
+        new InMemoryProfileRepository(),
+        new FakePersonDirectory([MARTA, CARLOS, NURIA], { SUP: ['marta', 'nuria'], OPS: ['carlos'] }),
+        () => new Date('2026-12-09T10:00:00Z'),
+        'customer',
+      );
+
+      expect((await scoped.listPeople({ scope: 'SUP' })).map((r) => r.accountId)).toEqual(['marta', 'nuria']);
+      expect((await scoped.listPeople({ scope: 'OPS' })).map((r) => r.accountId)).toEqual(['carlos']);
+      expect(await scoped.listPeople({ scope: 'NONE' })).toEqual([]);
+    });
+
     it('never returns people without data when filtering by colour', async () => {
       const rows = await service.listPeople({ color: 'D' });
 

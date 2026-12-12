@@ -6,6 +6,14 @@ modules:
         function: resolver
       title: Bridge
       layout: blank
+  # In a JSM project this shows as a "Customers" page in the project sidebar: only that project's customers.
+  jira:projectPage:
+    - key: bridge-customers-page
+      resource: main
+      resolver:
+        function: resolver
+      title: Bridge
+      layout: blank
   jira:adminPage:
     - key: bridge-access-admin-page
       resource: main

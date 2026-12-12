@@ -23,6 +23,12 @@ describe('parseListPeople', () => {
     expect(() => parseListPeople({ color: 'X' })).toThrow(ValidationError);
   });
 
+  it('accepts the scope to list (a project key) and rejects one that is not a short text', () => {
+    expect(parseListPeople({ scope: 'SUP' })).toEqual({ scope: 'SUP' });
+    expect(() => parseListPeople({ scope: 5 })).toThrow(ValidationError);
+    expect(() => parseListPeople({ scope: 'x'.repeat(201) })).toThrow(ValidationError);
+  });
+
   it('rejects a query that is not a string or is too long', () => {
     expect(() => parseListPeople({ query: 5 })).toThrow(ValidationError);
     expect(() => parseListPeople({ query: 'x'.repeat(201) })).toThrow(ValidationError);

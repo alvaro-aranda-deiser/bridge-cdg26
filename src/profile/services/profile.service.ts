@@ -72,6 +72,8 @@ export interface ProfileDetail extends PersonRow {
 export interface ListPeopleFilter {
   readonly query?: string;
   readonly color?: DiscColor;
+  /** Lists only this group (for customers, a JSM project key). The directory decides what it means and what is allowed. */
+  readonly scope?: string;
 }
 
 export class ProfileService {
@@ -87,7 +89,7 @@ export class ProfileService {
 
   async listPeople(filter: ListPeopleFilter): Promise<PersonRow[]> {
     const query = filter.query?.trim().toLowerCase();
-    const people = (await this.directory.listPeople()).filter(
+    const people = (await this.directory.listPeople(filter.scope)).filter(
       (person) => !query || person.displayName.toLowerCase().includes(query),
     );
     const ids = people.map((p) => p.accountId);

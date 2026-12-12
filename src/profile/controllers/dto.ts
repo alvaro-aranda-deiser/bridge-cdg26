@@ -34,16 +34,20 @@ function requireAccountId(record: Record<string, unknown>): string {
 }
 
 export function parseListPeople(payload: unknown): ListPeopleRequest {
-  const { query, color } = asRecord(payload);
+  const { query, color, scope } = asRecord(payload);
   if (query !== undefined && (typeof query !== 'string' || query.length > MAX_QUERY_LENGTH)) {
     throw new ValidationError('query must be a string of at most 200 characters');
   }
   if (color !== undefined && !isColor(color)) {
     throw new ValidationError('color must be one of D, I, S, C');
   }
+  if (scope !== undefined && (typeof scope !== 'string' || scope.length > MAX_QUERY_LENGTH)) {
+    throw new ValidationError('scope must be a string of at most 200 characters');
+  }
   return {
     ...(query !== undefined ? { query } : {}),
     ...(color !== undefined ? { color } : {}),
+    ...(scope !== undefined ? { scope } : {}),
   };
 }
 

@@ -41,9 +41,11 @@ function toPerson(customer: JsmCustomer): Person | undefined {
 export class JsmCustomerDirectoryAdapter implements PersonDirectoryPort {
   constructor(private readonly desks: ServiceDeskAccessPort) {}
 
-  async listPeople(): Promise<Person[]> {
+  /** `scope` is a project key: only that desk is listed, and only when the caller is an agent of it. */
+  async listPeople(scope?: string): Promise<Person[]> {
     const byId = new Map<string, Person>();
-    for (const desk of await this.desks.listAgentServiceDesks()) {
+    const desks = await this.desks.listAgentServiceDesks();
+    for (const desk of scope === undefined ? desks : desks.filter((candidate) => candidate.projectKey === scope)) {
       for (const person of await this.listDeskCustomers(desk.id)) byId.set(person.accountId, person);
     }
     return this.onlyPortalCustomers([...byId.values()]);

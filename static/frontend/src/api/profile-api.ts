@@ -54,7 +54,7 @@ export const peopleApi = createProfileApi({
   scoreAssessment: 'scoreAssessment',
 });
 
-export const customersApi = createProfileApi({
+const customersApi = createProfileApi({
   listPeople: 'listCustomers',
   getProfile: 'getCustomer',
   setTraits: 'setCustomerTraits',
@@ -65,4 +65,9 @@ export const customersApi = createProfileApi({
 
 export function getAccess(): Promise<AccessResponse> {
   return invoke<AccessResponse>('getAccess') as Promise<AccessResponse>;
+}
+
+/** The customers of one JSM project: the same resolvers, always narrowed to that project's key. */
+export function customersApiForProject(projectKey: string): ProfileApi {
+  return { ...customersApi, listPeople: (request = {}) => customersApi.listPeople({ ...request, scope: projectKey }) };
 }
