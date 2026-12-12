@@ -24,6 +24,7 @@ Status: **Accepted**, **Open** (needs a decision) or **Superseded**. Dates are 2
 | D18 | Automatic analysis: one resumable async job | Accepted |
 | D44 | Type scale, "on hold" wording and Avoid lists without "Do not" | Accepted |
 | D45 | Styles are named with nouns again; tab changes return to the table | Accepted |
+| D46 | Bridge Coach guides first and may show an example; merged prompt | Accepted |
 | D16 | Graph reads in background use impersonation of the admin who enables AI tuning | **Proposed, needs a second test** |
 
 ---
@@ -289,3 +290,11 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 ## D45 · 2026-12-12 · Styles are named with nouns again; People starts from its table
 
 **Decision.** Supersedes D39. Every style is called Dominance, Influence, Steadiness or Conscientiousness (style pills, filters, table, guide, progress, README, agent starters); the adjectives only appear inside descriptive phrases ("Analytical, precise and systematic"). The `dimension` field is gone: `COLOR_META.name` is the noun. Also in this round: the "Only people with a profile" toggle is removed (the style filters take its place on the right); changing tab always shows the table of People or Customers, never the last profile opened; the wheel's dotted ring has a legend ("the average"); "Save profile" is always active (it checks the total on click and says how many points are missing or over); and on your own profile the card reads "How others should communicate with you" with the summary in the second person. The table was already sorted A to Z by default.
+
+## D46 · 2026-12-12 · Bridge Coach guides first and may show an example of the message
+
+**Context.** The team's definition lists "rewriting messages in place of the user" as out of scope, and D38 had let the agent write an adapted rewrite when asked. The team also wrote its own prompt for the agent (page "Bridge: Enhancing Workplace Communication...").
+
+**Decision.** Partly supersedes D38. The prompt (`resource/agent/prompts/bridge-coach.txt`) merges both: same answer order (receiver in plain language with how much evidence there is, where the styles clash, at most three points that do not fit with one tip each, Do and Avoid when there is no draft, a warm 🎉 when no changes are needed), evidence rules, several receivers, and the rule "guide, never rewrite": the agent never writes the message, not in full and not for a given style, even if asked; one short example phrase at most. Styles are named with nouns. For NO_PROFILE the agent says briefly it cannot know the style yet and gives no generic advice and no follow-up questions (the team's wording). To say "N messages" the advice now includes `textsAnalysed` of the receiver (a counter, never text). The agent description and conversation starters follow the team's page, without "How is my communication improving?" and without related Teamwork Graph data, because those actions (`get-my-progress`, `find-related-work`) do not exist yet; the prompt does not mention them so the agent never promises what it cannot do.
+
+**Amendment, same day.** The team asked that the agent can give an example text: the agent exists so people learn to adapt messages, and an example also teaches. The rule "never rewrite" became "guide first": it always explains what to change and why, and then may show a short example (a few lines, labelled as an example, same facts and ask, with the two or three changes that make it work), when asked, when asked to rewrite, or after reviewing a draft. It never invents facts and never presents the example as the final message. The agent description says so ("with an example when it helps"). This keeps the definition's "Bridge never writes for you" in spirit (the user decides and sends) but not to the letter ("Reescribir mensajes en lugar del usuario" was listed as out of scope), so the definition should be updated.

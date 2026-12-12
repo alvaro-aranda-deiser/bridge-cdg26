@@ -15,13 +15,13 @@ modules:
   rovo:agent:
     - key: bridge-coach
       name: Bridge Coach
-      description: Helps you communicate with someone the way they expect, based on their DISC profile.
+      description: Helps you adapt your messages to the person who will read them. It explains how they prefer to receive information, where your styles may clash and what to adjust. It teaches you what to adjust, with an example when it helps.
       prompt: resource:agent-resource;prompts/bridge-coach.txt
       conversationStarters:
-        - I need to tell Marta about a delayed release
-        - Rewrite this update for a Dominance style, then for a Steadiness style
-        - Where might my style clash with Carlos?
-        - How should I ask for something from someone who prefers details?
+        - Help me write to [person] about...
+        - Review this message before I send it to [person]
+        - How should I communicate with [person]?
+        - Where do my style and [person]'s clash?
       actions:
         - get-communication-advice
         - log-consultation

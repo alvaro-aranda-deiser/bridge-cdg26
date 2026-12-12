@@ -9,7 +9,7 @@ Built for Atlassian Codegeist 2026 (category: Apps for Business Teams).
 ## What it does
 
 - **People.** Every teammate has a DISC profile (Dominance, Influence, Steadiness, Conscientiousness) made of 12 traits. Everybody shares the same 200 points among them (1 to 33 per trait), because Bridge describes how people behave, not how capable they are. Anyone can read it; each profile is either **automatic** (built from what the person writes, the default) or **manual** (set by hand with sliders; the analysis then leaves it alone). Switching to manual is explicit, and switching back reuses the texts already analysed.
-- **Bridge Coach (Rovo agent).** Tell it who you want to communicate with and what you want to say. It explains how that person expects to be communicated with, where your style may clash with theirs, and what to adjust. It never rewrites your message unless asked, and it makes no judgements about people.
+- **Bridge Coach (Rovo agent).** Tell it who you want to communicate with and what you want to say. It explains how that person expects to be communicated with, where your style may clash with theirs, and what to adjust. It teaches you what to adjust and why, with a short example text when it helps, and it makes no judgements about people.
 - **Customers.** Jira Service Management agents see the customers of the service desks they work in, with the same profile design.
 - **My progress.** Each person sees their own coaching usage: counters and trend only, never the text.
 - **Automatic analysis.** An optional AI step refines profiles from what people write, read through the Teamwork Graph. See below.

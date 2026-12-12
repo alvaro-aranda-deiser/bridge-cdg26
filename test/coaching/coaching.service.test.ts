@@ -47,7 +47,7 @@ describe('CoachingService', () => {
 
     expect(advice.kind).toBe('ADVICE');
     if (advice.kind !== 'ADVICE') return;
-    expect(advice.receiver).toMatchObject({ mode: 'MANUAL' });
+    expect(advice.receiver).toMatchObject({ mode: 'MANUAL', textsAnalysed: 0 });
     expect(advice.guidance.map((entry) => entry.color)).toEqual(['S']);
     expect(advice.guidance[0]?.dos.length).toBeGreaterThan(0);
     expect(advice.guidance[0]?.donts.length).toBeGreaterThan(0);

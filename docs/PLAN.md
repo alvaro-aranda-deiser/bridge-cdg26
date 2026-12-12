@@ -125,7 +125,7 @@ Each phase ends with something demoable. The order follows the build order of se
 - **Output**: a clean install where profiles are set by hand, with a live wheel.
 
 ### F2 · Coaching agent (Best Agents bonus) — Tue 8 to Thu 10 Dec
-- [x] `rovo:agent` "Bridge Coach": instructions (never rewrites unless asked, no judgements, explains where styles clash). Prompt in `resource/agent/prompts/bridge-coach.txt`.
+- [x] `rovo:agent` "Bridge Coach": instructions (guides first and may show a short example of the adapted message, no judgements, explains where styles clash). Prompt in `resource/agent/prompts/bridge-coach.txt`.
 - [x] Action `get-communication-advice` (receiver by name; the author comes from the platform). [ ] `find-related-work` (Graph, basic). [x] `log-consultation` (counters only, Rovo asks the user to confirm it; verified live).
 - [x] `coaching` service with the 4×4 style matrix and the 5 suggestion types as a closed enumeration.
 - [x] Edge cases: receiver or author in NO DATA, ambiguous receiver, receiver not found, empty receiver. (The draft is never sent to Bridge: the agent comments on it itself.)

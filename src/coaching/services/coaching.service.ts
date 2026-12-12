@@ -30,6 +30,8 @@ export interface ReceiverSummary {
   readonly state: ProfileState;
   /** MANUAL: set by hand. AUTOMATIC: built by the analysis, so `state` says how much it has read. */
   readonly mode: ProfileMode;
+  /** How many texts the analysis has read for this person: the "evidence" the agent mentions. Never the texts. */
+  readonly textsAnalysed: number;
   readonly predominant: DiscColor[];
 }
 
@@ -153,6 +155,13 @@ export class CoachingService {
 }
 
 function summarise(row: PersonRow): ReceiverSummary {
-  return { accountId: row.accountId, displayName: row.displayName, state: row.state, mode: row.mode, predominant: row.predominant };
+  return {
+    accountId: row.accountId,
+    displayName: row.displayName,
+    state: row.state,
+    mode: row.mode,
+    textsAnalysed: row.textsAnalysed,
+    predominant: row.predominant,
+  };
 }
 
