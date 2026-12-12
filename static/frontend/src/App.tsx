@@ -11,8 +11,6 @@ import { PeopleScreen } from './people/PeopleScreen';
 import { ProgressScreen } from './progress/ProgressScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 
-const CUSTOMERS = <PeopleScreen api={customersApi} emptyHint="No customers match your filters." canEdit={() => true} />;
-
 interface Section {
   readonly label: string;
   readonly content: ReactNode;
@@ -25,6 +23,8 @@ interface Section {
 export function App() {
   const [access, setAccess] = useState<AccessResponse | null | 'loading'>('loading');
   const [settings, setSettings] = useState<SettingsDto | null>(null);
+  // Changing tab starts People and Customers again from their table, never from the last profile opened.
+  const [visit, setVisit] = useState(0);
 
   useEffect(() => {
     getAccess()
@@ -52,13 +52,24 @@ export function App() {
       label: 'People',
       content: (
         <PeopleScreen
+          key={`people-${visit}`}
           api={peopleApi}
           emptyHint="No people match your filters."
           canEdit={canEditPerson}
         />
       ),
     });
-    if (access !== 'loading' && access?.isJsmAgent) sections.push({ label: 'Customers', content: CUSTOMERS });
+    if (access !== 'loading' && access?.isJsmAgent) sections.push({
+        label: 'Customers',
+        content: (
+          <PeopleScreen
+            key={`customers-${visit}`}
+            api={customersApi}
+            emptyHint="No customers match your filters."
+            canEdit={() => true}
+          />
+        ),
+      });
     sections.push({ label: 'My progress', content: <ProgressScreen /> });
     if (isAdmin && settings) {
       sections.push({ label: 'Settings', content: <SettingsScreen settings={settings} onChanged={setSettings} /> });
@@ -94,7 +105,7 @@ export function App() {
         />
       )}
       {access !== 'loading' && role !== 'NONE' && (
-        <Tabs id="bridge-tabs">
+        <Tabs id="bridge-tabs" onChange={() => setVisit((current) => current + 1)}>
           <TabList>
             {sections.map((section) => (
               <Tab key={section.label}>{section.label}</Tab>

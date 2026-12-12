@@ -6,12 +6,14 @@ import Lozenge from '@atlaskit/lozenge';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle } from '@atlaskit/modal-dialog';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
+import { view } from '@forge/bridge';
 import { useCallback, useEffect, useState } from 'react';
 import type { ProfileApi } from '../api/profile-api';
 import { ConfidenceMeter } from './ConfidenceMeter';
 import {
   COLOR_META,
   COLOR_ORDER,
+  SUMMARY_FOR_SELF,
   WHEEL_ORDER,
   COLOR_SOFT,
   MAX_TRAIT_POINTS,
@@ -50,6 +52,11 @@ export function ProfileView({
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [viewerId, setViewerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    void view.getContext().then((context) => setViewerId((context as { accountId?: string }).accountId ?? null));
+  }, []);
 
   const reload = useCallback(() => {
     api
@@ -100,6 +107,7 @@ export function ProfileView({
           error={error}
           busy={busy}
           canEdit={canEdit}
+          isSelf={viewerId !== null && viewerId === accountId}
           onEdit={() => setEditing(true)}
           onSwitchMode={switchMode}
           onBack={onBack}
@@ -117,6 +125,7 @@ function Ready({
   error,
   busy,
   canEdit,
+  isSelf,
   onEdit,
   onSwitchMode,
   onBack,
@@ -125,6 +134,8 @@ function Ready({
   error: string | null;
   busy: boolean;
   canEdit: boolean;
+  /** The caller is looking at their own profile: the guidance is worded to them. */
+  isSelf: boolean;
   onEdit: () => void;
   onSwitchMode: (mode: ProfileMode) => void;
   onBack: () => void;
@@ -228,7 +239,7 @@ function Ready({
                   style={{ background: COLOR_SOFT[color].bg, color: COLOR_SOFT[color].fg }}
                 >
                   <div className="score-card-value">{profile.scores ? profile.scores[color] : '–'}</div>
-                  <div className="score-card-name">{COLOR_META[color].dimension}</div>
+                  <div className="score-card-name">{COLOR_META[color].name}</div>
                   {profile.predominant.includes(color) && <Lozenge isBold>Predominant</Lozenge>}
                   {profile.aboveAverage.includes(color) && <Lozenge>Above average</Lozenge>}
                 </div>
@@ -241,7 +252,9 @@ function Ready({
 
         <div className="detail-column">
           <section className="card">
-            <h3 className="card-title">How to communicate with {profile.displayName}</h3>
+            <h3 className="card-title">
+              {isSelf ? 'How others should communicate with you' : `How to communicate with ${profile.displayName}`}
+            </h3>
             {profile.guidance.length === 0 ? (
               <p className="muted">
                 {profile.scores
@@ -256,11 +269,11 @@ function Ready({
                       className="style-pill"
                       style={{ background: COLOR_SOFT[entry.color].bar, color: COLOR_SOFT[entry.color].fg }}
                     >
-                      {COLOR_META[entry.color].dimension}
+                      {COLOR_META[entry.color].name}
                     </span>
                   </h3>
                   <p className="guidance-summary">
-                    {entry.summary.replaceAll('**', '')}
+                    {isSelf ? SUMMARY_FOR_SELF[entry.color] : entry.summary.replaceAll('**', '')}
                   </p>
                   <div className="do-dont">
                     <div>
@@ -298,7 +311,7 @@ function Ready({
                 <h4 className="trait-group-title">
                   <span className="trait-group-name">
                     <span className="color-dot" style={{ background: COLOR_META[color].hex }} />
-                    {COLOR_META[color].dimension}
+                    {COLOR_META[color].name}
                   </span>
                   <span className="trait-group-total">{profile.scores ? profile.scores[color] : '–'}</span>
                 </h4>

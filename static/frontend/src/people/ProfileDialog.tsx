@@ -92,6 +92,19 @@ function ProfileDialogContent({
 
   const save = () => {
     if (!draft) return;
+    if (profile && !changed) {
+      onClose();
+      return;
+    }
+    const left = TOTAL_POINTS - totalOf(draft);
+    if (left !== 0) {
+      setSaveError(
+        left > 0
+          ? `${left} ${left === 1 ? 'point is' : 'points are'} still to assign: the traits must add up to ${TOTAL_POINTS}.`
+          : `${-left} ${-left === 1 ? 'point is' : 'points are'} over: the traits must add up to ${TOTAL_POINTS}.`,
+      );
+      return;
+    }
     setSaving(true);
     setSaveError(null);
     api
@@ -192,7 +205,7 @@ function ProfileDialogContent({
                     <h3 className="trait-group-title">
                       <span className="trait-group-name">
                         <span className="color-dot" style={{ background: COLOR_META[color].hex }} />
-                        {COLOR_META[color].dimension}
+                        {COLOR_META[color].name}
                       </span>
                       <span className="trait-group-total">
                         {TRAITS_BY_COLOR[color].reduce((sum, trait) => sum + draft[trait], 0)}
@@ -225,7 +238,7 @@ function ProfileDialogContent({
           <Button appearance="subtle" onClick={onClose}>
             Cancel
           </Button>
-          <Button appearance="primary" isDisabled={!draft || left !== 0 || !changed} isLoading={saving} onClick={save}>
+          <Button appearance="primary" isDisabled={!draft} isLoading={saving} onClick={save}>
             Save profile
           </Button>
         </ModalFooter>

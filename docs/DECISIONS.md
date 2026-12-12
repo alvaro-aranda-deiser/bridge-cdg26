@@ -23,6 +23,7 @@ Status: **Accepted**, **Open** (needs a decision) or **Superseded**. Dates are 2
 | D17 | Forge LLM with Haiku for trait analysis | Accepted |
 | D18 | Automatic analysis: one resumable async job | Accepted |
 | D44 | Type scale, "on hold" wording and Avoid lists without "Do not" | Accepted |
+| D45 | Styles are named with nouns again; tab changes return to the table | Accepted |
 | D16 | Graph reads in background use impersonation of the admin who enables AI tuning | **Proposed, needs a second test** |
 
 ---
@@ -242,7 +243,7 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 
 **Decision.** `get-communication-advice` now also returns the profile guidance of the colours it advises on (`guidanceFor`, the same source as the profile page, `**` marks key words) and whether the receiver's profile is MANUAL or AUTOMATIC. The prompt asks for Do / Avoid lists, says what to do on `BALANCED` and on an access `error`, mentions a manual or still-learning profile only when it matters, and allows an adapted rewrite when the user asks. The conversation starters include an adapted rewrite for two styles. Authorization is unchanged (D32): the action requires a Bridge user.
 
-## D39 · 2026-12-09 · Styles are named with adjectives; the score cards keep the noun
+## D39 · 2026-12-09 · Styles are named with adjectives; the score cards keep the noun — superseded by D45
 
 **Context.** The UI called a style "Dominance", "Influence", "Steadiness" or "Conscientiousness". Those are dimensions, not descriptions of a person: "Alana is Conscientiousness" reads badly, the last name is the longest label, and the Rovo agent already spoke of "someone Dominant".
 
@@ -284,3 +285,7 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 **Context.** Feedback from the team (page "Cambios") asked for a readable minimum size and a consistent look between the profile page and My progress. The order of the DISC scheme (wheel, score cards, quadrants of the guide) was explicitly left as it is.
 
 **Decision.** Page title 24 px; card or section title 16 px semibold; normal text 14 px; 12 px is the floor and only for labels, table headers and metadata, never for a sentence. Modals are kept at 14 px. All cards (profile, My progress) share padding (24 px), spacing (24 px) and heading style. Texts set aside while a profile is manual are "on hold" (was "kept aside"). The Avoid lists of the guidance (profile page and Rovo agent) are worded as actions ("Burying the request...") because the heading already says Avoid. The profile page shows style names as nouns in the style label ("Dominance"); the rest of the app keeps adjectives until the pending decision on names. Product icons for the sources are inline SVGs; the Service Management one is a stand-in until the official mark is added.
+
+## D45 · 2026-12-12 · Styles are named with nouns again; People starts from its table
+
+**Decision.** Supersedes D39. Every style is called Dominance, Influence, Steadiness or Conscientiousness (style pills, filters, table, guide, progress, README, agent starters); the adjectives only appear inside descriptive phrases ("Analytical, precise and systematic"). The `dimension` field is gone: `COLOR_META.name` is the noun. Also in this round: the "Only people with a profile" toggle is removed (the style filters take its place on the right); changing tab always shows the table of People or Customers, never the last profile opened; the wheel's dotted ring has a legend ("the average"); "Save profile" is always active (it checks the total on click and says how many points are missing or over); and on your own profile the card reads "How others should communicate with you" with the summary in the second person. The table was already sorted A to Z by default.

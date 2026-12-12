@@ -19,7 +19,7 @@ modules:
       prompt: resource:agent-resource;prompts/bridge-coach.txt
       conversationStarters:
         - I need to tell Marta about a delayed release
-        - Rewrite this update for someone who is Dominant and then for someone Steady
+        - Rewrite this update for a Dominance style, then for a Steadiness style
         - Where might my style clash with Carlos?
         - How should I ask for something from someone who prefers details?
       actions:

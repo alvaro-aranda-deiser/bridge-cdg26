@@ -14,10 +14,10 @@ const TYPE_LABEL: Record<SuggestionType, string> = {
 };
 
 const WORKS_WITH: Record<DiscColor, string> = {
-  D: 'Short messages that lead with the decision are exactly what works with someone who is Dominant.',
-  I: 'Warm, energetic messages that still get to the point work well with someone who is Influential.',
-  S: 'Explaining the reason before a change and giving time to answer is exactly what works with someone who is Steady.',
-  C: 'Clear, precise messages with the data to back them are exactly what works with someone who is Conscientious.',
+  D: 'Short messages that lead with the decision are exactly what works with someone whose predominant style is Dominance.',
+  I: 'Warm, energetic messages that still get to the point work well with someone whose predominant style is Influence.',
+  S: 'Explaining the reason before a change and giving time to answer is exactly what works with someone whose predominant style is Steadiness.',
+  C: 'Clear, precise messages with the data to back them are exactly what works with someone whose predominant style is Conscientiousness.',
 };
 
 const format = (value: number | null): string => (value === null ? '–' : value.toFixed(1));
