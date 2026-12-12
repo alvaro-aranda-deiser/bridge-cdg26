@@ -17,9 +17,9 @@ export const GUIDANCE: Record<DiscColor, ColorGuidance> = {
       'Offer options with a recommendation instead of open questions.',
     ],
     donts: [
-      'Do not bury the request under background or small talk.',
-      'Do not hedge or leave the next step unclear.',
-      'Do not take a direct reply as a sign of disinterest.',
+      'Burying the request under background or small talk.',
+      'Hedging or leaving the next step unclear.',
+      'Taking a direct reply as a sign of disinterest.',
     ],
   },
   I: {
@@ -30,9 +30,9 @@ export const GUIDANCE: Record<DiscColor, ColorGuidance> = {
       'Acknowledge their ideas and contributions explicitly.',
     ],
     donts: [
-      'Do not send a wall of dry detail with no human context.',
-      'Do not ignore their suggestions or reply with a bare instruction.',
-      'Do not make the tone cold or purely transactional.',
+      'Sending a wall of dry detail with no human context.',
+      'Ignoring their suggestions or replying with a bare instruction.',
+      'Making the tone cold or purely transactional.',
     ],
   },
   S: {
@@ -43,9 +43,9 @@ export const GUIDANCE: Record<DiscColor, ColorGuidance> = {
       'Use a calm, supportive tone and confirm what stays the same.',
     ],
     donts: [
-      'Do not spring sudden changes or last-minute deadlines on them.',
-      'Do not pressure for an immediate answer in public.',
-      'Do not read their silence as agreement.',
+      'Springing sudden changes or last-minute deadlines on them.',
+      'Pressuring for an immediate answer in public.',
+      'Reading their silence as agreement.',
     ],
   },
   C: {
@@ -56,9 +56,9 @@ export const GUIDANCE: Record<DiscColor, ColorGuidance> = {
       'Give them time to verify and invite questions on the details.',
     ],
     donts: [
-      'Do not make claims without evidence or leave requirements vague.',
-      'Do not push for a quick decision with incomplete information.',
-      'Do not take critical questions as resistance.',
+      'Making claims without evidence or leaving requirements vague.',
+      'Pushing for a quick decision with incomplete information.',
+      'Taking critical questions as resistance.',
     ],
   },
 };

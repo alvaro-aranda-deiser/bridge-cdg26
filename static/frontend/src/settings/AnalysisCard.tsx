@@ -93,7 +93,7 @@ export function RunPanel() {
             {lastRun &&
               `${runHeadline(lastRun)} · ${textsLabel(lastRun.texts)} from ${lastRun.subjects} people${lastRun.failures > 0 ? ` · ${lastRun.failures} errors` : ''}`}
           </p>
-          {lastRun && <p className="muted small">Runs once a day.</p>}
+          {lastRun && <p className="muted">Runs once a day.</p>}
           {error && <p className="settings-text">Could not reach the analysis: {error}</p>}
         </div>
         <div className="settings-toggle">

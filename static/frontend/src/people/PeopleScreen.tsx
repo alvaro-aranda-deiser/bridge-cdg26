@@ -12,17 +12,11 @@ import { ProfileView } from './ProfileView';
 /** A list of people (Jira users or JSM customers) with their DISC profile; click a row for the detail. */
 export function PeopleScreen({
   api,
-  title,
-  intro,
   emptyHint,
-  backLabel,
   canEdit,
 }: {
   api: ProfileApi;
-  title: string;
-  intro: string;
   emptyHint: string;
-  backLabel: string;
   /** Whether the caller may change this person's profile. The backend decides again on every change. */
   canEdit: (accountId: string) => boolean;
 }) {
@@ -62,7 +56,6 @@ export function PeopleScreen({
       <ProfileView
         api={api}
         accountId={selected}
-        backLabel={backLabel}
         canEdit={canEdit(selected)}
         onBack={() => setSelected(null)}
         onChanged={refresh}
@@ -72,10 +65,6 @@ export function PeopleScreen({
 
   return (
     <>
-      <div className="page-head">
-        <h2 className="page-title">{title}</h2>
-        <p className="page-intro">{intro}</p>
-      </div>
       {error && (
         <div className="banner">
           <SectionMessage appearance="error" title="Could not load the list">
@@ -123,7 +112,7 @@ export function PeopleScreen({
       <div className="table-card">
         <PeopleTable people={visible} isLoading={isLoading} emptyHint={emptyHint} onSelect={setSelected} />
       </div>
-      <p className="muted small footnote">
+      <p className="muted footnote">
         Bridge advises how to communicate with each person; it never ranks or scores people.
       </p>
     </>

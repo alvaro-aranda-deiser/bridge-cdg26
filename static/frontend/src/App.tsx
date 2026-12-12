@@ -6,21 +6,12 @@ import Tabs, { Tab, TabList, TabPanel } from '@atlaskit/tabs';
 import { type ReactNode, useEffect, useState } from 'react';
 import { customersApi, getAccess, peopleApi } from './api/profile-api';
 import { getSettings } from './api/settings-api';
-import { DiscGuideButton } from './people/DiscPrimer';
+import { DiscInfoButton } from './people/DiscPrimer';
 import { PeopleScreen } from './people/PeopleScreen';
 import { ProgressScreen } from './progress/ProgressScreen';
 import { SettingsScreen } from './settings/SettingsScreen';
 
-const CUSTOMERS = (
-  <PeopleScreen
-    api={customersApi}
-    title="Customers"
-    intro="Customers of the service desks where you are an agent, with the DISC profile to use when you communicate with them."
-    emptyHint="No customers match your filters."
-    backLabel="Customers"
-    canEdit={() => true}
-  />
-);
+const CUSTOMERS = <PeopleScreen api={customersApi} emptyHint="No customers match your filters." canEdit={() => true} />;
 
 interface Section {
   readonly label: string;
@@ -62,10 +53,7 @@ export function App() {
       content: (
         <PeopleScreen
           api={peopleApi}
-          title="People"
-          intro="Your teammates and their communication styles"
           emptyHint="No people match your filters."
-          backLabel="People"
           canEdit={canEditPerson}
         />
       ),
@@ -84,10 +72,12 @@ export function App() {
           <path d="M3 20 Q14 4 25 20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
           <line x1="3" y1="20" x2="25" y2="20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
-        <span className="brand-name">Bridge</span>
-        <span className="brand-tagline">Communicate with people the way they expect</span>
+        <div className="brand-title">
+          <span className="brand-name">Bridge</span>
+          <span className="brand-tagline">Communicate with people the way they expect, based on DISC</span>
+          <DiscInfoButton />
+        </div>
         <div className="brand-actions">
-          <DiscGuideButton />
           {role !== 'NONE' && settings && (
             <span className="status-pill">
               <span className={settings.aiTuningEnabled ? 'status-dot status-dot-on' : 'status-dot'} />

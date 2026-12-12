@@ -13,6 +13,13 @@ body {
   line-height: 20px;
 }
 
+/* Atlaskit's modal body sets 12.25px on its own box: the content inside keeps the normal 14px. */
+.modal-content,
+.assessment {
+  font-size: 14px;
+  line-height: 20px;
+}
+
 .page {
   padding: 24px 32px 48px;
   max-width: 1600px;
@@ -37,7 +44,7 @@ body {
 
 .page-head .page-intro {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .brand {
@@ -46,6 +53,18 @@ body {
   align-items: center;
   gap: 10px;
   margin-bottom: 8px;
+}
+
+/* Name and tagline share one baseline; the info button stays centred on the line. */
+.brand-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.brand-title > button {
+  align-self: center;
 }
 
 .brand-name {
@@ -79,8 +98,9 @@ body {
   margin-left: auto;
 }
 
+/* 12px is the floor: labels, table headers and metadata only, never a sentence that has to be read. */
 .small {
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .table-card {
@@ -121,18 +141,14 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   min-width: 56px;
-}
-
-.score-bar-empty {
-  /* Same box as a score with its bar, so the dash sits where the number would. */
-  justify-content: center;
-  min-height: 32px;
+  min-height: 48px;
 }
 
 .score-bar-value {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ds-text-subtle, #44546f);
 }
@@ -154,7 +170,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .meter {
@@ -173,8 +189,9 @@ body {
   white-space: nowrap;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 4px;
-  padding: 4px 0;
+  min-height: 48px;
 }
 
 .toolbar {
@@ -189,12 +206,15 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 48px;
 }
 
 .predominant-cell {
   display: flex;
+  align-items: center;
   justify-content: flex-start;
   text-align: left;
+  min-height: 48px;
 }
 
 .chips {
@@ -232,15 +252,23 @@ body {
 }
 
 .trait-group {
-  margin-bottom: 20px;
+  margin-bottom: 32px;
 }
 
 .trait-group-title {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin: 0 0 8px;
+  margin: 0 0 12px;
+  font-size: 14px;
   font-weight: 600;
+}
+
+.trait-group-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .color-dot {
@@ -312,14 +340,22 @@ body {
 .detail-column {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 
 .card {
   background: var(--ds-surface-raised, #fff);
   border: 1px solid var(--ds-border, #dfe1e6);
   border-radius: 8px;
-  padding: 16px 20px;
+  padding: 24px;
+}
+
+/* One heading for every card, the same as in My progress. */
+.card-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
 }
 
 .card .toolbar {
@@ -329,27 +365,28 @@ body {
 .score-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 16px;
+  margin-top: 16px;
 }
 
+/* Same size and weight as the figures on My progress. */
 .score-card {
   border: 0;
   border-radius: 8px;
-  padding: 10px 12px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
 }
 
 .score-card-name {
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .score-card-value {
-  font-size: 24px;
-  line-height: 28px;
+  font-size: 30px;
+  line-height: 36px;
   font-weight: 600;
 }
 
@@ -361,7 +398,6 @@ body {
 
 .guidance-summary {
   margin: 0 0 12px;
-  font-style: italic;
   color: var(--ds-text, #172b4d);
 }
 
@@ -374,7 +410,7 @@ body {
   display: inline-block;
   padding: 4px 14px;
   border-radius: 999px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 22px;
 }
@@ -383,7 +419,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .do-title {
@@ -506,7 +542,7 @@ body {
 
 .settings-title {
   margin: 0 0 6px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -517,7 +553,7 @@ body {
 }
 
 .settings-status {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ds-text-subtle, #44546f);
 }
@@ -628,7 +664,7 @@ body {
   border-radius: 8px;
   background: var(--ds-background-neutral, #f1f2f4);
   color: var(--ds-text-subtle, #44546f);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .progress-grid {
@@ -678,7 +714,7 @@ body {
 }
 
 .kpi-note {
-  font-size: 13px;
+  font-size: 14px;
   color: #216e4e;
 }
 
@@ -701,7 +737,7 @@ body {
 
 .progress-card-title {
   margin: 0 0 4px;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -833,7 +869,7 @@ body {
   justify-content: center;
   flex: none;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12px;
   background: var(--ds-background-neutral, #f1f2f4);
 }
 
@@ -871,22 +907,32 @@ body {
   text-align: right;
 }
 
-/* DISC guide, in a modal opened from the page header */
+/* DISC guide, in a modal opened from the info button next to the tagline */
+.disc-intro {
+  margin: 0 0 24px;
+  font-size: 16px;
+  line-height: 24px;
+}
+
 .disc-map {
   display: grid;
-  grid-template-columns: 22px repeat(2, minmax(0, 1fr));
+  grid-template-columns: 112px repeat(2, minmax(0, 1fr));
   grid-template-rows: auto auto auto;
-  gap: 8px;
-  margin: 14px 0 8px;
+  gap: 12px;
+  margin: 0 0 20px;
 }
 
 .disc-axis {
-  text-align: center;
   align-self: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ds-text-subtle, #44546f);
 }
 
-.disc-axis-x {
+.disc-axis-col1,
+.disc-axis-col2 {
   grid-row: 1;
+  text-align: center;
 }
 
 .disc-axis-col1 {
@@ -897,10 +943,10 @@ body {
   grid-column: 3;
 }
 
-.disc-axis-y {
+.disc-axis-row1,
+.disc-axis-row2 {
   grid-column: 1;
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
+  text-align: right;
 }
 
 .disc-axis-row1 {
@@ -912,16 +958,19 @@ body {
 }
 
 .disc-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   border: 1px solid;
   border-radius: 8px;
-  padding: 12px 14px;
+  padding: 16px;
 }
 
 .disc-tile-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .disc-tile-letter {
@@ -933,17 +982,13 @@ body {
   border-radius: 50%;
   color: #fff;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
 }
 
-.disc-tile-text {
-  margin: 8px 0 6px;
-  font-size: 13px;
-}
-
+.disc-tile-text,
 .disc-tile-tip {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .disc-tile-tip-label {
@@ -951,10 +996,15 @@ body {
 }
 
 .disc-note {
-  margin: 8px 0 0;
+  margin: 0;
+  font-size: 12px;
 }
 
-/* What a profile is based on: manual flag and texts by source */
+.disc-note-text {
+  margin: 12px 0 0;
+}
+
+/* What a profile is based on: a neutral note, then one row per source with its share as a grey bar */
 .basis-head {
   display: flex;
   align-items: center;
@@ -963,69 +1013,72 @@ body {
   flex-wrap: wrap;
 }
 
-.basis-badges {
-  display: inline-flex;
-  gap: 6px;
+.basis-head .card-title {
+  margin: 0;
+}
+
+.basis-label-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--ds-background-neutral, #f1f2f4);
+  color: var(--ds-text-subtle, #44546f);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .basis-mode {
-  margin: 10px 0 0;
-  padding: 8px 12px;
-  border-left: 3px solid #22a06b;
-  background: #dcfff1;
-  border-radius: 3px;
-}
-
-.basis-mode-manual {
-  border-left-color: #1d7afc;
-  background: #e9f2ff;
-}
-
-/* Texts kept aside while the profile is manual: shown, but faded so they do not look in use. */
-.basis-paused {
-  opacity: 0.6;
-}
-
-.basis-bar {
-  display: flex;
-  height: 14px;
-  margin: 14px 0 10px;
-  gap: 2px;
-  border-radius: 7px;
-  overflow: hidden;
-}
-
-.basis-segment {
-  min-width: 6px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-left: 4px solid #8590a2;
+  background: #f7f8f9;
+  border-radius: 4px;
 }
 
 .basis-list {
   list-style: none;
-  margin: 0;
+  margin: 20px 0 0;
   padding: 0;
   display: grid;
-  gap: 6px;
+  gap: 16px;
 }
 
-.basis-list li {
-  display: grid;
-  grid-template-columns: 12px 1fr auto 40px;
+.basis-row-head {
+  display: flex;
   align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.basis-icon {
+  flex: none;
+}
+
+.basis-label {
+  flex: 1;
+}
+
+.basis-figures {
+  display: inline-flex;
+  align-items: baseline;
   gap: 8px;
 }
 
-.basis-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-}
-
-.basis-count {
-  font-weight: 600;
-}
-
 .basis-share {
+  min-width: 40px;
   text-align: right;
+}
+
+.basis-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #f1f2f4;
+  overflow: hidden;
+}
+
+.basis-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: #8590a2;
 }
 
 /* Narrow screens: the tagline goes, and the header actions drop under the name instead of squeezing it */
@@ -1056,7 +1109,11 @@ body {
 }
 
 .traits-card .trait-group:first-of-type {
-  margin-top: 14px;
+  margin-top: 16px;
+}
+
+.traits-card .trait-group:last-child {
+  margin-bottom: 0;
 }
 
 /* Points left to assign while editing a profile: neutral when it adds up, warning colours otherwise. */
@@ -1083,8 +1140,7 @@ body {
 }
 
 .trait-group-total {
-  margin-left: 8px;
-  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 .above-average {

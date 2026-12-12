@@ -114,9 +114,10 @@ function ProfileDialogContent({
   return (
     <Modal onClose={onClose} width="large" label="Edit DISC profile">
       <ModalHeader>
-        <ModalTitle>{profile ? profile.displayName : 'DISC profile'}</ModalTitle>
+        <ModalTitle>{testing && profile ? profile.displayName : 'Adjust communication traits'}</ModalTitle>
       </ModalHeader>
       <ModalBody>
+        <div className="modal-content">
         {load.status === 'loading' && (
           <div className="dialog-loading">
             <Spinner size="large" label="Loading profile" />
@@ -143,17 +144,7 @@ function ProfileDialogContent({
         )}
         {profile && draft && !testing && (
           <>
-            <p className="page-intro">
-              {profile.automaticAvailable ? (
-                <>
-                  <strong>This profile is in manual mode:</strong> automatic analysis is off for {profile.displayName},
-                  so what you set here is not changed by the analysis.{' '}
-                </>
-              ) : null}
-              Everybody has the same {TOTAL_POINTS} points to share among the 12 traits, because Bridge describes how
-              people behave, not how capable they are. Give each trait {MIN_TRAIT_POINTS} to {MAX_TRAIT_POINTS}{' '}
-              points; they must add up to {TOTAL_POINTS} to save.
-            </p>
+            <p className="page-intro">Move each trait to describe how this person communicates.</p>
             <div className={`test-callout${fromTest ? ' test-callout-done' : ''}`}>
               <p className="test-callout-text">
                 {fromTest ? (
@@ -163,8 +154,8 @@ function ProfileDialogContent({
                   </>
                 ) : (
                   <>
-                    <strong>Not sure where to start?</strong> Answer a short <strong>test</strong> of 12 questions and
-                    Bridge fills in the traits for you. You can still adjust them afterwards.
+                    <strong>Not sure where to start?</strong> Take a short <strong>test</strong> and Bridge sets the
+                    traits for you.
                   </>
                 )}
               </p>
@@ -199,10 +190,12 @@ function ProfileDialogContent({
                 {COLOR_ORDER.map((color) => (
                   <section key={color} className="trait-group">
                     <h3 className="trait-group-title">
-                      <span className="color-dot" style={{ background: COLOR_META[color].hex }} />
-                      {COLOR_META[color].dimension}
-                      <span className="muted small trait-group-total">
-                        {TRAITS_BY_COLOR[color].reduce((sum, trait) => sum + draft[trait], 0)} points
+                      <span className="trait-group-name">
+                        <span className="color-dot" style={{ background: COLOR_META[color].hex }} />
+                        {COLOR_META[color].dimension}
+                      </span>
+                      <span className="trait-group-total">
+                        {TRAITS_BY_COLOR[color].reduce((sum, trait) => sum + draft[trait], 0)}
                       </span>
                     </h3>
                     {TRAITS_BY_COLOR[color].map((trait) => (
@@ -225,6 +218,7 @@ function ProfileDialogContent({
             </div>
           </>
         )}
+        </div>
       </ModalBody>
       {!testing && (
         <ModalFooter>

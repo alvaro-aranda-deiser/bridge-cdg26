@@ -112,7 +112,7 @@ export function confidenceOf(person: Pick<PersonRowDto, 'state' | 'textsRead' | 
  */
 export function basisLine(person: Pick<PersonRowDto, 'mode' | 'textsAnalysed' | 'state'>): string {
   if (person.mode === 'MANUAL') {
-    if (person.textsAnalysed > 0) return `${textsLabel(person.textsAnalysed)} kept aside`;
+    if (person.textsAnalysed > 0) return `${textsLabel(person.textsAnalysed)} on hold`;
     return person.state === 'NO_DATA' ? 'Nothing yet' : '';
   }
   return person.textsAnalysed > 0 ? `${textsLabel(person.textsAnalysed)} analysed` : 'Nothing yet';

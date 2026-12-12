@@ -22,6 +22,7 @@ Status: **Accepted**, **Open** (needs a decision) or **Superseded**. Dates are 2
 | D15 | How text is ingested for automated analysis | **Open** |
 | D17 | Forge LLM with Haiku for trait analysis | Accepted |
 | D18 | Automatic analysis: one resumable async job | Accepted |
+| D44 | Type scale, "on hold" wording and Avoid lists without "Do not" | Accepted |
 | D16 | Graph reads in background use impersonation of the admin who enables AI tuning | **Proposed, needs a second test** |
 
 ---
@@ -277,3 +278,9 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 
 **Not done, on purpose.** An AI-led conversation that adapts its questions was considered; see the evaluation below. The question bank is fixed for now and easy to replace.
 
+
+## D44 · 2026-12-12 · Type scale, "on hold" wording, Avoid lists as actions
+
+**Context.** Feedback from the team (page "Cambios") asked for a readable minimum size and a consistent look between the profile page and My progress. The order of the DISC scheme (wheel, score cards, quadrants of the guide) was explicitly left as it is.
+
+**Decision.** Page title 24 px; card or section title 16 px semibold; normal text 14 px; 12 px is the floor and only for labels, table headers and metadata, never for a sentence. Modals are kept at 14 px. All cards (profile, My progress) share padding (24 px), spacing (24 px) and heading style. Texts set aside while a profile is manual are "on hold" (was "kept aside"). The Avoid lists of the guidance (profile page and Rovo agent) are worded as actions ("Burying the request...") because the heading already says Avoid. The profile page shows style names as nouns in the style label ("Dominance"); the rest of the app keeps adjectives until the pending decision on names. Product icons for the sources are inline SVGs; the Service Management one is a stand-in until the official mark is added.

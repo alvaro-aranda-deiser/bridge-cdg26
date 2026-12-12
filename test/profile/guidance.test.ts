@@ -20,6 +20,10 @@ describe('guidanceFor', () => {
     expect(GUIDANCE[color].donts.length).toBeGreaterThanOrEqual(3);
   });
 
+  it.each(COLORS)('words the things to avoid as actions, without a leading "Do not" (the heading says it), for %s', (color) => {
+    for (const item of GUIDANCE[color].donts) expect(item).not.toMatch(/^(do not|don't)\b/i);
+  });
+
   it.each(COLORS)('marks something important in the summary of %s, with every **bold** mark closed', (color) => {
     const marks = GUIDANCE[color].summary.match(/\*\*/g) ?? [];
 

@@ -19,7 +19,7 @@ function SourceRow({
     <li className="source-row">
       <div>
         <div className="source-name">{source.name}</div>
-        <div className="muted small">{source.detail}</div>
+        <div className="muted">{source.detail}</div>
       </div>
       <div className="source-control">
         <span className={connected ? 'status-pill status-ok' : 'status-pill'}>
@@ -62,7 +62,6 @@ export function SettingsScreen({
   return (
     <>
       <div className="page-head">
-        <h2 className="page-title">Settings</h2>
         <p className="page-intro">Only Bridge admins can change these settings. They apply to everyone in Bridge.</p>
       </div>
       {error && (

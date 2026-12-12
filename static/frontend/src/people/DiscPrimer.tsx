@@ -1,4 +1,4 @@
-import Button from '@atlaskit/button/new';
+import Button, { IconButton } from '@atlaskit/button/new';
 import * as questionCircle from '@atlaskit/icon/core/question-circle';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle } from '@atlaskit/modal-dialog';
 import { useState } from 'react';
@@ -16,7 +16,7 @@ const QuestionCircleIcon: IconComponent =
 
 /**
  * Where each style sits: left or right is how outgoing and fast-paced, top or bottom is tasks or people.
- * Column 1 of the map holds the vertical labels and row 1 the horizontal ones, so tiles start at 2.
+ * Row 1 of the map holds the column labels and column 1 the row labels, so tiles start at 2.
  */
 const GRID: readonly { color: DiscColor; column: number; row: number }[] = [
   { color: 'C', column: 2, row: 2 },
@@ -50,43 +50,44 @@ function Tile({ color, column, row }: { color: DiscColor; column: number; row: n
 /** The guide itself: the model in a line, the four styles on a map, and an honest note on its limits. */
 function DiscGuide() {
   return (
-    <>
-      <p className="settings-text">
-        DISC is a simple, widely used model of <strong>communication style</strong>. It looks at how outgoing and
-        fast-paced someone tends to be, and whether they focus more on tasks or on people. Nobody is a single colour:
-        Bridge shows all four for each person. The highest is their predominant style, and the others over the average are marked above average. A profile at the average everywhere has no predominant style.
+    <div className="modal-content">
+      <p className="disc-intro">
+        DISC is a simple model of <strong>communication style</strong>: how outgoing someone is, and whether they focus
+        more on tasks or on people.
+        <br />
+        Everyone has a bit of all four. Bridge shows the four for each person; the highest is their predominant style.
       </p>
       <div className="disc-map">
-        <div className="disc-axis disc-axis-x disc-axis-col1 muted small">Reserved and steady</div>
-        <div className="disc-axis disc-axis-x disc-axis-col2 muted small">Outgoing and fast-paced</div>
-        <div className="disc-axis disc-axis-y disc-axis-row1 muted small">Task-focused</div>
-        <div className="disc-axis disc-axis-y disc-axis-row2 muted small">People-focused</div>
+        <div className="disc-axis disc-axis-col1">Reserved and steady</div>
+        <div className="disc-axis disc-axis-col2">Outgoing and fast-paced</div>
+        <div className="disc-axis disc-axis-row1">Task-focused</div>
+        <div className="disc-axis disc-axis-row2">People-focused</div>
         {GRID.map((cell) => (
           <Tile key={cell.color} {...cell} />
         ))}
       </div>
-      <p className="muted small disc-note">
-        DISC describes how people prefer to communicate. It is not a scientific measure of personality and it is not
-        meant for hiring or evaluating anyone. Bridge uses it only to help a message land.
+      <p className="muted disc-note">
+        DISC describes how people prefer to communicate. It's not a personality test and is never used to hire or
+        evaluate anyone.
       </p>
-    </>
+    </div>
   );
 }
 
-/** "What is DISC?" in the page header: opens the guide in a modal so the screen underneath stays as it is. */
-export function DiscGuideButton() {
+/** Info button beside the tagline: opens "What is DISC?" in a modal so the screen underneath stays as it is. */
+export function DiscInfoButton() {
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button
+      <IconButton
         appearance="subtle"
-        iconBefore={QuestionCircleIcon}
+        spacing="compact"
+        icon={QuestionCircleIcon}
+        label="What is DISC?"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-      >
-        What is DISC?
-      </Button>
+      />
       {open && (
         <Modal onClose={() => setOpen(false)} width="large" label="What is DISC?">
           <ModalHeader>
@@ -97,7 +98,7 @@ export function DiscGuideButton() {
           </ModalBody>
           <ModalFooter>
             <Button appearance="primary" onClick={() => setOpen(false)}>
-              Close
+              Got it
             </Button>
           </ModalFooter>
         </Modal>

@@ -26,7 +26,7 @@ function Card({ title, subtitle, children, className }: { title: string; subtitl
   return (
     <section className={`card progress-card ${className ?? ''}`}>
       <h3 className="progress-card-title">{title}</h3>
-      {subtitle && <p className="muted small progress-card-subtitle">{subtitle}</p>}
+      {subtitle && <p className="muted progress-card-subtitle">{subtitle}</p>}
       {children}
     </section>
   );
@@ -140,7 +140,6 @@ export function ProgressScreen() {
     <>
       <div className="page-head progress-head">
         <div>
-          <h2 className="page-title">My progress</h2>
           <p className="page-intro">
             How much the coach needs to help you, over time. This measures how you communicate, never who you are.
           </p>

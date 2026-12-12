@@ -22,7 +22,6 @@ import {
   textsLabel,
 } from './disc-meta';
 import { DiscWheel } from './DiscWheel';
-import { Emphasis } from './Emphasis';
 import { DoDontIcon } from './DoDontIcon';
 import { ProfileBasis } from './ProfileBasis';
 import { ProfileDialog } from './ProfileDialog';
@@ -37,14 +36,12 @@ function messageOf(error: unknown): string {
 export function ProfileView({
   api,
   accountId,
-  backLabel,
   canEdit,
   onBack,
   onChanged,
 }: {
   api: ProfileApi;
   accountId: string;
-  backLabel: string;
   canEdit: boolean;
   onBack: () => void;
   onChanged: () => void;
@@ -86,16 +83,16 @@ export function ProfileView({
 
   return (
     <div>
-      <div className="back">
-        <Button appearance="subtle" onClick={onBack}>
-          ← {backLabel}
-        </Button>
-      </div>
       {load.status === 'loading' && <Spinner label="Loading profile" />}
       {load.status === 'error' && (
-        <SectionMessage appearance="error" title="Could not load the profile">
-          <p>{load.message}</p>
-        </SectionMessage>
+        <>
+          <div className="back">
+            <Button onClick={onBack}>Back</Button>
+          </div>
+          <SectionMessage appearance="error" title="Could not load the profile">
+            <p>{load.message}</p>
+          </SectionMessage>
+        </>
       )}
       {load.status === 'ready' && (
         <Ready
@@ -105,6 +102,7 @@ export function ProfileView({
           canEdit={canEdit}
           onEdit={() => setEditing(true)}
           onSwitchMode={switchMode}
+          onBack={onBack}
         />
       )}
       {editing && (
@@ -121,6 +119,7 @@ function Ready({
   canEdit,
   onEdit,
   onSwitchMode,
+  onBack,
 }: {
   profile: ProfileDetailDto;
   error: string | null;
@@ -128,6 +127,7 @@ function Ready({
   canEdit: boolean;
   onEdit: () => void;
   onSwitchMode: (mode: ProfileMode) => void;
+  onBack: () => void;
 }) {
   const [switchingTo, setSwitchingTo] = useState<ProfileMode | null>(null);
   const confidence = confidenceOf(profile);
@@ -138,13 +138,23 @@ function Ready({
         <div>
           <Heading size="xlarge">{profile.displayName}</Heading>
           <div className="chips basis-chips">
-            <ConfidenceMeter confidence={confidence} />
-            {basisLine(profile) !== '' && <span className="muted">{basisLine(profile)}</span>}
+            {profile.mode === 'MANUAL' ? (
+              <span className="muted">
+                <strong>Manual</strong>
+                {basisLine(profile) !== '' && basisLine(profile) !== 'Nothing yet' ? ` · ${basisLine(profile)}` : ''}
+              </span>
+            ) : (
+              <>
+                <ConfidenceMeter confidence={confidence} />
+                {basisLine(profile) !== '' && <span className="muted">{basisLine(profile)}</span>}
+              </>
+            )}
           </div>
         </div>
         <div className="detail-actions">
+          <Button onClick={onBack}>Back</Button>
           {!canEdit ? (
-            <span className="muted small">Only {profile.displayName} or a Bridge admin can change this profile.</span>
+            <span className="muted">Only {profile.displayName} or a Bridge admin can change this profile.</span>
           ) : profile.mode === 'AUTOMATIC' ? (
             <Button appearance="primary" isDisabled={busy} onClick={() => setSwitchingTo('MANUAL')}>
               Switch to manual mode
@@ -203,7 +213,7 @@ function Ready({
       <div className="detail-grid">
         <div className="detail-column">
           <section className="card">
-            <Heading size="small">DISC profile</Heading>
+            <h3 className="card-title">DISC profile</h3>
             <div className="wheel">
               <DiscWheel
                 traits={profile.scores ? profile.traits : null}
@@ -231,7 +241,7 @@ function Ready({
 
         <div className="detail-column">
           <section className="card">
-            <Heading size="small">How to communicate with {profile.displayName}</Heading>
+            <h3 className="card-title">How to communicate with {profile.displayName}</h3>
             {profile.guidance.length === 0 ? (
               <p className="muted">
                 {profile.scores
@@ -246,11 +256,11 @@ function Ready({
                       className="style-pill"
                       style={{ background: COLOR_SOFT[entry.color].bar, color: COLOR_SOFT[entry.color].fg }}
                     >
-                      {COLOR_META[entry.color].name}
+                      {COLOR_META[entry.color].dimension}
                     </span>
                   </h3>
                   <p className="guidance-summary">
-                    <Emphasis text={entry.summary} />
+                    {entry.summary.replaceAll('**', '')}
                   </p>
                   <div className="do-dont">
                     <div>
@@ -282,9 +292,16 @@ function Ready({
           </section>
 
           <section className="card traits-card">
-            <Heading size="small">Traits</Heading>
+            <h3 className="card-title">Communication traits</h3>
             {COLOR_ORDER.map((color) => (
               <div key={color} className="trait-group">
+                <h4 className="trait-group-title">
+                  <span className="trait-group-name">
+                    <span className="color-dot" style={{ background: COLOR_META[color].hex }} />
+                    {COLOR_META[color].dimension}
+                  </span>
+                  <span className="trait-group-total">{profile.scores ? profile.scores[color] : '–'}</span>
+                </h4>
                 {TRAITS_BY_COLOR[color].map((trait) => (
                   <div key={trait} className="trait-bar-row">
                     <span>{TRAIT_LABEL[trait]}</span>
@@ -326,19 +343,18 @@ function ModeDialog({
         <ModalTitle>{manual ? 'Switch to manual mode?' : 'Switch to automatic mode?'}</ModalTitle>
       </ModalHeader>
       <ModalBody>
+        <div className="modal-content">
         {manual ? (
           <>
             <p>
-              <strong>Automatic analysis will be turned off for {profile.displayName}.</strong> Bridge stops reading
-              their texts and never changes their profile on its own: you set the traits by hand.
+              Bridge will stop analysing {profile.displayName}'s texts and won't update their profile. You'll set the
+              traits by hand{profile.state !== 'NO_DATA' ? ', starting from the current ones' : ''}.
             </p>
             {profile.textsAnalysed > 0 && (
               <p>
-                The {texts} analysed so far are kept aside, not used. If you switch back to automatic they count again
-                and are not analysed twice.
+                The {texts} analysed so far will be on hold. If you switch back to automatic, they'll count again.
               </p>
             )}
-            {profile.state !== 'NO_DATA' && <p>The current traits stay as the starting point for your adjustments.</p>}
           </>
         ) : (
           <>
@@ -359,7 +375,8 @@ function ModeDialog({
             )}
           </>
         )}
-        <p className="muted small">The change is recorded in the history with your name.</p>
+        <p>This change is recorded in the history with your name.</p>
+        </div>
       </ModalBody>
       <ModalFooter>
         <Button appearance="subtle" onClick={onCancel}>

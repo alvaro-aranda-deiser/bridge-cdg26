@@ -29,7 +29,7 @@ const SOURCES = [
 /** The data reliability rules, as the user sees them next to the column they explain. */
 function ConfidenceGuide() {
   return (
-    <>
+    <div className="modal-content">
       <p className="settings-text">
         Data reliability says how much text an <strong>automatic</strong> profile rests on. Every text Bridge reads
         adds points, and the total sets the level. It measures the profile, never the person.
@@ -57,11 +57,11 @@ function ConfidenceGuide() {
           ))}
         </tbody>
       </table>
-      <p className="muted small disc-note">
+      <p className="muted disc-note-text">
         A manual profile is not measured: it shows Manual and is as good as what someone set. With no text yet, the
         column says No data.
       </p>
-    </>
+    </div>
   );
 }
 
