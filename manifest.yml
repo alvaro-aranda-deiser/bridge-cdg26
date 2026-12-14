@@ -2,6 +2,7 @@ modules:
   jira:globalPage:
     - key: bridge-global-page
       resource: main
+      icon: resource:main;bridge-logo.svg
       resolver:
         function: resolver
       title: Bridge
@@ -10,6 +11,7 @@ modules:
   jira:projectPage:
     - key: bridge-customers-page
       resource: main
+      icon: resource:main;bridge-logo.svg
       resolver:
         function: resolver
       title: Bridge
@@ -17,6 +19,7 @@ modules:
   jira:adminPage:
     - key: bridge-access-admin-page
       resource: main
+      icon: resource:main;bridge-logo.svg
       resolver:
         function: resolver
       title: Bridge access
