@@ -4,8 +4,8 @@ export type DiscColor = 'D' | 'I' | 'S' | 'C';
 
 export type SuggestionType = 'STRUCTURE' | 'TONE' | 'LENGTH' | 'DETAIL' | 'CALL_TO_ACTION';
 
-export interface WeekDto {
-  /** Start of the week (exclusive). */
+export interface MonthDto {
+  /** First instant of the calendar month (UTC), as an ISO string. */
   readonly start: string;
   readonly messages: number;
   readonly average: number | null;
@@ -45,7 +45,7 @@ export interface ProgressDto {
   readonly suggestionsPerMessage: number | null;
   readonly startingSuggestionsPerMessage: number | null;
   readonly noChanges: { readonly count: number; readonly of: number };
-  readonly weeks: WeekDto[];
+  readonly months: MonthDto[];
   readonly byColor: ColorComparisonDto[];
   readonly improved: ImprovedDto[];
   readonly types: TypeShareDto[];

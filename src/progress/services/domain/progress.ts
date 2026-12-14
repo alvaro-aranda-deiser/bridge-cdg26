@@ -3,15 +3,15 @@ import { COLORS, type DiscColor } from '../../../profile/services/domain/disc';
 import type { Consultation } from './consultation';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEKS = 8;
+const MONTHS = 6;
 const MONTH_DAYS = 30;
 const WINDOW = 5;
 const NO_CHANGES_WINDOW = 12;
 const CONGRATULATION_STREAK = 3;
 const MAX_IMPROVED = 4;
 
-export interface WeekBucket {
-  /** Start of the week (exclusive). Buckets run oldest to newest and the last one ends now. */
+export interface MonthBucket {
+  /** First instant of the calendar month (UTC). Buckets run oldest to newest and the last one is the current month. */
   readonly start: Date;
   readonly messages: number;
   /** Suggestions per message; `null` when there were no messages. */
@@ -53,7 +53,7 @@ export interface Progress {
   readonly suggestionsPerMessage: number | null;
   readonly startingSuggestionsPerMessage: number | null;
   readonly noChanges: { readonly count: number; readonly of: number };
-  readonly weeks: WeekBucket[];
+  readonly months: MonthBucket[];
   readonly byColor: ColorComparison[];
   readonly improved: ImprovedReceiver[];
   readonly types: TypeShare[];
@@ -73,12 +73,12 @@ function byTime(a: Consultation, b: Consultation): number {
   return a.createdAt.getTime() - b.createdAt.getTime();
 }
 
-function weeksOf(sorted: readonly Consultation[], now: Date): WeekBucket[] {
-  return Array.from({ length: WEEKS }, (_, index) => {
-    const end = now.getTime() - (WEEKS - 1 - index) * 7 * DAY_MS;
-    const start = end - 7 * DAY_MS;
-    const inWeek = sorted.filter((item) => item.createdAt.getTime() > start && item.createdAt.getTime() <= end);
-    return { start: new Date(start), messages: inWeek.length, average: average(inWeek) };
+function monthsOf(sorted: readonly Consultation[], now: Date): MonthBucket[] {
+  return Array.from({ length: MONTHS }, (_, index) => {
+    const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS - 1 - index), 1);
+    const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS - 2 - index), 1);
+    const inMonth = sorted.filter((item) => item.createdAt.getTime() >= start && item.createdAt.getTime() < end);
+    return { start: new Date(start), messages: inMonth.length, average: average(inMonth) };
   });
 }
 
@@ -146,7 +146,7 @@ export function buildProgress(consultations: readonly Consultation[], now: Date)
     suggestionsPerMessage: average(sorted.slice(-WINDOW)),
     startingSuggestionsPerMessage: sorted.length > WINDOW ? average(sorted.slice(0, WINDOW)) : null,
     noChanges: { count: newest.filter((item) => item.suggestions.length === 0).length, of: newest.length },
-    weeks: weeksOf(sorted, now),
+    months: monthsOf(sorted, now),
     byColor: colorsOf(sorted, now),
     improved: improvedOf(sorted),
     types: typesOf(sorted),

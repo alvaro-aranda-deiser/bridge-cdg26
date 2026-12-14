@@ -52,7 +52,7 @@ export function toProgressDto(view: ProgressView): ProgressDto {
     suggestionsPerMessage: view.suggestionsPerMessage,
     startingSuggestionsPerMessage: view.startingSuggestionsPerMessage,
     noChanges: { ...view.noChanges },
-    weeks: view.weeks.map((week) => ({ start: week.start.toISOString(), messages: week.messages, average: week.average })),
+    months: view.months.map((month) => ({ start: month.start.toISOString(), messages: month.messages, average: month.average })),
     byColor: view.byColor.map((entry) => ({ ...entry })),
     // The account id stays in the backend: the screen only needs a name.
     improved: view.improved.map(({ displayName, avatarUrl, color, before, after, consultations }) => ({

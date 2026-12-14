@@ -1,5 +1,6 @@
 import type { DiscColor, ProgressDto, SuggestionType } from '@contracts/progress/progress';
 import Avatar from '@atlaskit/avatar';
+import Lozenge from '@atlaskit/lozenge';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -22,6 +23,8 @@ const WORKS_WITH: Record<DiscColor, string> = {
   C: 'Clear, precise messages with the data to back them are exactly what works with someone whose predominant style is Conscientiousness.',
 };
 
+const monthName = (iso: string): string => new Date(iso).toLocaleDateString('en', { month: 'short', timeZone: 'UTC' });
+
 const format = (value: number | null): string => (value === null ? '–' : value.toFixed(1));
 
 function Card({ title, subtitle, children, className }: { title: string; subtitle?: string; children: ReactNode; className?: string }) {
@@ -34,35 +37,51 @@ function Card({ title, subtitle, children, className }: { title: string; subtitl
   );
 }
 
-function Kpi({ label, value, note }: { label: string; value: string; note: string }) {
+function Kpi({ label, value, note, highlight }: { label: string; value: string; note: string; highlight?: string }) {
   return (
-    <div className="card kpi">
-      <span className="muted small">{label}</span>
+    <div className={`card kpi${highlight ? ' kpi-good' : ''}`}>
+      <span className="kpi-head">
+        <span className="muted small">{label}</span>
+        {highlight && <Lozenge appearance="success" isBold>{highlight}</Lozenge>}
+      </span>
       <span className="kpi-value">{value}</span>
       <span className="kpi-note">{note}</span>
     </div>
   );
 }
 
+/** A KPI is worth highlighting when the author has clearly got better at it; never a comparison between people. */
+const HALVED = 0.5;
+const MOSTLY_NO_CHANGES = 0.75;
+
+function suggestionsHighlight(current: number | null, starting: number | null): string | undefined {
+  if (current === null || starting === null || current >= starting) return undefined;
+  return current <= starting * HALVED ? 'Great progress' : 'Improving';
+}
+
+function noChangesHighlight(count: number, of: number): string | undefined {
+  return of > 0 && count / of >= MOSTLY_NO_CHANGES ? 'Great progress' : undefined;
+}
+
 function Trend({ progress }: { progress: ProgressDto }) {
-  const peak = Math.max(1, ...progress.weeks.map((week) => week.average ?? 0));
-  const last = progress.weeks.length - 1;
+  const peak = Math.max(1, ...progress.months.map((month) => month.average ?? 0));
+  const last = progress.months.length - 1;
   return (
     <>
-      <div className="trend" role="img" aria-label="Suggestions per message by week, oldest first">
-        {progress.weeks.map((week, index) => (
-          <div key={week.start} className="trend-column">
-            <span className="trend-value">{format(week.average)}</span>
+      <div className="trend" role="img" aria-label="Suggestions per message by month, oldest first">
+        {progress.months.map((month, index) => (
+          <div key={month.start} className="trend-column">
+            <span className="trend-value">{format(month.average)}</span>
             <div
               className={index === last ? 'trend-bar trend-bar-now' : 'trend-bar'}
-              style={{ height: `${week.average === null ? 2 : Math.max(4, Math.round((week.average / peak) * 180))}px` }}
+              style={{ height: `${month.average === null ? 2 : Math.max(4, Math.round((month.average / peak) * 180))}px` }}
             />
           </div>
         ))}
       </div>
       <div className="trend-labels">
-        {progress.weeks.map((week, index) => (
-          <span key={week.start}>{index === last ? 'Now' : `W${index + 1}`}</span>
+        {progress.months.map((month) => (
+          <span key={month.start}>{monthName(month.start)}</span>
         ))}
       </div>
     </>
@@ -186,19 +205,25 @@ export function ProgressScreen() {
               value={format(progress.suggestionsPerMessage)}
               note={
                 progress.startingSuggestionsPerMessage !== null
-                  ? `Started at ${format(progress.startingSuggestionsPerMessage)}`
+                  ? `${
+                      progress.suggestionsPerMessage !== null && progress.suggestionsPerMessage < progress.startingSuggestionsPerMessage
+                        ? 'Down from'
+                        : 'Started at'
+                    } ${format(progress.startingSuggestionsPerMessage)}`
                   : 'Needs a few more messages to compare'
               }
+              highlight={suggestionsHighlight(progress.suggestionsPerMessage, progress.startingSuggestionsPerMessage)}
             />
             <Kpi
               label="Messages with no changes needed"
-              value={`${progress.noChanges.count} of ${progress.noChanges.of}`}
-              note={`In your last ${progress.noChanges.of} requests`}
+              value={`${progress.noChanges.of > 0 ? Math.round((progress.noChanges.count / progress.noChanges.of) * 100) : 0}%`}
+              note={`${progress.noChanges.count} of ${progress.noChanges.of} messages`}
+              highlight={noChangesHighlight(progress.noChanges.count, progress.noChanges.of)}
             />
           </div>
 
           <div className="progress-row">
-            <Card className="grow-2" title="Suggestions per message" subtitle="Average per week">
+            <Card className="grow-2" title="Suggestions per message" subtitle="Average per month, last 6 months">
               <Trend progress={progress} />
             </Card>
             <Card className="grow-1" title="By receiver's style" subtitle="Suggestions per message to each style">

@@ -31,8 +31,8 @@ describe('buildProgress', () => {
 
     expect(progress.totalRequests).toBe(0);
     expect(progress.suggestionsPerMessage).toBeNull();
-    expect(progress.weeks).toHaveLength(8);
-    expect(progress.weeks.every((week) => week.average === null)).toBe(true);
+    expect(progress.months).toHaveLength(6);
+    expect(progress.months.every((month) => month.average === null)).toBe(true);
     expect(progress.types).toEqual([]);
     expect(progress.improved).toEqual([]);
     expect(progress.congratulation).toBeNull();
@@ -70,23 +70,31 @@ describe('buildProgress', () => {
     expect(progress.noChanges).toEqual({ count: 9, of: 12 });
   });
 
-  it('builds eight weekly buckets, oldest first, with the average per message', () => {
+  it('builds six calendar-month buckets, oldest first, with the average per message', () => {
     const progress = buildProgress(
-      [consult(1, ['TONE', 'LENGTH']), consult(2, ['TONE']), consult(8, ['TONE', 'LENGTH', 'DETAIL', 'STRUCTURE'])],
+      [consult(1, ['TONE', 'LENGTH']), consult(2, ['TONE']), consult(20, ['TONE', 'LENGTH', 'DETAIL', 'STRUCTURE'])],
       NOW,
     );
 
-    expect(progress.weeks).toHaveLength(8);
-    expect(progress.weeks[7]).toMatchObject({ messages: 2, average: 1.5 });
-    expect(progress.weeks[6]).toMatchObject({ messages: 1, average: 4 });
-    expect(progress.weeks[0]).toMatchObject({ messages: 0, average: null });
+    expect(progress.months).toHaveLength(6);
+    expect(progress.months.map((month) => month.start.toISOString().slice(0, 7))).toEqual([
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+      '2026-11',
+      '2026-12',
+    ]);
+    expect(progress.months[5]).toMatchObject({ messages: 2, average: 1.5 });
+    expect(progress.months[4]).toMatchObject({ messages: 1, average: 4 });
+    expect(progress.months[0]).toMatchObject({ messages: 0, average: null });
   });
 
-  it('ignores anything older than eight weeks in the trend but not in the totals', () => {
-    const progress = buildProgress([consult(70, ['TONE'])], NOW);
+  it('ignores anything older than six months in the trend but not in the totals', () => {
+    const progress = buildProgress([consult(200, ['TONE'])], NOW);
 
     expect(progress.totalRequests).toBe(1);
-    expect(progress.weeks.every((week) => week.messages === 0)).toBe(true);
+    expect(progress.months.every((month) => month.messages === 0)).toBe(true);
   });
 
   it('compares the first month with the last month per receiver colour', () => {

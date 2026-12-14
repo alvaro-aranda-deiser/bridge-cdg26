@@ -5,7 +5,7 @@ import { buildProgress, type Congratulation, type ImprovedReceiver, type Progres
 import type { ConsultationRepository } from './ports/consultation.repository';
 import type { ReceiverInfo, ReceiverNamesPort } from './ports/receiver-names.port';
 
-/** The most recent consultations considered; more than enough for eight weeks. */
+/** The most recent consultations considered; more than enough for six months. */
 const HISTORY_LIMIT = 2000;
 const MAX_RECEIVER_ID_LENGTH = 128;
 const UNKNOWN_PERSON = 'Unknown person';

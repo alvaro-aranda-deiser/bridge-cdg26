@@ -720,6 +720,19 @@ button[type],
   padding: 20px;
 }
 
+.kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.kpi-good {
+  border-color: #4bce97;
+  background: #f0fff8;
+}
+
 .kpi-value {
   font-size: 30px;
   line-height: 36px;
@@ -760,7 +773,7 @@ button[type],
 
 .trend {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   align-items: end;
   height: 230px;
@@ -795,7 +808,7 @@ button[type],
 
 .trend-labels {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
   margin-top: 8px;
   font-size: 12px;
