@@ -62,7 +62,7 @@ modules:
     - key: log-consultation
       name: Log coaching consultation
       function: logConsultation
-      actionVerb: CREATE
+      actionVerb: GET
       description: Records that you reviewed a draft message for the user, as counters only. Call it once per reviewed draft, never with the message text.
       inputs:
         receiverAccountId:

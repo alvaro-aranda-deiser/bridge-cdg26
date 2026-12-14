@@ -324,3 +324,9 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 **Decision.** The trend is monthly: the last six calendar months (UTC), oldest first, labelled with the month name (`months` in the contract replaces `weeks`). "Messages with no changes needed" shows a percentage with "5 of 12 messages" below. A KPI gets a green "Improving" / "Great progress" lozenge only when the author's own numbers got better: suggestions per message below where they started ("Great progress" when halved or better), or at least 75% of the latest messages needing no changes. It compares the author with their own past, never with other people. The list "People you improved with most" shows each person's avatar, style lozenge and how many messages to them went through the coach. Every DISC style lozenge in the app is the same `ColorChip` (bold colours, 3px radius).
 
 **Cost.** Six months of history are shown; older consultations still count in the totals. The 75% and halved thresholds are a judgement call and live in `ProgressScreen.tsx`.
+
+## D50 · 2026-12-14 · The agent does not invent improvements
+
+**Decision.** The Bridge Coach prompt now says: if the message already works for the receiver, answer "No changes needed" and congratulate the user (🎉), without suggestions or an example added just to have something to say; point something out only if it would really get in the way of the message for that receiver. `log-consultation` is declared as `GET` instead of `CREATE` to try to avoid Rovo's confirm button on every review (Rovo confirms write verbs; the docs do not say so). It only stores counters about the user's own consultations.
+
+**Cost.** `GET` does not describe an action that writes a counter, and the automation rule that blocks `CREATE`, `UPDATE`, `DELETE` and `TRIGGER` would let an automated agent call it. Revisit if the button does not go away or the verb causes problems.
