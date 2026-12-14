@@ -16,6 +16,10 @@ modules:
         function: resolver
       title: Bridge
       layout: blank
+      displayConditions:
+        projectType:
+          - service_desk
+          - customer_service
   jira:adminPage:
     - key: bridge-access-admin-page
       resource: main
