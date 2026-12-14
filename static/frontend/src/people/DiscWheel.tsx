@@ -25,12 +25,23 @@ function wedge(radius: number, start: number): string {
 }
 
 /** Twelve wedges, one per trait, whose radius follows the trait's points (1–33); empty while there is no data. */
-export function DiscWheel({ traits, label }: { traits: TraitScoresDto | null; label: string }) {
+export function DiscWheel({
+  traits,
+  label,
+  showAverage = true,
+}: {
+  traits: TraitScoresDto | null;
+  label: string;
+  /** The dotted ring and its caption; the editing dialog leaves them out. */
+  showAverage?: boolean;
+}) {
   return (
     <figure className="wheel-figure">
     <svg width={SIZE} height={SIZE} viewBox={`0 0 ${VIEW} ${VIEW}`} role="img" aria-label={label}>
       <circle cx={CENTER} cy={CENTER} r={MAX_RADIUS} fill="var(--ds-surface-sunken, #F7F8F9)" stroke="var(--ds-border, #DFE1E6)" />
-      <circle cx={CENTER} cy={CENTER} r={80} fill="none" stroke="var(--ds-border, #DFE1E6)" strokeDasharray="3 4" />
+      {showAverage && (
+        <circle cx={CENTER} cy={CENTER} r={80} fill="none" stroke="var(--ds-border, #DFE1E6)" strokeDasharray="3 4" />
+      )}
       {traits &&
         COLOR_ORDER.flatMap((color) =>
           TRAITS_BY_COLOR[color].map((trait, index) => {
@@ -63,12 +74,14 @@ export function DiscWheel({ traits, label }: { traits: TraitScoresDto | null; la
         </text>
       ))}
     </svg>
+    {showAverage && (
     <figcaption className="wheel-legend">
       <svg width="22" height="6" viewBox="0 0 22 6" aria-hidden="true">
         <line x1="1" y1="3" x2="21" y2="3" stroke="#8590A2" strokeWidth="1.5" strokeDasharray="3 4" />
       </svg>
       Dotted ring: the average
     </figcaption>
+    )}
     </figure>
   );
 }

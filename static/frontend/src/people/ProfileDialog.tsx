@@ -196,10 +196,14 @@ function ProfileDialogContent({
               </div>
             )}
             <div className="profile-grid">
-              <div className="wheel">
-                <DiscWheel traits={draft} label={`DISC profile wheel for ${profile.displayName}`} />
+              <div>
+                <h3 className="card-title">DISC profile</h3>
+                <div className="wheel">
+                  <DiscWheel traits={draft} label={`DISC profile wheel for ${profile.displayName}`} showAverage={false} />
+                </div>
               </div>
               <div>
+                <h3 className="card-title">Communication traits</h3>
                 {COLOR_ORDER.map((color) => (
                   <section key={color} className="trait-group">
                     <h3 className="trait-group-title">

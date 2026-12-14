@@ -109,8 +109,8 @@ function ByColor({ progress }: { progress: ProgressDto }) {
         );
       })}
       <div className="legend muted small">
-        <span><span className="legend-swatch mini-before" /> First month</span>
-        <span><span className="legend-swatch mini-after" /> Last month</span>
+        <span><span className="legend-swatch mini-before" /> At the start</span>
+        <span><span className="legend-swatch mini-after" /> Now</span>
       </div>
     </>
   );
@@ -205,16 +205,16 @@ export function ProgressScreen() {
           </div>
 
           <div className="progress-row">
-            <Card className="grow-2" title="Suggestions per message" subtitle="Average per week. Lower means you needed less help.">
+            <Card className="grow-2" title="Suggestions per message" subtitle="Average per week">
               <Trend progress={progress} />
             </Card>
-            <Card className="grow-1" title="By receiver's style" subtitle="Suggestions per message to each style: your first month compared with the last one">
+            <Card className="grow-1" title="By receiver's style" subtitle="Suggestions per message to each style">
               <ByColor progress={progress} />
             </Card>
           </div>
 
           <div className="progress-row">
-            <Card className="grow-1" title="Where you improved most">
+            <Card className="grow-1" title="People you improved with most">
               {progress.improved.length === 0 ? (
                 <p className="muted">Not enough messages to the same person yet.</p>
               ) : (

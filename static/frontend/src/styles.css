@@ -13,6 +13,13 @@ body {
   line-height: 20px;
 }
 
+/* Atlaskit buttons and tabs fall back to 12.25px without its theme loaded: keep them at the 14px body size. */
+button[type],
+[role='tab'],
+[role='tab'] * {
+  font-size: 14px;
+}
+
 /* Atlaskit's modal body sets 12.25px on its own box: the content inside keeps the normal 14px. */
 .modal-content,
 .assessment {
