@@ -128,8 +128,8 @@ describe('buildProgress', () => {
     const { improved } = buildProgress(items, NOW);
 
     expect(improved.map((entry) => entry.receiverAccountId)).toEqual(['marta', 'carlos']);
-    expect(improved[0]).toMatchObject({ before: 4, after: 0, color: 'S' });
-    expect(improved[1]).toMatchObject({ before: 2, after: 1, color: 'D' });
+    expect(improved[0]).toMatchObject({ before: 4, after: 0, color: 'S', consultations: 4 });
+    expect(improved[1]).toMatchObject({ before: 2, after: 1, color: 'D', consultations: 2 });
   });
 
   it('keeps at most four people in the improvement list', () => {

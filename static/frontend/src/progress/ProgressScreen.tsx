@@ -1,8 +1,10 @@
 import type { DiscColor, ProgressDto, SuggestionType } from '@contracts/progress/progress';
+import Avatar from '@atlaskit/avatar';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
 import { type ReactNode, useEffect, useState } from 'react';
 import { getMyProgress } from '../api/progress-api';
+import { ColorChip } from '../people/ColorChip';
 import { COLOR_META, COLOR_ORDER, COLOR_SOFT } from '../people/disc-meta';
 
 const TYPE_LABEL: Record<SuggestionType, string> = {
@@ -116,15 +118,6 @@ function ByColor({ progress }: { progress: ProgressDto }) {
   );
 }
 
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('');
-}
-
 /** "My progress": how much the coach needs to help the caller, over time. Their own data only. */
 export function ProgressScreen() {
   const [progress, setProgress] = useState<ProgressDto | null>(null);
@@ -221,16 +214,15 @@ export function ProgressScreen() {
                 <ul className="improved-list">
                   {progress.improved.map((entry) => (
                     <li key={entry.displayName} className="improved-row">
-                      <span
-                        className="improved-avatar"
-                        aria-hidden="true"
-                        style={entry.color ? { background: COLOR_SOFT[entry.color].bg, color: COLOR_SOFT[entry.color].fg } : undefined}
-                      >
-                        {initials(entry.displayName)}
-                      </span>
+                      <Avatar name={entry.displayName} src={entry.avatarUrl} size="medium" />
                       <div className="improved-name">
                         <span>{entry.displayName}</span>
-                        {entry.color && <span className="muted small">{COLOR_META[entry.color].name}</span>}
+                        <span className="improved-meta">
+                          {entry.color && <ColorChip color={entry.color} />}
+                          <span className="muted small">
+                            {entry.consultations} {entry.consultations === 1 ? 'message' : 'messages'} checked
+                          </span>
+                        </span>
                       </div>
                       <span className="muted small improved-figures">
                         From {format(entry.before)} to <strong>{format(entry.after)}</strong>

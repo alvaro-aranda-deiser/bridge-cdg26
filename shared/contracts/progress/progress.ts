@@ -19,9 +19,12 @@ export interface ColorComparisonDto {
 
 export interface ImprovedDto {
   readonly displayName: string;
+  readonly avatarUrl?: string;
   readonly color?: DiscColor;
   readonly before: number;
   readonly after: number;
+  /** Messages to this person that went through the coach. */
+  readonly consultations: number;
 }
 
 export interface TypeShareDto {

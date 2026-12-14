@@ -3,7 +3,7 @@ import type { DiscColor } from '../../profile/services/domain/disc';
 import { ValidationError } from '../../shared/domain/errors';
 import { buildProgress, type Congratulation, type ImprovedReceiver, type Progress } from './domain/progress';
 import type { ConsultationRepository } from './ports/consultation.repository';
-import type { ReceiverNamesPort } from './ports/receiver-names.port';
+import type { ReceiverInfo, ReceiverNamesPort } from './ports/receiver-names.port';
 
 /** The most recent consultations considered; more than enough for eight weeks. */
 const HISTORY_LIMIT = 2000;
@@ -17,7 +17,7 @@ export interface LogConsultationInput {
 }
 
 export interface ProgressView extends Omit<Progress, 'improved' | 'congratulation'> {
-  readonly improved: (ImprovedReceiver & { displayName: string })[];
+  readonly improved: (ImprovedReceiver & { displayName: string; avatarUrl?: string })[];
   readonly congratulation: (Congratulation & { displayName: string }) | null;
 }
 
@@ -53,11 +53,14 @@ export class ProgressService {
       ...progress.improved.map((entry) => entry.receiverAccountId),
       ...(progress.congratulation ? [progress.congratulation.receiverAccountId] : []),
     ];
-    const names = ids.length > 0 ? await this.names.displayNames([...new Set(ids)]) : new Map<string, string>();
-    const nameOf = (id: string) => names.get(id) ?? UNKNOWN_PERSON;
+    const people = ids.length > 0 ? await this.names.lookup([...new Set(ids)]) : new Map<string, ReceiverInfo>();
+    const nameOf = (id: string) => people.get(id)?.displayName ?? UNKNOWN_PERSON;
     return {
       ...progress,
-      improved: progress.improved.map((entry) => ({ ...entry, displayName: nameOf(entry.receiverAccountId) })),
+      improved: progress.improved.map((entry) => {
+        const avatarUrl = people.get(entry.receiverAccountId)?.avatarUrl;
+        return { ...entry, displayName: nameOf(entry.receiverAccountId), ...(avatarUrl ? { avatarUrl } : {}) };
+      }),
       congratulation: progress.congratulation
         ? { ...progress.congratulation, displayName: nameOf(progress.congratulation.receiverAccountId) }
         : null,

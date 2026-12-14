@@ -1,11 +1,11 @@
 import type { DiscColor } from '@contracts/profile/profile';
-import { COLOR_META, COLOR_SOFT } from './disc-meta';
+import { COLOR_BOLD, COLOR_META } from './disc-meta';
 
-/** Soft coloured pill with the colour's full name. */
+/** The one lozenge for a DISC style, in the table, the profile and the progress page: bold, with strong contrast. */
 export function ColorChip({ color }: { color: DiscColor }) {
-  const soft = COLOR_SOFT[color];
+  const bold = COLOR_BOLD[color];
   return (
-    <span className="color-chip" style={{ background: soft.bg, color: soft.fg }}>
+    <span className="color-chip" style={{ background: bold.bg, color: bold.fg }}>
       {COLOR_META[color].name}
     </span>
   );

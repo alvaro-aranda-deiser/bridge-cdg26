@@ -3,6 +3,7 @@ import Avatar from '@atlaskit/avatar';
 import Button from '@atlaskit/button/new';
 import Heading from '@atlaskit/heading';
 import Lozenge from '@atlaskit/lozenge';
+import { ColorChip } from './ColorChip';
 import Modal, { ModalBody, ModalFooter, ModalHeader, ModalTitle } from '@atlaskit/modal-dialog';
 import SectionMessage from '@atlaskit/section-message';
 import Spinner from '@atlaskit/spinner';
@@ -265,12 +266,7 @@ function Ready({
               profile.guidance.map((entry) => (
                 <div key={entry.color} className="guidance">
                   <h3 className="guidance-title">
-                    <span
-                      className="style-pill"
-                      style={{ background: COLOR_SOFT[entry.color].bar, color: COLOR_SOFT[entry.color].fg }}
-                    >
-                      {COLOR_META[entry.color].name}
-                    </span>
+                    <ColorChip color={entry.color} />
                   </h3>
                   <p className="guidance-summary">
                     {isSelf ? SUMMARY_FOR_SELF[entry.color] : entry.summary.replaceAll('**', '')}

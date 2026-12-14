@@ -1,6 +1,6 @@
 import type { Consultation, NewConsultation } from '../../src/progress/services/domain/consultation';
 import type { ConsultationRepository } from '../../src/progress/services/ports/consultation.repository';
-import type { ReceiverNamesPort } from '../../src/progress/services/ports/receiver-names.port';
+import type { ReceiverInfo, ReceiverNamesPort } from '../../src/progress/services/ports/receiver-names.port';
 
 export class InMemoryConsultationRepository implements ConsultationRepository {
   readonly all: Consultation[] = [];
@@ -18,9 +18,18 @@ export class InMemoryConsultationRepository implements ConsultationRepository {
 }
 
 export class FakeReceiverNames implements ReceiverNamesPort {
-  constructor(private readonly names: Record<string, string> = {}) {}
+  constructor(
+    private readonly names: Record<string, string> = {},
+    private readonly avatars: Record<string, string> = {},
+  ) {}
 
-  async displayNames(accountIds: readonly string[]): Promise<Map<string, string>> {
-    return new Map(accountIds.flatMap((id) => (this.names[id] ? [[id, this.names[id]] as [string, string]] : [])));
+  async lookup(accountIds: readonly string[]): Promise<Map<string, ReceiverInfo>> {
+    return new Map(
+      accountIds.flatMap((id) => {
+        const displayName = this.names[id];
+        const avatarUrl = this.avatars[id];
+        return displayName ? [[id, { displayName, ...(avatarUrl ? { avatarUrl } : {}) }] as [string, ReceiverInfo]] : [];
+      }),
+    );
   }
 }

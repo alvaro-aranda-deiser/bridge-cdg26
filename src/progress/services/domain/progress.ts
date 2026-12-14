@@ -31,6 +31,8 @@ export interface ImprovedReceiver {
   readonly color?: DiscColor;
   readonly before: number;
   readonly after: number;
+  /** How many messages to this person went through the coach. */
+  readonly consultations: number;
 }
 
 export interface TypeShare {
@@ -110,7 +112,7 @@ function improvedOf(sorted: readonly Consultation[]): ImprovedReceiver[] {
     const after = average(items.slice(items.length - half));
     if (before === null || after === null || before <= after) continue;
     const color = [...items].reverse().find((item) => item.receiverColor)?.receiverColor;
-    improved.push({ receiverAccountId, ...(color ? { color } : {}), before, after });
+    improved.push({ receiverAccountId, ...(color ? { color } : {}), before, after, consultations: items.length });
   }
   return improved.sort((a, b) => b.before - b.after - (a.before - a.after)).slice(0, MAX_IMPROVED);
 }

@@ -5,9 +5,9 @@ import { FakeReceiverNames, InMemoryConsultationRepository } from './fakes';
 
 const NOW = new Date('2026-12-15T12:00:00Z');
 
-function build(names: Record<string, string> = { marta: 'Marta Ruiz' }) {
+function build(names: Record<string, string> = { marta: 'Marta Ruiz' }, avatars: Record<string, string> = {}) {
   const repository = new InMemoryConsultationRepository();
-  const service = new ProgressService(repository, new FakeReceiverNames(names), () => NOW);
+  const service = new ProgressService(repository, new FakeReceiverNames(names, avatars), () => NOW);
   return { repository, service };
 }
 
@@ -64,7 +64,7 @@ describe('ProgressService.getProgress', () => {
   });
 
   it('puts display names on the improvement list and the congratulation', async () => {
-    const { repository, service } = build({ marta: 'Marta Ruiz' });
+    const { repository, service } = build({ marta: 'Marta Ruiz' }, { marta: 'https://avatar/marta.png' });
     const day = 24 * 60 * 60 * 1000;
     for (const [daysAgo, suggestions] of [[20, ['TONE', 'LENGTH']], [3, []], [2, []], [1, []]] as const) {
       repository.all.push({
@@ -79,7 +79,11 @@ describe('ProgressService.getProgress', () => {
 
     const progress = await service.getProgress('me');
 
-    expect(progress.improved[0]).toMatchObject({ receiverAccountId: 'marta', displayName: 'Marta Ruiz' });
+    expect(progress.improved[0]).toMatchObject({
+      receiverAccountId: 'marta',
+      displayName: 'Marta Ruiz',
+      avatarUrl: 'https://avatar/marta.png',
+    });
     expect(progress.congratulation).toMatchObject({ receiverAccountId: 'marta', displayName: 'Marta Ruiz', color: 'S' });
   });
 

@@ -137,10 +137,10 @@ button[type],
 
 .color-chip {
   display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 0 8px;
+  border-radius: 3px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 20px;
 }
 
@@ -426,16 +426,6 @@ button[type],
 
 .guidance-title {
   margin: 0 0 8px;
-}
-
-/* The style's name on the colour the wheel gives it, in the same text colour. */
-.style-pill {
-  display: inline-block;
-  padding: 4px 14px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 22px;
 }
 
 .do-dont-title {
@@ -883,24 +873,19 @@ button[type],
   border-top: 1px solid var(--ds-border, #dfe1e6);
 }
 
-.improved-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  font-weight: 600;
-  font-size: 12px;
-  background: var(--ds-background-neutral, #f1f2f4);
-}
-
 .improved-name {
   display: flex;
   flex-direction: column;
+  gap: 4px;
   flex: 1;
   font-weight: 500;
+}
+
+.improved-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
 }
 
 .improved-figures {
