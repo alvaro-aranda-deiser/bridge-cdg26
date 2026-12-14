@@ -135,15 +135,6 @@ button[type],
   color: var(--ds-link, #0c66e4);
 }
 
-.color-chip {
-  display: inline-block;
-  padding: 0 8px;
-  border-radius: 3px;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 20px;
-}
-
 .score-bar {
   display: flex;
   flex-direction: column;

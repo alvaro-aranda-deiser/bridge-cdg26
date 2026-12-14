@@ -78,14 +78,6 @@ export const COLOR_SOFT: Record<DiscColor, { bar: string; bg: string; fg: string
   C: { bar: '#85B8FF', bg: '#E9F2FF', fg: '#0055CC' },
 };
 
-/** Lozenge colours: Atlaskit's bold lozenge palette, which keeps the text readable on every background. */
-export const COLOR_BOLD: Record<DiscColor, { bg: string; fg: string }> = {
-  D: { bg: '#C9372C', fg: '#FFFFFF' },
-  I: { bg: '#F5CD47', fg: '#172B4D' },
-  S: { bg: '#1F845A', fg: '#FFFFFF' },
-  C: { bg: '#0C66E4', fg: '#FFFFFF' },
-};
-
 export interface Confidence {
   readonly level: 0 | 1 | 2 | 3;
   readonly label: string;

@@ -1,12 +1,16 @@
 import type { DiscColor } from '@contracts/profile/profile';
-import { COLOR_BOLD, COLOR_META } from './disc-meta';
+import Lozenge from '@atlaskit/lozenge';
+import { COLOR_META } from './disc-meta';
 
-/** The one lozenge for a DISC style, in the table, the profile and the progress page: bold, with strong contrast. */
+/** Atlaskit's accent colours, the closest to the wheel: red, yellow, green and blue. */
+const ACCENT = {
+  D: 'accent-red',
+  I: 'accent-yellow',
+  S: 'accent-green',
+  C: 'accent-blue',
+} as const;
+
+/** The one lozenge for a DISC style, in the table, the profile and the progress page: Atlaskit's accent Lozenge. */
 export function ColorChip({ color }: { color: DiscColor }) {
-  const bold = COLOR_BOLD[color];
-  return (
-    <span className="color-chip" style={{ background: bold.bg, color: bold.fg }}>
-      {COLOR_META[color].name}
-    </span>
-  );
+  return <Lozenge appearance={ACCENT[color]} spacing="spacious">{COLOR_META[color].name}</Lozenge>;
 }

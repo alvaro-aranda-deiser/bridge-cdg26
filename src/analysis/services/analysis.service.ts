@@ -181,7 +181,7 @@ export class AnalysisService {
           ...(cursor ? { cursor } : {}),
         });
       } catch (error) {
-        console.warn(`Source ${source.id} failed for a person:`, error instanceof Error ? error.message : error);
+        console.warn(`Source ${source.id} failed for ${subjectId}:`, error instanceof Error ? error.message : error);
         run.progress.failures += 1;
         return 'failed';
       }
