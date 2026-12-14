@@ -20,7 +20,7 @@ export function BrandHeader({ actions }: { actions?: ReactNode }) {
       </svg>
       <div className="brand-title">
         <span className="brand-name">Bridge</span>
-        <span className="brand-tagline">Communicate with people the way they expect, based on DISC</span>
+        <span className="brand-tagline">Communicate with people the way they expect, based on the DISC behaviour model</span>
         <DiscInfoButton />
       </div>
       <div className="brand-actions">{actions}</div>
