@@ -30,9 +30,9 @@ modules:
       layout: blank
   rovo:agent:
     - key: bridge-coach
-      name: Bridge Coach
+      name: Bridge Communication Coach
       icon: resource:main;bridge-logo.svg
-      description: Helps you adapt your messages to the person who will read them. It explains how they prefer to receive information, where your styles may clash and what to adjust. It teaches you what to adjust, with an example when it helps.
+      description: Helps you adapt your messages to the person who will read them. It explains how they prefer to receive information, where your communication styles may clash and what to adjust with an example when it helps.
       prompt: resource:agent-resource;prompts/bridge-coach.txt
       conversationStarters:
         - Help me write to [person] about...
