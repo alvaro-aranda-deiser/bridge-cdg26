@@ -1,7 +1,7 @@
 # Bridge · Implementation plan (Codegeist 2026)
 
 > Status: **v3**. F0 in progress.
-> Sources: [Bridge definition](https://one-atlas-aklz.atlassian.net/wiki/spaces/Bridge/pages/10354695/Bridge+definition) (v1, 2026-12-01, written in Spanish) · [mock-up](https://claude.ai/artifact/G1nsarJuaDbJcamSMmsotd) (People, Person, Progress, Settings) · [Devpost](https://codegeist2026.devpost.com/) · [Teamwork Graph docs](https://developer.atlassian.com/platform/teamwork-graph/).
+> Sources: Bridge definition (an internal Confluence page, v1, 2026-12-01, written in Spanish) · [mock-up](https://claude.ai/artifact/G1nsarJuaDbJcamSMmsotd) (People, Person, Progress, Settings) · [Devpost](https://codegeist2026.devpost.com/) · [Teamwork Graph docs](https://developer.atlassian.com/platform/teamwork-graph/).
 > Architecture: see [ARCHITECTURE.md](ARCHITECTURE.md). Everything in the repo and in the app is in English.
 
 ## 1. Goal and calendar
@@ -101,10 +101,10 @@ The mock-up also shows an "AI analysis on for everyone" badge in the header that
 Each phase ends with something demoable. The order follows the build order of section 2.
 
 ### F0 · Foundations and spikes — Thu 3 and Fri 4 Dec
-- [x] Forge app `bridge` created in the Developer Space **Alvaro** (template `jira-global-page-custom-ui`, runtime `nodejs24.x`, id `e71a6bd9-4561-4704-9589-3ef2958c9131`). The CLI needs Node 22.23.4.
+- [x] Forge app `bridge` created (template `jira-global-page-custom-ui`, runtime `nodejs24.x`). The CLI needs Node 22.23.4.
 - [x] Repo: entity-first hexagonal structure, strict TypeScript, Vitest, ESLint, `dependency-cruiser` with layer rules (verified with deliberately violating files), `CLAUDE.md`.
 - [x] `forge deploy -e development` of a `globalPage` with Custom UI (React 18 + Vite + Atlaskit) and a `whoAmI` resolver that goes through controller → service → infrastructure.
-- [x] Installed in Jira on `one-atlas-aklz.atlassian.net` (development). **Not yet seen working** (waiting for access to sign in).
+- [x] Installed in Jira on a Cloud test site (development). **Not yet seen working** (waiting for access to sign in).
 - [x] `git init` and own README (first version, to be extended; a judges' README comes in F6). [ ] Pending in the repo: minimal CI.
 - [x] **Spike 0 · Teamwork Graph (half a day, timeboxed)** — done, plan B, see `docs/spikes/twg.md`:
   - `echo` with `requestTeamworkGraph`; real scopes and organization-admin consent.
@@ -130,7 +130,7 @@ Each phase ends with something demoable. The order follows the build order of se
 - [x] `coaching` service with the 4×4 style matrix and the 5 suggestion types as a closed enumeration.
 - [x] Edge cases: receiver or author in NO DATA, ambiguous receiver, receiver not found, empty receiver. (The draft is never sent to Bridge: the agent comments on it itself.)
 - **Output**: "I am going to write to Marta…" in Rovo chat gets a useful answer based on the manual profiles.
-- Start the **demo seed script** on Wed 9 Dec (Jira and Confluence comments for the 8 characters), because the analysis phase needs real data.
+- Load test content on Wed 9 Dec (Jira and Confluence comments for the 8 characters), because the analysis phase needs real data.
 
 ### F3 · Permissions and roles (+ Customers) — Thu 10 and Fri 11 Dec
 - [~] Spike on permissions, from the docs: site admin = `mypermissions?permissions=ADMINISTER`; JSM agent = Jira lets the caller list the desk's customers (there is no documented agent call); customers need `X-ExperimentalApi: opt-in`; Rovo identity = `context.principal.accountId`. **[VERIFY live]** the first two, with an admin, an agent and a customer account.
@@ -156,7 +156,7 @@ Each phase ends with something demoable. The order follows the build order of se
 - [ ] Empty, loading and error states; accessibility (contrast, focus, target size); light and dark themes.
 
 ### F6 · Demo, delivery and presentation — Mon 14 to Wed 16 Dec
-- [ ] Reproducible `seed/`: 8 characters with Jira and Confluence comments, and JSM customers with tickets.
+- [ ] Test content: 8 characters with Jira and Confluence comments, and JSM customers with tickets.
 - [ ] Test accounts with limited permissions for the judges, install link and a judges' README.
 - [ ] Clean install on an empty site ("no data" scenario) and `forge deploy -e production`.
 - [ ] Record the video (under 5 min): problem → People → red→green coaching → profile refined with a reason → JSM agent permissions → close. Upload it to YouTube as public.

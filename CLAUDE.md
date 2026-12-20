@@ -4,7 +4,7 @@ Bridge adapts each person's messages to the DISC profile of whoever receives the
 
 ## Environment
 - Forge CLI 16 needs Node ≥ 22.23.4: `source $(brew --prefix nvm)/nvm.sh && nvm use 22.23.4`.
-- App `bridge`, Developer Space **Alvaro**, runtime `nodejs24.x`. Installed (development) on `one-atlas-aklz.atlassian.net`.
+- App `bridge`, runtime `nodejs24.x`. Installed (development) on a Jira Cloud test site.
 - Commands: `npm run typecheck` · `npm run lint` (ESLint + layer rules) · `npm test` · `npm run build:frontend` · `forge lint` · `forge deploy -e development`.
 - The frontend must be built (`static/frontend/dist`) before `forge deploy`.
 - Gotchas: do **not** set `noEmit` in the root `tsconfig.json` (the Forge bundler's `ts-loader` needs emit; the `typecheck` script passes `--noEmit` itself). `npm run lint` is scoped to `src test shared`; `eslint.config.mjs` is protected by a hook, fix code instead of weakening it.

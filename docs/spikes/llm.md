@@ -1,6 +1,6 @@
 # Spike 1 · Forge LLM (2026-12-05)
 
-Goal: can the trait analyzer use Forge LLM with a low-cost model, from a job with no user. Probed live on `one-atlas-aklz.atlassian.net` (development) with synthetic text and `claude-haiku-5-5`. Probe removed.
+Goal: can the trait analyzer use Forge LLM with a low-cost model, from a job with no user. Probed live on a Jira Cloud test site (development) with synthetic text and `claude-haiku-5-5`. Probe removed.
 
 ## Result: it works
 

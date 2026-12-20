@@ -1,6 +1,6 @@
 # Spike 0 · Teamwork Graph (2026-12-04)
 
-Goal: is the automated analysis feasible, and how. Probed live on `one-atlas-aklz.atlassian.net` (development) as a site admin, with a throwaway resolver (removed).
+Goal: is the automated analysis feasible, and how. Probed live on a Jira Cloud test site (development) as a site admin, with a throwaway resolver (removed).
 
 ## Findings
 

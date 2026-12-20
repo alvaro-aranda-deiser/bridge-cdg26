@@ -44,7 +44,6 @@ src/                                   # backend (Forge functions, TypeScript)
 static/frontend/                       # Custom UI (React + Vite + TypeScript + Atlaskit)
 shared/contracts/<entity>/             # DTO types shared by backend and frontend
 test/<entity>/                         # mirrors src/
-seed/                                  # reproducible demo data
 docs/
 ```
 
