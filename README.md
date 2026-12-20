@@ -251,6 +251,10 @@ docs/                   Plan, architecture, decisions, spikes
 - [docs/spikes/](docs/spikes/): what the Teamwork Graph and Forge LLM spikes found
 - [CLAUDE.md](CLAUDE.md): project rules for contributors and AI assistants
 
+## License
+
+Copyright © 2026 the Bridge authors ([AUTHORS](AUTHORS)). All rights reserved. The code may be viewed, installed and run to evaluate it, including in Codegeist 2026; any other use needs the authors' written permission. See [LICENSE](LICENSE).
+
 ## Known limits
 
 - The Teamwork Graph and Forge impersonation are in preview or marked as not yet supported, so behaviour may change.
