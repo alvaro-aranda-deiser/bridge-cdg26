@@ -12,14 +12,18 @@ import { ProfileView } from './ProfileView';
 export function PeopleScreen({
   api,
   emptyHint,
+  noun = 'people',
   canEdit,
 }: {
   api: ProfileApi;
   emptyHint: string;
+  /** What the list holds, for the notice shown when there are more than it lists. */
+  noun?: string;
   /** Whether the caller may change this person's profile. The backend decides again on every change. */
   canEdit: (accountId: string) => boolean;
 }) {
   const [people, setPeople] = useState<PersonRowDto[]>([]);
+  const [truncated, setTruncated] = useState(false);
   const [isLoading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
@@ -29,8 +33,9 @@ export function PeopleScreen({
   const refresh = useCallback(() => {
     api
       .listPeople()
-      .then((rows) => {
-        setPeople(rows);
+      .then((list) => {
+        setPeople(list.people);
+        setTruncated(list.truncated);
         setError(null);
       })
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Unknown error'))
@@ -98,6 +103,16 @@ export function PeopleScreen({
           ))}
         </div>
       </div>
+      {truncated && (
+        <div className="banner">
+          <SectionMessage appearance="information">
+            <p>
+              Showing the first {people.length} {noun}. There are more than that, so the search and the filters only cover
+              the ones listed.
+            </p>
+          </SectionMessage>
+        </div>
+      )}
       <div className="table-card">
         <PeopleTable people={visible} isLoading={isLoading} emptyHint={emptyHint} onSelect={setSelected} />
       </div>

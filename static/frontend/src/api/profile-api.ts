@@ -3,7 +3,7 @@ import type {
   AssessmentQuestionDto,
   AssessmentResultDto,
   ListPeopleRequest,
-  PersonRowDto,
+  PeopleListDto,
   ProfileDetailDto,
   ProfileMode,
   SetTraitsRequest,
@@ -17,7 +17,7 @@ type ResolverNames = Record<
 >;
 
 export interface ProfileApi {
-  listPeople(request?: ListPeopleRequest): Promise<PersonRowDto[]>;
+  listPeople(request?: ListPeopleRequest): Promise<PeopleListDto>;
   getProfile(accountId: string): Promise<ProfileDetailDto>;
   /** Saves all twelve traits at once, in points that add up to 200. Only works while the profile is in manual mode. */
   setTraits(request: SetTraitsRequest): Promise<ProfileDetailDto>;
@@ -35,7 +35,7 @@ export interface ProfileApi {
  */
 function createProfileApi(names: ResolverNames): ProfileApi {
   return {
-    listPeople: (request = {}) => invoke<PersonRowDto[]>(names.listPeople, { ...request }) as Promise<PersonRowDto[]>,
+    listPeople: (request = {}) => invoke<PeopleListDto>(names.listPeople, { ...request }) as Promise<PeopleListDto>,
     getProfile: (accountId) => invoke<ProfileDetailDto>(names.getProfile, { accountId }) as Promise<ProfileDetailDto>,
     setTraits: (request) => invoke<ProfileDetailDto>(names.setTraits, { ...request }) as Promise<ProfileDetailDto>,
     setMode: (accountId, mode) => invoke<ProfileDetailDto>(names.setMode, { accountId, mode }) as Promise<ProfileDetailDto>,

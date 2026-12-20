@@ -167,6 +167,26 @@ describe('ProfileService', () => {
 
       expect(rows.map((r) => r.accountId)).toEqual(['carlos']);
     });
+
+    it('is not truncated when the directory lists everybody', async () => {
+      const list = await service.browsePeople({});
+
+      expect(list.truncated).toBe(false);
+      expect(list.rows.map((r) => r.accountId)).toEqual(['carlos', 'marta', 'nuria']);
+    });
+
+    it('says the list is truncated when the directory has more people than it listed, and still lists them', async () => {
+      const capped = new ProfileService(
+        new InMemoryProfileRepository(),
+        new FakePersonDirectory([MARTA, CARLOS, NURIA], {}, true),
+        () => new Date('2026-12-09T10:00:00Z'),
+      );
+
+      const list = await capped.browsePeople({});
+
+      expect(list.truncated).toBe(true);
+      expect(list.rows.map((r) => r.accountId)).toEqual(['carlos', 'marta', 'nuria']);
+    });
   });
 
   describe('guidance', () => {

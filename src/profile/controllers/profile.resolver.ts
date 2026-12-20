@@ -1,4 +1,9 @@
-import type { AssessmentQuestionDto, AssessmentResultDto, PersonRowDto, ProfileDetailDto } from '@contracts/profile/profile';
+import type {
+  AssessmentQuestionDto,
+  AssessmentResultDto,
+  PeopleListDto,
+  ProfileDetailDto,
+} from '@contracts/profile/profile';
 import type Resolver from '@forge/resolver';
 import { type RequestContext, requireUser } from '../../shared/controllers/guards/require-user';
 import type { ProfileService } from '../services/profile.service';
@@ -36,10 +41,10 @@ export function registerProfileResolvers(
   const authorize = options.authorize ?? (async (context: RequestContext | undefined) => requireUser(context));
   const name = (key: ResolverName): string => options.names?.[key] ?? key;
 
-  resolver.define(name('listPeople'), async (request): Promise<PersonRowDto[]> => {
+  resolver.define(name('listPeople'), async (request): Promise<PeopleListDto> => {
     await authorize(request.context);
-    const rows = await service.listPeople(parseListPeople(request.payload));
-    return rows.map(toPersonRowDto);
+    const { rows, truncated } = await service.browsePeople(parseListPeople(request.payload));
+    return { people: rows.map(toPersonRowDto), truncated };
   });
 
   resolver.define(name('getProfile'), async (request): Promise<ProfileDetailDto> => {

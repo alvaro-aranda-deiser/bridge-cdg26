@@ -1,5 +1,5 @@
 import type { Profile, ProfileChange, SourceTexts } from '../../src/profile/services/domain/profile';
-import type { PersonDirectoryPort, Person } from '../../src/profile/services/ports/person-directory.port';
+import type { PeopleListing, PersonDirectoryPort, Person } from '../../src/profile/services/ports/person-directory.port';
 import type { AnalysisResetPort } from '../../src/profile/services/ports/analysis-reset.port';
 import type { ProfileRepository } from '../../src/profile/services/ports/profile.repository';
 
@@ -62,13 +62,15 @@ export class FakePersonDirectory implements PersonDirectoryPort {
     private readonly people: readonly Person[],
     /** People by scope (for example a project key). A scope that is not here lists nobody. */
     private readonly byScope: Readonly<Record<string, readonly string[]>> = {},
+    /** Whether the directory says there are more people than the ones it lists. */
+    private readonly truncated = false,
   ) {}
 
-  async listPeople(scope?: string): Promise<Person[]> {
+  async listPeople(scope?: string): Promise<PeopleListing> {
     this.scopes.push(scope);
-    if (scope === undefined) return [...this.people];
+    if (scope === undefined) return { people: [...this.people], truncated: this.truncated };
     const allowed = this.byScope[scope] ?? [];
-    return this.people.filter((person) => allowed.includes(person.accountId));
+    return { people: this.people.filter((person) => allowed.includes(person.accountId)), truncated: this.truncated };
   }
 
   async getPerson(accountId: string): Promise<Person | undefined> {

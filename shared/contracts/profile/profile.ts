@@ -68,6 +68,13 @@ export interface ProfileDetailDto extends PersonRowDto {
   readonly automaticKept: boolean;
 }
 
+/** The answer to a list request: the rows, and whether there were more people than the list returns. */
+export interface PeopleListDto {
+  readonly people: PersonRowDto[];
+  /** True when the list is only the first people of a bigger group, so the screen can say so. */
+  readonly truncated: boolean;
+}
+
 export interface ListPeopleRequest {
   readonly query?: string;
   readonly color?: DiscColor;

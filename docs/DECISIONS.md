@@ -330,3 +330,11 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 **Decision.** The Bridge Coach prompt now says: if the message already works for the receiver, answer "No changes needed" and congratulate the user (🎉), without suggestions or an example added just to have something to say; point something out only if it would really get in the way of the message for that receiver. `log-consultation` is declared as `GET` instead of `CREATE` to try to avoid Rovo's confirm button on every review (Rovo confirms write verbs; the docs do not say so). It only stores counters about the user's own consultations.
 
 **Cost.** `GET` does not describe an action that writes a counter, and the automation rule that blocks `CREATE`, `UPDATE`, `DELETE` and `TRIGGER` would let an automated agent call it. Revisit if the button does not go away or the verb causes problems.
+
+## D51 · 2026-12-20 · People and Customers list a limited number of people
+
+**Context.** People asked Jira for every user, up to 2,000 in one resolver call, and Customers asked JSM for every customer of the project, up to 1,000 per service desk. On a large site that is slow, and a Forge resolver is cut at 25 seconds. The old limit was silent: whoever came after it just did not appear.
+
+**Decision.** A listing returns at most **500 people** (People) or **200 customers** (Customers of a project). The directory asks for one more than the limit, only to know whether there are more, and reports it (`PeopleListing.truncated`, `PeopleListDto.truncated`). The screen shows "Showing the first N people" only in that case; with fewer people than the limit nothing changes.
+
+**Cost.** The search box and the style filters work on the people that were listed, so on a site with more than 500 users somebody past the limit cannot be found from the screen. The notice says so. The fix, if it is needed, is to send the search to the backend and to Jira's own user search. The automatic analysis builds its own list of people and does not depend on this limit.

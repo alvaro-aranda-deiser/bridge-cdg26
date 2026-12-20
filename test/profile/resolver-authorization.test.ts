@@ -63,7 +63,9 @@ describe('profile resolvers authorization', () => {
       'setCustomerMode',
       'setCustomerTraits',
     ]);
-    expect(await handlers.get('listCustomers')?.({ payload: {}, context: {} })).toHaveLength(1);
+    const list = (await handlers.get('listCustomers')?.({ payload: {}, context: {} })) as { people: unknown[]; truncated: boolean };
+    expect(list.people).toHaveLength(1);
+    expect(list.truncated).toBe(false);
   });
 
   it('records the authorized caller as the author of a change', async () => {

@@ -69,6 +69,12 @@ export interface ProfileDetail extends PersonRow {
   readonly automaticKept: boolean;
 }
 
+export interface PeopleList {
+  readonly rows: PersonRow[];
+  /** True when the directory has more people than it listed, so the rows are only the first ones. */
+  readonly truncated: boolean;
+}
+
 export interface ListPeopleFilter {
   readonly query?: string;
   readonly color?: DiscColor;
@@ -88,19 +94,24 @@ export class ProfileService {
   ) {}
 
   async listPeople(filter: ListPeopleFilter): Promise<PersonRow[]> {
+    return (await this.browsePeople(filter)).rows;
+  }
+
+  /** The rows, and whether the directory left people out because there were more than it lists at once. */
+  async browsePeople(filter: ListPeopleFilter): Promise<PeopleList> {
     const query = filter.query?.trim().toLowerCase();
-    const people = (await this.directory.listPeople(filter.scope)).filter(
-      (person) => !query || person.displayName.toLowerCase().includes(query),
-    );
+    const listing = await this.directory.listPeople(filter.scope);
+    const people = listing.people.filter((person) => !query || person.displayName.toLowerCase().includes(query));
     const ids = people.map((p) => p.accountId);
     const stored = await this.profiles.findMany(ids);
     const byId = new Map(stored.map((profile) => [profile.subjectId, profile]));
     const sources = await this.profiles.listSourceTexts(stored.map((profile) => profile.subjectId));
 
-    return people
+    const rows = people
       .map((person) => this.toRow(person, byId.get(person.accountId), sources.get(person.accountId) ?? []))
       .filter((row) => !filter.color || row.predominant.includes(filter.color))
       .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return { rows, truncated: listing.truncated };
   }
 
   async getProfile(accountId: string): Promise<ProfileDetail> {

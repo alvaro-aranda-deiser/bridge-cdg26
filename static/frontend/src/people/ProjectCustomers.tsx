@@ -18,7 +18,7 @@ export function ProjectCustomers({ projectKey, projectType }: { projectKey: stri
       <BrandHeader />
       {api && isServiceProject ? (
         <div className="tab-body">
-          <PeopleScreen api={api} emptyHint="No customers to show. Only customers of this project with a portal account are listed." canEdit={() => true} />
+          <PeopleScreen api={api} noun="customers" emptyHint="No customers to show. Only customers of this project with a portal account are listed." canEdit={() => true} />
         </div>
       ) : (
         <EmptyState
