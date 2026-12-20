@@ -51,14 +51,23 @@ function isAdministratorsGroup(name: string): boolean {
   return lower === 'jira-administrators' || lower === 'administrators' || lower.startsWith('jira-admins');
 }
 
+/**
+ * The group of the organization administrators. They can administer the site without being in the Jira
+ * administrators group, so Bridge treats them as admins too. Its name does not carry the site name.
+ */
+function isOrgAdminsGroup(name: string): boolean {
+  return name.toLowerCase() === 'org-admins';
+}
+
 /** The group Jira keeps with all the users of the site. */
 function isAllUsersGroup(name: string): boolean {
   return name.toLowerCase().startsWith('jira-users');
 }
 
 /**
- * What Bridge starts with, so it works without setting anything up: the Jira administrators group runs it and the
- * group of all Jira users may use it. An admin can change both on the Access page.
+ * What Bridge starts with, so it works without setting anything up: the Jira administrators group and the
+ * organization administrators run it, and the group of all Jira users may use it. An admin can change all of it on
+ * the Access page.
  *
  * Jira names its default groups after the site (`jira-admins-acme`), and the group picker can also list those of
  * other sites. Knowing the site's name, only the groups ending in it, or the older ones with no site name, count,
@@ -76,7 +85,8 @@ export function pickDefaultGroups(
     const older = found.filter((group) => OLDER_NAMES.has(group.name.toLowerCase()));
     return [...own, ...older].slice(0, 1);
   };
-  return { adminGroups: pick(isAdministratorsGroup), userGroups: pick(isAllUsersGroup) };
+  const orgAdmins = candidates.filter((group) => isOrgAdminsGroup(group.name)).slice(0, 1);
+  return { adminGroups: [...pick(isAdministratorsGroup), ...orgAdmins], userGroups: pick(isAllUsersGroup) };
 }
 
 /** Default group names from before Jira put the site name in them. */

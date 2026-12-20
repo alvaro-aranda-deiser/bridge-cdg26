@@ -9,8 +9,11 @@ interface GroupBean {
 }
 
 const PICKER_LIMIT = 20;
-/** Enough to find the groups of Jira administrators and of all Jira users, whatever the site calls them. */
-const DEFAULT_QUERIES = ['jira-admin', 'administrators', 'jira-users'];
+/**
+ * Enough to find the groups of Jira administrators, of the organization administrators and of all Jira users,
+ * whatever the site calls them.
+ */
+const DEFAULT_QUERIES = ['jira-admin', 'administrators', 'org-admins', 'jira-users'];
 
 /** Adapter: Jira groups, always as the calling user. */
 export class JiraGroupDirectoryAdapter implements GroupDirectoryPort {

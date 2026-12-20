@@ -52,10 +52,12 @@ Install Bridge on a Jira Cloud site you administer (see [Run it yourself](#run-i
 
 On install Bridge creates its access policy by itself:
 
-- The **Jira administrators** group becomes the **Bridge admins**.
+- The **Jira administrators** group and the **organization administrators** group (`org-admins`) become the **Bridge admins**.
 - The group of **all Jira users** becomes the **Bridge users**.
 
-No setup is needed. It is plug and play, and a Jira site admin can change both groups any time in **Jira settings > Apps > Bridge access**.
+No setup is needed. It is plug and play, and a Jira site admin can change the groups any time in **Jira settings > Apps > Bridge access**.
+
+If you administer the site but do not see the **Settings** tab, you are probably in neither admin group (for example, you got admin rights through another group). Add one of your groups under **Bridge admins** in **Bridge access**.
 
 | | Bridge admins | Bridge users |
 |---|---|---|

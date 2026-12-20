@@ -79,7 +79,7 @@ No `external` permission is declared: nothing leaves Atlassian's infrastructure,
 | Entity | Responsibility | Main ports |
 |---|---|---|
 | `user` | Who the caller is, and what they may do: site admin, JSM agent desks | `CurrentUserPort`, `SiteAdminPort`, `ServiceDeskAccessPort` |
-| `access` | The access policy: which Jira groups are Bridge admins and which are users, with Jira's default groups as the starting point (D32–D36) | `AccessPolicyRepository`, group directory |
+| `access` | The access policy: which Jira groups are Bridge admins and which are users, with Jira's default groups, and the organization administrators as admins, as the starting point (D32–D36, D53) | `AccessPolicyRepository`, group directory |
 | `profile` | List and edit profiles, automatic or manual mode, the forced-choice assessment, state, guidance | `ProfileRepository`, `PersonDirectoryPort`, `AnalysisResetPort` |
 | `customer` | JSM customers limited to the desks where the caller is an agent, only portal customers (D29); the same `ProfileService` works on them under other resolver names | `PersonDirectoryPort` (JSM adapter) |
 | `coaching` | Receiver and author profiles, the style matrix, the five suggestion types | uses `profile` services |

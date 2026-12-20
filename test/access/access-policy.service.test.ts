@@ -136,6 +136,32 @@ describe('pickDefaultGroups', () => {
   it('picks nothing when no group looks like them', () => {
     expect(pickDefaultGroups([STAFF, OTHERS, SOFTWARE])).toEqual({ adminGroups: [], userGroups: [] });
   });
+
+  describe('with the group of the organization administrators', () => {
+    const ORG_ADMINS = { id: 'g-oa', name: 'org-admins' };
+
+    it('adds it to the admin groups, after the one of the site', () => {
+      expect(pickDefaultGroups([ORG_ADMINS, SITE_USERS, SITE_ADMINS], 'acme')).toEqual({
+        adminGroups: [SITE_ADMINS, ORG_ADMINS],
+        userGroups: [SITE_USERS],
+      });
+    });
+
+    it('is enough on its own when the site has no Jira administrators group', () => {
+      expect(pickDefaultGroups([ORG_ADMINS, STAFF], 'acme').adminGroups).toEqual([ORG_ADMINS]);
+      expect(pickDefaultGroups([ORG_ADMINS, STAFF]).adminGroups).toEqual([ORG_ADMINS]);
+    });
+
+    it('is not case sensitive, and never matches a group that only starts like it', () => {
+      const upper = { id: 'u', name: 'Org-Admins' };
+      expect(pickDefaultGroups([upper]).adminGroups).toEqual([upper]);
+      expect(pickDefaultGroups([{ id: 'x', name: 'org-admins-sales' }]).adminGroups).toEqual([]);
+    });
+
+    it('is never a user group', () => {
+      expect(pickDefaultGroups([ORG_ADMINS]).userGroups).toEqual([]);
+    });
+  });
 });
 
 describe('default groups', () => {
@@ -166,6 +192,19 @@ describe('default groups', () => {
     const service = new AccessPolicyService(repository, directory, () => NOW);
 
     expect(await service.getPolicy()).toEqual({ adminGroups: [SITE_ADMINS], userGroups: [SITE_USERS] });
+  });
+
+  it('seeds the organization administrators as Bridge admins too, so they see Settings', async () => {
+    const orgAdmins = { id: 'g-oa', name: 'org-admins' };
+    const repository = new InMemoryAccessPolicyRepository();
+    const service = new AccessPolicyService(
+      repository,
+      new FakeGroupDirectory([SITE_ADMINS, SITE_USERS, orgAdmins], ['g-oa', 'g-ju']),
+      () => NOW,
+    );
+
+    expect(await service.getPolicy()).toEqual({ adminGroups: [SITE_ADMINS, orgAdmins], userGroups: [SITE_USERS] });
+    expect(await service.roleOfCaller()).toBe('ADMIN');
   });
 
   it('never seeds again once an admin saved a policy, even an empty one', async () => {

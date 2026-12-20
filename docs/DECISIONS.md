@@ -346,3 +346,11 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 **Decision.** The Settings card shows when the run finished, the texts read and the people analysed. The failures are still counted in the stored run and written to the logs, one line per source and person, and a run that Bridge itself aborted still says so.
 
 **Cost.** An admin can no longer see from Settings that some sources could not be read, so a run with "0 texts" does not say why. The reason is in `forge logs`. If the Graph fixes the queries, nothing needs to change here.
+
+## D53 · 2026-12-21 · The organization administrators are Bridge admins by default
+
+**Context.** On a production install the person who had installed the app, an organization administrator with the `ADMINISTER` permission, did not see Settings: they belonged to `org-admins`, not to the Jira administrators group, and Bridge admins are defined by group (D35). A reviewer in the same position could not find Run now.
+
+**Decision.** `pickDefaultGroups` also takes the group named `org-admins` (exact name, any case, no site name in it) as a default Bridge admin group, next to the Jira administrators group. The group picker query list gets `org-admins`. It is never a user group. The Access page lists it like any other group, so an admin can remove it. The README tells an administrator who does not see Settings to add one of their groups.
+
+**Cost.** Only a policy that is being seeded changes: a site that already has a saved policy keeps it, so an existing install needs the group added by hand on the Access page. On a site whose organization administrators should not run Bridge, the group has to be removed there.
