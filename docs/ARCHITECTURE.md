@@ -1,19 +1,20 @@
 # Bridge · Architecture
 
-> Draft v2 (2026-12-03). Items marked **[VERIFY]** are hypotheses to be closed by the spikes (see `PLAN.md`).
+> Updated 2026-12-20 to describe the app as built. Each choice has a dated entry in [DECISIONS.md](DECISIONS.md); the numbers in brackets (D01, D17…) point to them.
 
 ## 1. Principles
 
-1. **Hexagonal architecture, organised by entity first, then by layer.** Every entity (user, profile, coaching…) owns three layers and nothing else:
+1. **Hexagonal architecture, organised by entity first, then by layer** (D01). Every entity (user, access, profile, coaching…) owns three layers and nothing else:
    - `controllers/` → **inbound** adapters: Forge resolvers, Rovo actions, scheduled triggers, queue consumers.
    - `services/` → **the whole business layer**: pure domain, use cases and ports (interfaces).
-   - `infrastructure/` → **outbound** adapters: Forge SQL/KVS, Jira and JSM APIs, Teamwork Graph, LLM.
+   - `infrastructure/` → **outbound** adapters: Forge SQL, Jira and JSM APIs, Teamwork Graph, LLM.
 2. **Dependency rule** inside an entity: `controllers → services ← infrastructure`. Services only know the **ports** they define; infrastructure implements them. A controller never talks to infrastructure, and a service never imports `@forge/*`.
-3. **Between entities**: an entity may use another entity's **services** (public API). It must never import another entity's `controllers` or `infrastructure`. Avoid cycles.
-4. **Authorization lives in the backend**: every controller goes through a *guard* before calling a service. The UI only hides things, it never protects them.
-5. **Minimal personal data**: store traits, reasons and counters. Never store the analysed text.
-6. **Strict TypeScript** in the backend (`strict`, no `any`). The frontend is TypeScript too, because it shares DTO types with the backend.
-7. All code, documentation and UI text are in **English**.
+3. **Between entities**: an entity may use another entity's **services**. It must never import another entity's `controllers` or `infrastructure`. No cycles.
+4. **Authorization lives in the backend** (D08): every controller goes through a *guard* before calling a service. The UI only hides things, it never protects them.
+5. **Minimal personal data** (D06): Bridge stores traits, reasons and counters. It never stores the analysed text.
+6. **Bridge advises, it does not evaluate** (D07): no rankings, scores or comparisons of people.
+7. **Strict TypeScript** in the backend (no `any`) (D02). The frontend is TypeScript too, because it shares DTO types with the backend.
+8. All code, documentation and UI text are in **English** (D03).
 
 ## 2. Repository layout
 
@@ -21,28 +22,24 @@
 manifest.yml
 src/                                   # backend (Forge functions, TypeScript)
   index.ts                             # exports the handlers referenced by the manifest
-  container.ts                         # composition root: builds adapters and services
+  container.ts                         # the only composition root: builds adapters and services
+  migrations.ts                        # SQL schema migrations, run on install, upgrade and hourly
   shared/                              # shared kernel
-    domain/                            # errors, common value types
-    controllers/guards/                # require-user (later: require-site-admin, require-jsm-agent)
-  user/                                # current user and Jira user directory
-    controllers/                       # who-am-i.resolver.ts
-    services/                          # who-am-i.service.ts, domain/, ports/
-    infrastructure/                    # jira-current-user.adapter.ts
-  profile/                             # DISC profile: traits, scores, state, history, manual edit
-    controllers/  services/  infrastructure/
-  coaching/                            # Rovo agent actions, style-combination matrix, consultations
-    controllers/  services/  infrastructure/
-  progress/                            # KPIs per user (own data only)
-    controllers/  services/  infrastructure/
-  customer/                            # JSM customers (later phase)
-    controllers/  services/  infrastructure/
-  analysis/                            # automated analysis: text sources, analyzer, ingestion (last phase)
-    controllers/  services/  infrastructure/
-  settings/                            # AI analysis toggle and source status (last phase)
-    controllers/  services/  infrastructure/
+    domain/                            # errors, access roles
+    controllers/guards/                # require-user, access guards (Bridge admin, JSM agent)
+    infrastructure/                    # avatar URLs, migration runner
+  user/                                # who am I, effective access (site admin, JSM agent desks)
+  access/                              # which Jira groups are Bridge admins and Bridge users
+  profile/                             # DISC profile: traits, scores, state, manual edit, assessment
+  customer/                            # JSM customers directory (infrastructure only; reuses profile services)
+  coaching/                            # Rovo action: advice from the profile and the style matrix
+  progress/                            # My progress: consultation counters (own data only)
+  analysis/                            # automatic analysis: text sources, analyzer, resumable job
+  settings/                            # AI analysis on or off, and which sources are read
+    (each one: controllers/  services/  infrastructure/)
 static/frontend/                       # Custom UI (React + Vite + TypeScript + Atlaskit)
 shared/contracts/<entity>/             # DTO types shared by backend and frontend
+resource/agent/prompts/                # prompt of the Bridge Coach agent
 test/<entity>/                         # mirrors src/
 docs/
 ```
@@ -55,109 +52,113 @@ Inside each entity: `services/domain/` holds pure code, `services/ports/` holds 
 
 | Module | Use |
 |---|---|
-| `jira:globalPage` + `resource` (Custom UI) | Bridge: People, My progress and, later, Customers and Settings |
-| `function` (resolvers) | UI backend |
-| `rovo:agent` + `rovo:action` | "Bridge Coach" agent and its actions |
-| `scheduledTrigger` + `@forge/events` (queue) | Background analysis (last phase) |
-| `sql` (Forge SQL) or KVS/Entities | Persistence **[VERIFY]** |
-| `permissions.scopes` | Today only `read:jira-user`. Later: Jira, Confluence, JSM and Teamwork Graph scopes (`read:graph:user:atlassian`, `read:graph:issue:jira`, `read:graph:page:confluence`; the scope for comments and conversations **[VERIFY name]**) |
+| `jira:globalPage` + `resource` (Custom UI) | Bridge: People, My progress and Settings |
+| `jira:projectPage` | A Bridge page in each Jira Service Management project (`displayConditions: projectType service_desk, customer_service`): the customers of that project (D47) |
+| `jira:adminPage` | "Bridge access", for Jira administrators only (D33) |
+| `function` (resolvers) | Backend of the UI, one `resolver` function |
+| `rovo:agent` + `action` | "Bridge Communication Coach" and its two actions, `get-communication-advice` and `log-consultation` (both `GET`) |
+| `llm` | Forge LLM, model family `claude` (D17) |
+| `sql` (MySQL) | Persistence (D04) |
+| `consumer` + queues | `schema-migration-queue` and `analysis-queue` (the analysis is one resumable async job, D18) |
+| `trigger` | `installed` and `upgraded` events, to run the migrations |
+| `scheduledTrigger` | Hourly migration safety net, and the daily analysis |
+| `permissions.scopes` | Jira user and permission scopes, JSM service desk and customer scopes, and Teamwork Graph scopes for issues, comments, users, Confluence pages and Loom videos, with `allowImpersonation` |
+
+No `external` permission is declared: nothing leaves Atlassian's infrastructure, which is what the Runs on Atlassian program asks for.
 
 ### Controllers per channel
 
 | Channel | Entry | Identity | Guard |
 |---|---|---|---|
-| Resolver | Frontend via `invoke` | User | `require-user` now; role guards in the permissions phase |
-| Rovo action | The agent in chat | The user talking to the agent **[VERIFY action context]** | `require-user` |
-| Scheduled / queue | Forge | App (no user) | Internal code only |
+| Resolver | Frontend via `invoke` | The user | `require-user`, plus Bridge admin or JSM agent guards where the screen needs them |
+| Rovo action | The agent in chat | The user talking to the agent, `context.principal.accountId` (D09) | `require-user` |
+| Scheduled / queue | Forge | The app, which then reads the Graph as each person (D20) | Internal code only |
 
 ## 4. Entities and services
 
 | Entity | Responsibility | Main ports |
 |---|---|---|
-| `user` | Current user, user directory, effective role (later) | `CurrentUserPort`, `UserDirectoryPort`, `SiteAdminPort` |
-| `profile` | Read and edit profiles, manual adjustment, history, *Reset to AI values*, state machine | `ProfileRepository` |
-| `coaching` | Receiver and author profiles, style matrix, suggestion types, log each consultation | `ConsultationRepository`, `RelatedWorkPort`; uses `profile` services |
-| `progress` | KPIs, weekly trend, by receiver colour, improvements, suggestion types (own data only) | `ConsultationRepository` (read) |
-| `customer` | JSM customers limited to the projects where the user is an agent | `ProjectAccessPort`, `CustomerDirectoryPort` |
-| `analysis` | Fetch new texts, analyse, apply trait deltas with a reason, change state, create suggestions | `TextSourcePort[]`, `TraitAnalyzerPort`; uses `profile` services |
-| `settings` | AI analysis toggle and source status | `SettingsRepository`, `TextSourcePort[]` (status) |
+| `user` | Who the caller is, and what they may do: site admin, JSM agent desks | `CurrentUserPort`, `SiteAdminPort`, `ServiceDeskAccessPort` |
+| `access` | The access policy: which Jira groups are Bridge admins and which are users, with Jira's default groups as the starting point (D32–D36) | `AccessPolicyRepository`, group directory |
+| `profile` | List and edit profiles, automatic or manual mode, the forced-choice assessment, state, guidance | `ProfileRepository`, `PersonDirectoryPort`, `AnalysisResetPort` |
+| `customer` | JSM customers limited to the desks where the caller is an agent, only portal customers (D29); the same `ProfileService` works on them under other resolver names | `PersonDirectoryPort` (JSM adapter) |
+| `coaching` | Receiver and author profiles, the style matrix, the five suggestion types | uses `profile` services |
+| `progress` | Consultation counters, monthly trend, by receiver colour, improvements (own data only) | `ConsultationRepository`, `ReceiverNamesPort` |
+| `analysis` | Read new texts per person and source, analyse, blend into the profile, track runs | `TextSourcePort[]`, `TraitAnalyzerPort`, `AnalysisStateRepository`, `AnalysisQueuePort` |
+| `settings` | AI analysis on or off, which sources are connected | `SettingsRepository` |
 
-The **domain** is plain TypeScript, tested without mocks: every profile shares 200 points among 12 traits (1–33 each) and a colour score is the sum of its three traits (D27); predominant colours (the highest plus any over the average within 10 points; none when balanced) and above-average colours; states NO DATA → LEARNING → STABLE with thresholds 10 and 40 as constants; "a manual adjustment never changes the state".
+The **domain** is plain TypeScript, tested without mocks:
+- Every profile shares **200 points among 12 traits, 1 to 33 each**; a colour score is the sum of its three traits (D27).
+- **Predominant** colour: the highest, plus any other over the average within 10 points; none when balanced. Colours over the average without being predominant are *above average* (D28, D30).
+- **State**: NO DATA → LEARNING → STABLE by the number of weighted texts, with thresholds in constants (D22).
+- **Mode** (D26): a profile is **automatic** (the analysis builds it) or **manual** (set by hand, never analysed); never a blend. What was analysed before it went manual is kept aside and restored if it goes back.
 
 ## 5. Infrastructure adapters
 
 ### 5.1 Text sources (`TextSourcePort`, entity `analysis`)
-Goal: **collect as much text per person as possible** without coupling the business layer to a source. Each source is an adapter implementing the same port and returning `TextItem { sourceId, authorId, createdAt, kind, text }`.
+Each source is an adapter returning pages of `TextItem`s for one person, behind the same port. An admin connects them in Settings; one that is not connected is never read (D21, D42).
 
-| Adapter | Origin | Status |
+| Adapter | Origin | Default |
 |---|---|---|
-| `JiraCommentsSource` | Teamwork Graph (`jiraWorkItemComments`) or Jira REST | Required |
-| `ConfluenceCommentsSource` | Teamwork Graph or Confluence REST | Required |
-| `JsmCommentsSource` | JSM REST, customer comments | Required (Customers) |
-| `GraphConversationsSource` | Teamwork Graph: Conversation and Message (Slack, Teams) | Only if connectors exist; the test instance may have no chats |
-| `GraphLoomSource` | Teamwork Graph: Loom transcripts | Opportunistic |
+| Jira comments (`standard`) | Teamwork Graph: work items the person reported, is assigned to, or viewed in the last 30 days, then `jiraWorkItemComments`, keeping the person's own | On |
+| Jira Service Management comments (`service`) | The same adapter, restricted to service projects | Off |
+| Confluence pages | Teamwork Graph: `atlassianUserContent` with the CREATED role; a page weighs less than a comment | Off |
+| Loom transcripts | Teamwork Graph: the videos the person created (`atlassianUserCreatedLoomVideos`); only the transcript is read | Off |
 
-The status of each source (connected or not) feeds the "Sources the AI reads" list in Settings.
+### 5.2 Teamwork Graph
+- API in **preview**: `api.asUser(accountId).requestTeamworkGraph(...)`. Curated queries return at most **25** items per page, and there is no curated query for "comments written by a user", so the Jira source walks work items and filters by author.
+- Every object type needs its own **scope**, and a missing one returns empty without an error. Results are filtered by the permissions of the person the call acts as.
+- The Graph limits the call rate, so reads are spaced by 300 ms and a rate-limited call waits and retries (3, 6, 12 and 24 seconds).
+- **Known problem**: since 2026-12-06 role-based queries made from Forge sometimes answer "not implemented yet" on `cypherQueryV2`, for some people or a whole run, and it changes from run to run. The run goes on with what it can read. See `docs/spikes/twg.md` and D52.
 
-### 5.2 Teamwork Graph (facts from the documentation, 2026-12-03)
-- API in **Preview**: `api.asUser().requestTeamworkGraph(...)` in the backend, or `requestTeamworkGraph` from `@forge/bridge` in the frontend. Endpoint `…/gateway/api/graphql/twg`.
-- **New apps must use curated queries or saved Cypher queries** (raw `cypherQuery` is not available). Curated queries return at most **25** items per page (`first`, `after`).
-- Useful curated queries: `jiraWorkItemComments(id, since)`, `atlassianUserAssignedJiraWorkItems`, `atlassianUserReportedJiraWorkItems`, `confluencePageContributors`, `atlassianUserCreatedLoomVideos`. **There is no curated query for "comments written by a user"**: either walk work items and filter by author, or register a saved Cypher query **[VERIFY]**.
-- Saved Cypher queries are registered by hand in the Query Builder by a contributor of the app; they take ~1 minute to propagate and their `queryKey` is stored in configuration.
-- Every object type needs its own **scope** (including intermediate ones in a traversal). **A missing scope does not raise an error: results come back empty.** This must be detected and shown in Settings.
-- Results are filtered by the authenticated user's permissions (`asUser`).
-- **Installing with Teamwork Graph scopes requires an organization administrator.**
-- "Runs on Atlassian" (no egress) is recommended. That favours **Forge LLM** over an external LLM.
+### 5.3 Background identity
+A scheduled job has no user and the Graph cannot run as the app (D11). Bridge uses **`asUser(accountId)` with `allowImpersonation` on the Graph scopes**, so each person's texts are read as that person and only what they may see is returned (D20). When the Graph does not allow that (customers, accounts outside the organization), the run falls back to the admin who switched AI analysis on, and sees only what that admin can see.
 
-### 5.3 Background identity **[VERIFY — Spike 0]**
-The documentation only shows `asUser` for the Graph, and a scheduled job has no user. Plan:
-- **A (if `asApp` is supported)**: the scheduled job walks the Graph as the app.
-- **B (otherwise)**: analysis is triggered by a user (opening Bridge, a "Refresh" button or an agent action) and uses that user's `asUser`; the scheduled job only covers Jira, Confluence and JSM through REST with `asApp`. The Graph filters by permissions, which also fits privacy.
+### 5.4 The analysis job (D18)
+- One resumable async job on the `analysis-queue`. It works within a time budget, stops before the 15-minute function limit, saves where it was (`analysis_cursor`) and queues the next step. A lease stops two runs from working at once.
+- The daily scheduled trigger and the "Run now" button (Bridge admins only) enqueue the same job.
+- A text is never analysed twice (`processed_text`, with the id of what was read and never the text).
 
-### 5.4 Trait analyzer (`TraitAnalyzerPort`)
-- `ForgeLlmAnalyzer`: asks for trait deltas with a reason, output validated as JSON (zod). **[VERIFY availability and cost]**
-- `HeuristicAnalyzer`: lexicon and simple metrics (length, questions, data, greetings). Fallback and deterministic tests.
-- Selected by configuration; if the LLM fails, analysis degrades without breaking.
+### 5.5 Trait analyzer (`TraitAnalyzerPort`)
+`ForgeLlmTraitAnalyzer` calls Forge LLM with a Claude Haiku model, asks for how strongly each of the 12 traits shows in a batch of texts with a short reason per colour, and validates the answer before it is turned into points. The text lives in memory only while it is analysed. Usage is logged as token counts, never as text.
 
-### 5.5 Persistence
-v0 tables (Forge SQL): `profile`, `trait_score`, `profile_change`, `suggestion`, `consultation`, `consultation_suggestion`, `ingest_cursor`, `processed_text` (source identifier and date only, never the text), `setting`. Repositories sit behind ports so storage can move to KVS without touching services. Each entity owns its tables.
+### 5.6 Persistence
+Forge SQL (MySQL). Tables, by entity: `profile`, `profile_change`, `profile_source_text` (profile); `consultation`, `consultation_suggestion` (progress); `access_policy` (access); `settings` (settings); `analysis_cursor`, `processed_text`, `analysis_run`, `analysis_lease` (analysis). Repositories sit behind ports, and each entity owns its tables. Schema changes are migrations run on install and upgrade, with an hourly safety net because a minor deploy does not trigger the upgrade event.
 
-### 5.6 Jira and JSM
-`ProjectAccessPort` answers whether someone is a site admin (`mypermissions` with `ADMINISTER`) and in which JSM projects they are an agent **[VERIFY routes]**. `UserDirectoryPort` and `CustomerDirectoryPort` list users and JSM customers.
+### 5.7 Jira and JSM
+`SiteAdminPort` asks Jira for the caller's `ADMINISTER` permission, and `ServiceDeskAccessPort` lists the desks where the caller is an agent. `PersonDirectoryPort` has two adapters: Jira users (active, human accounts) and JSM portal customers. Listings return at most 500 people and 200 customers per project, and say so when there are more (D51).
 
 ## 6. Frontend (Custom UI)
 
-- **React + Vite + TypeScript**, `@forge/bridge` (`invoke`, `view`).
-- **Atlaskit wherever a component exists**; only what does not exist is custom-drawn.
+- **React + Vite + TypeScript**, `@forge/bridge` (`invoke`, `view`). One API module per entity in `src/api/`, each calling resolvers and narrowing the result once.
+- **Atlaskit wherever a component exists** (D02); only what does not exist is drawn by hand.
 
 | Design piece | Component |
 |---|---|
 | Tab navigation | `@atlaskit/tabs` |
 | People and Customers table | `@atlaskit/dynamic-table` |
 | Search | `@atlaskit/textfield` |
-| Colour filter | `@atlaskit/button` (toggle) or `@atlaskit/select` |
-| Edit side panel | `@atlaskit/drawer` |
-| Trait sliders, 1–33 points each, 200 in total | `@atlaskit/range` |
+| Colour filter, actions | `@atlaskit/button` |
+| Trait sliders, 1 to 33 points each | `@atlaskit/range` |
+| Dialogs and panels | `@atlaskit/modal-dialog`, `@atlaskit/drawer` |
 | Avatar | `@atlaskit/avatar` |
-| Predominant colour and state chips | `@atlaskit/lozenge` / `@atlaskit/tag` |
-| AI toggle | `@atlaskit/toggle` |
-| Congratulations and notices | `@atlaskit/section-message`, `@atlaskit/banner` |
-| Loading, empty, error | `@atlaskit/spinner`, `@atlaskit/empty-state` |
-| Bars by colour and suggestion types | `@atlaskit/progress-bar` with custom colour, or SVG |
-| Layout and spacing | `@atlaskit/primitives`, `@atlaskit/tokens` |
-| **Custom** | DISC wheel (SVG), confidence meter, weekly trend bars |
+| Predominant style and state chips | `@atlaskit/lozenge` |
+| AI toggle and source switches | `@atlaskit/toggle` |
+| Notices | `@atlaskit/section-message` |
+| Loading and empty | `@atlaskit/spinner`, `@atlaskit/empty-state` |
+| Layout, type and colour | `@atlaskit/primitives`, `@atlaskit/heading`, `@atlaskit/tokens` |
+| **Custom** | DISC wheel (SVG), confidence meter, the My progress charts |
 
-- DISC colours are constants (`#F4A3A0 #F7D774 #9FD3A8 #8EC1E6`) with the dark text from the design for contrast. Everything else uses Atlassian tokens, with light and dark themes in sync.
-- The design shows confidence (Low/Medium/High) while the model has states (NO DATA/LEARNING/STABLE). Mapping: `NO DATA` = 0 texts and no manual adjustment; `LEARNING` = a manual adjustment exists or fewer than 40 texts; `STABLE` = 40 texts or more. Until the analysis phase, profiles are only NO DATA or LEARNING.
-- Exact Atlaskit package and component names **[VERIFY]** when building each screen: some may have been renamed.
+- DISC colours are constants; everything else uses Atlassian tokens. There is no `@atlaskit/css-reset` (D40).
+- The profile has three states (NO DATA, LEARNING, STABLE). The screens show them as a **confidence**: Low under 3 weighted texts, Medium from 3, High from 10, where the AI stops changing the profile; a manual profile shows "Manual" (D41).
 
 ## 7. Testing
 
 | Level | What | Tool |
 |---|---|---|
-| Domain | Scoring, predominant colour, states, thresholds | Vitest, no mocks |
-| Services | Use cases with in-memory fake ports | Vitest |
+| Domain | Scoring, predominant colour, states, blending | Vitest, no mocks |
+| Services | Use cases with in-memory fakes of the ports | Vitest |
 | Guards and controllers | Role × endpoint matrix, including **denial** cases | Vitest |
-| Infrastructure | Repositories against local SQL or a mock; clients with recorded responses | Vitest |
-| Frontend | Custom components (wheel, meter) and main flows | Vitest + Testing Library |
-| Manual | Clean install and real analysis in the demo instance | Checklist in `PLAN.md` |
+| Infrastructure | Pure parts of the adapters (mappers, parsers, weights) | Vitest |
+| Static | Types, ESLint and the layer rules | `npm run typecheck`, `npm run lint` |
+| Manual | Clean install and a real analysis on a development site | `forge deploy` + install |

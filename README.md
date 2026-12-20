@@ -8,7 +8,7 @@ Bridge adapts every message to the person who will receive it. It gives each tea
 
 Built for Atlassian Codegeist 2026, category **Apps for Business Teams**. A Forge app for Jira and Jira Service Management.
 
-<!-- TODO: add the demo video link and one hero screenshot here. -->
+**Jump to:** [Why Bridge](#why-bridge) · [See the difference](#see-the-difference) · [How to test it](#how-to-test-it) · [Built on Atlassian](#built-on-the-atlassian-platform) · [Privacy](#privacy-and-responsible-ai) · [What's next](#whats-next) · [Run it yourself](#run-it-yourself)
 
 ## Why Bridge
 
@@ -19,6 +19,16 @@ Bridge does that homework for you, and it does it where the work happens: in Jir
 - **It knows how each person communicates.** Profiles are built from what people actually write, so there is no questionnaire to chase.
 - **It tells you what to do about it.** Every profile ends in concrete **Do** and **Avoid** advice, and the Rovo agent turns it into help with your real message.
 - **It advises, it never judges.** There are no rankings, no scores of people and no performance reviews. Bridge only helps a message land.
+
+## See the difference
+
+One update, written once, and how Bridge adapts it to the person who will receive it. The texts are an illustration of the kind of change the Bridge Coach suggests.
+
+| Your draft | For a Dominance reader (direct, decisive) | For a Steadiness reader (calm, collaborative) |
+|---|---|---|
+| "Hi, I have been looking at the release plan and there are a few things I would like to talk through when you have a moment, about how the timeline could work with the new scope." | "The release moves to Friday because of the new scope. I need a yes or no on it by tomorrow at noon." | "Thanks for all the work on the release. The date moves to Friday because of the new scope. I know it is a change of plan, so let's go through it together tomorrow morning and decide how to split the work." |
+
+Same facts, different delivery: short and decision-first for one person, warm and with time to react for the other. The profile tells you who is who, and the agent does the rewording.
 
 ## What it does
 
@@ -171,6 +181,8 @@ Hexagonal, organised by entity first and layers below: `src/<entity>/{controller
 - `infrastructure/` are outbound adapters (Forge SQL, Jira, Teamwork Graph, LLM) that implement the ports.
 - `src/container.ts` is the only composition root. `dependency-cruiser` enforces the layer rules in `npm run lint`.
 
+How it is kept in shape: strict TypeScript with no `any`, more than 370 unit tests that run the business layer against in-memory fakes of its ports (no Forge mocks), and more than 50 dated decisions in the decision log, each with what it costs.
+
 Entities: `user`, `access`, `profile`, `customer`, `coaching`, `progress`, `settings`, `analysis`. Types shared with the Custom UI live in `shared/contracts/`. The frontend is Custom UI (React, Vite, TypeScript) built with Atlaskit.
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Every decision is dated in [docs/DECISIONS.md](docs/DECISIONS.md), and the technical spikes are in [docs/spikes/](docs/spikes/).
@@ -245,3 +257,5 @@ docs/                   Plan, architecture, decisions, spikes
 - A comment on someone else's work item is only seen while the author's view of it is recent (about 30 days).
 - Customers are read through the admin's permissions, so customer comments on items the admin cannot see are missed.
 - Confidence thresholds and text weights are provisional and need tuning with real data.
+- The Teamwork Graph sometimes refuses reads that use a role (for example "viewed" work items), for some people or for a whole run, and it changes from one run to the next. When that happens the run still finishes and reads what it can, so a run can add few or no texts; running it again later usually reads more. Each refused read is written to the app logs.
+- People lists at most 500 people and Customers at most 200 customers per project. When there are more, a notice says so, and the search and the filters only cover the ones listed.
