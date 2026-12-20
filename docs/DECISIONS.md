@@ -338,3 +338,11 @@ New entity `access` (policy, group search, caller groups); `user/AccessService` 
 **Decision.** A listing returns at most **500 people** (People) or **200 customers** (Customers of a project). The directory asks for one more than the limit, only to know whether there are more, and reports it (`PeopleListing.truncated`, `PeopleListDto.truncated`). The screen shows "Showing the first N people" only in that case; with fewer people than the limit nothing changes.
 
 **Cost.** The search box and the style filters work on the people that were listed, so on a site with more than 500 users somebody past the limit cannot be found from the screen. The notice says so. The fix, if it is needed, is to send the search to the backend and to Jira's own user search. The automatic analysis builds its own list of people and does not depend on this limit.
+
+## D52 · 2026-12-20 · Settings no longer shows the number of failed reads
+
+**Context.** The last-run line in Settings ended with "N errors". Those errors are reads the Teamwork Graph refused from Forge: since 2026-12-06 its role-based queries (`roles: [VIEWED]`, `CREATED`) answer "not implemented yet" on `cypherQueryV2`, sometimes for every person and sometimes for a few, and it changes from one run to the next (see the addendum of 2026-12-07 in `docs/spikes/twg.md`). A Bridge admin cannot do anything about it, and the number read as if Bridge were broken.
+
+**Decision.** The Settings card shows when the run finished, the texts read and the people analysed. The failures are still counted in the stored run and written to the logs, one line per source and person, and a run that Bridge itself aborted still says so.
+
+**Cost.** An admin can no longer see from Settings that some sources could not be read, so a run with "0 texts" does not say why. The reason is in `forge logs`. If the Graph fixes the queries, nothing needs to change here.

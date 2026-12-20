@@ -91,7 +91,7 @@ export function RunPanel() {
             {lastRun === undefined && 'Loading…'}
             {lastRun === null && 'It has not run yet. It runs once a day, or now if you click Run now.'}
             {lastRun &&
-              `${runHeadline(lastRun)} · ${textsLabel(lastRun.texts)} from ${lastRun.subjects} people${lastRun.failures > 0 ? ` · ${lastRun.failures} errors` : ''}`}
+              `${runHeadline(lastRun)} · ${textsLabel(lastRun.texts)} from ${lastRun.subjects} people`}
           </p>
           {lastRun && <p className="muted">Runs once a day.</p>}
           {error && <p className="settings-text">Could not reach the analysis: {error}</p>}

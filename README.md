@@ -63,7 +63,7 @@ Bridge fills profiles in from what people already write. It runs **once a day** 
 
 1. Open **Bridge > Settings** as a Bridge admin (by default, a Jira administrator).
 2. Make sure **AI analysis** is on and choose the sources to read. **Jira comments** are on by default. **Jira Service Management comments**, **Confluence pages** and **Loom transcripts** are optional and are read only if you switch them on.
-3. Click **Run now**. The card shows the last run: people analysed, texts read and any failures. A run can take several minutes. Profiles fill in as it progresses, so refresh People now and then.
+3. Click **Run now**. The card shows the last run: when it finished, the texts read and the people analysed. A run can take several minutes. Profiles fill in as it progresses, so refresh People now and then.
 
 Things to keep in mind:
 
